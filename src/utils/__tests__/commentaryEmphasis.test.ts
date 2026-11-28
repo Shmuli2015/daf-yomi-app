@@ -362,4 +362,18 @@ describe('mishnahSpanFlags', () => {
       ]),
     ).toEqual([false, false]);
   });
+
+  it('does not mark preceding gemara as mishnah when page has a chapter ending hadran before a new mishnah', () => {
+    expect(
+      mishnahSpanFlags([
+        'וְהָכָא קְרָא אַשְׁכֻּחַ וּדְרֻשׁי',
+        'הַכֹּהֲנִים וְהַלְוִיִּם מַקְדִּישִׁין לְעוֹלָם',
+        '**הֲדַרַן עֲלָךְ אֵין מַקְדִּישִׁין.**',
+        '**מַתְנִי׳** הַמַּקְדִּישׁ אֶת שָׂדֵהוּ',
+        'מַעֲשֶׂה בְּאֶחָד שֶׁהִקְדִּישׁ שָׂדֵהוּ',
+        '**גְּמָ׳** הַמַּקְדִּישׁ שֶׁבְּעָלִים נוֹתְנִין חוֹמֶשׁ',
+        'הֶמְשֵׁךְ הַגְּמָרָא',
+      ]),
+    ).toEqual([false, false, false, true, true, false, false]);
+  });
 });
