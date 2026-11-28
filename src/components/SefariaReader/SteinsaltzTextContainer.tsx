@@ -91,19 +91,6 @@ export default function SteinsaltzTextContainer({
       onAutoScrollPause,
     });
 
-  const { clearSavedPosition, reportVisibleIndex } = useReaderPosition({
-    positionKey,
-    scrollViewRef,
-    scrollYRef,
-    skipRestore: initialScrollOffset > 1,
-    scrollToIndex,
-  });
-
-  const handleScrollToTop = useCallback(() => {
-    clearSavedPosition();
-    scrollToTop();
-  }, [clearSavedPosition, scrollToTop]);
-
   const palette = useMemo(
     () => getReaderThemePalette(readerTheme ?? 'light', accentColor),
     [readerTheme, accentColor],
@@ -120,6 +107,20 @@ export default function SteinsaltzTextContainer({
     () => insertChapterBoundaries(paragraphs, data?.chapterEvents ?? []),
     [paragraphs, data?.chapterEvents],
   );
+
+  const { clearSavedPosition, reportVisibleIndex } = useReaderPosition({
+    positionKey,
+    scrollViewRef,
+    scrollYRef,
+    skipRestore: initialScrollOffset > 1,
+    scrollToIndex,
+    itemCount: blocks.length,
+  });
+
+  const handleScrollToTop = useCallback(() => {
+    clearSavedPosition();
+    scrollToTop();
+  }, [clearSavedPosition, scrollToTop]);
   const mishnahMarks = useMemo(
     () => mishnahSpanFlags(blocks.map((block) => (block.kind === 'paragraph' ? block.item.he : null))),
     [blocks],

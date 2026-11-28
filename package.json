@@ -73,5 +73,16 @@
     "ts-jest": "^29.4.12",
     "typescript": "~6.0.3"
   },
+  "expo": {
+    "install": {
+      "exclude": [
+        "expo",
+        "@sentry/react-native",
+        "expo-file-system",
+        "expo-notifications",
+        "expo-sharing"
+      ]
+    }
+  },
   "private": true
 }
