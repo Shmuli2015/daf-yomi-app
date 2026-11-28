@@ -46,8 +46,10 @@ const MISHNAH_SPAN_OPEN_RE = new RegExp(
 );
 
 const MISHNAH_SPAN_CLOSE_RE = new RegExp(
-  `^(?:${heLetters('גמ')}${GERESH}|${HEBREW_LETTER_PREFIX}${heLetters('גמרא')}(?:\\*\\*|\\s|$)|${heLetters('הלכה')}\\s*:|${heLetters('הדרן')})`,
+  `^(?:${heLetters('גמ')}${GERESH}|${HEBREW_LETTER_PREFIX}${heLetters('גמרא')}(?:\\*\\*|\\s|$)|${heLetters('הלכה')}\\s*:)`,
 );
+
+const HADRAN_HEADING_RE = new RegExp(`^${heLetters('הדרן')}`);
 
 export function isMishnahHeading(text: string): boolean {
   if (!text) return false;
@@ -56,6 +58,10 @@ export function isMishnahHeading(text: string): boolean {
 
 function sectionStart(text: string): string {
   return text.replace(/^\u200F/, '').replace(/^\s+/, '').replace(/^\*\*/, '').replace(/^\s+/, '');
+}
+
+function isHadranHeading(part: string): boolean {
+  return HADRAN_HEADING_RE.test(sectionStart(part));
 }
 
 function isMishnahSpanOpen(part: string): boolean {
@@ -73,6 +79,9 @@ function isMishnahSpanClose(part: string): boolean {
 function detectInitialMishnahState(parts: ReadonlyArray<string | null>): boolean {
   for (const part of parts) {
     if (part == null) continue;
+    if (isHadranHeading(part)) {
+      return false;
+    }
     if (isMishnahSpanOpen(part)) {
       return false;
     }
@@ -87,6 +96,10 @@ export function mishnahSpanFlags(parts: ReadonlyArray<string | null>): boolean[]
   let inMishnah = detectInitialMishnahState(parts);
   return parts.map((part) => {
     if (part == null) return false;
+    if (isHadranHeading(part)) {
+      inMishnah = false;
+      return false;
+    }
     if (isMishnahSpanClose(part)) {
       inMishnah = false;
       return false;
