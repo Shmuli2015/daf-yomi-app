@@ -101,19 +101,6 @@ export default function SefariaTextContainer({
     itemHeightsRef.current.clear();
   }, [data?.tref]);
 
-  const { clearSavedPosition, reportVisibleIndex } = useReaderPosition({
-    positionKey,
-    scrollViewRef,
-    scrollYRef,
-    skipRestore: initialScrollOffset > 1,
-    scrollToIndex,
-  });
-
-  const handleScrollToTop = useCallback(() => {
-    clearSavedPosition();
-    scrollToTop();
-  }, [clearSavedPosition, scrollToTop]);
-
   const { registerCardLayout, registerCommentaryHeight, beginCollapse, collapseScroll, closingIndex } =
     useCommentaryCollapseScroll({
       scrollViewRef,
@@ -137,6 +124,20 @@ export default function SefariaTextContainer({
       ),
     [data?.segments, data?.chapterEvents],
   );
+
+  const { clearSavedPosition, reportVisibleIndex } = useReaderPosition({
+    positionKey,
+    scrollViewRef,
+    scrollYRef,
+    skipRestore: initialScrollOffset > 1,
+    scrollToIndex,
+    itemCount: blocks.length,
+  });
+
+  const handleScrollToTop = useCallback(() => {
+    clearSavedPosition();
+    scrollToTop();
+  }, [clearSavedPosition, scrollToTop]);
 
   const mishnahMarks = useMemo(
     () => mishnahSpanFlags(blocks.map((block) => (block.kind === 'paragraph' ? block.item.he : null))),

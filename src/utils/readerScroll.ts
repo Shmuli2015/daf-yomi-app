@@ -1,3 +1,5 @@
+import { captureException } from '../services/sentry';
+
 interface ReaderScrollNode {
   scrollTo?: (options: { x?: number; y?: number; animated?: boolean }) => void;
   scrollToOffset?: (options: { offset: number; animated?: boolean }) => void;
@@ -25,5 +27,12 @@ export function scrollReaderToIndex(
   viewOffset = 0,
   animated = true,
 ): void {
-  node?.scrollToIndex?.({ index, viewOffset, animated });
+  if (index < 0) {
+    return;
+  }
+  try {
+    node?.scrollToIndex?.({ index, viewOffset, animated });
+  } catch (error) {
+    captureException(error);
+  }
 }

@@ -102,19 +102,6 @@ export default function ChavrutaTextContainer({
       onAutoScrollPause,
     });
 
-  const { clearSavedPosition, reportVisibleIndex } = useReaderPosition({
-    positionKey,
-    scrollViewRef,
-    scrollYRef,
-    skipRestore: initialScrollOffset > 1,
-    scrollToIndex,
-  });
-
-  const handleScrollToTop = useCallback(() => {
-    clearSavedPosition();
-    scrollToTop();
-  }, [clearSavedPosition, scrollToTop]);
-
   const footnotesById = useMemo(
     () => new Map((data?.footnotes ?? []).map((footnote) => [footnote.id, footnote])),
     [data?.footnotes],
@@ -124,6 +111,20 @@ export default function ChavrutaTextContainer({
     if (data?.blocks && data.blocks.length > 0) return data.blocks;
     return (data?.paragraphs ?? []).map((paragraph) => ({ kind: 'paragraph' as const, ...paragraph }));
   }, [data?.blocks, data?.paragraphs]);
+
+  const { clearSavedPosition, reportVisibleIndex } = useReaderPosition({
+    positionKey,
+    scrollViewRef,
+    scrollYRef,
+    skipRestore: initialScrollOffset > 1,
+    scrollToIndex,
+    itemCount: renderBlocks.length,
+  });
+
+  const handleScrollToTop = useCallback(() => {
+    clearSavedPosition();
+    scrollToTop();
+  }, [clearSavedPosition, scrollToTop]);
 
   const mishnahFlags = useMemo(() => chavrutaMishnahFlags(renderBlocks), [renderBlocks]);
   const mishnahJoins = useMemo(() => mishnahJoinRoles(mishnahFlags), [mishnahFlags]);

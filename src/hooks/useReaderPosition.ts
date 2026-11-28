@@ -11,6 +11,7 @@ interface UseReaderPositionOptions {
   scrollYRef: MutableRefObject<number>;
   skipRestore?: boolean;
   scrollToIndex?: (index: number) => void;
+  itemCount?: number;
 }
 
 export function useReaderPosition({
@@ -19,6 +20,7 @@ export function useReaderPosition({
   scrollYRef,
   skipRestore = false,
   scrollToIndex,
+  itemCount,
 }: UseReaderPositionOptions) {
   const anchorsRef = useRef(new Map<number, number>());
   const visibleIndexRef = useRef<number | null>(null);
@@ -26,9 +28,18 @@ export function useReaderPosition({
   const positionKeyRef = useRef(positionKey);
   const skipRestoreRef = useRef(skipRestore);
   const scrollToIndexRef = useRef(scrollToIndex);
-  positionKeyRef.current = positionKey;
+  const itemCountRef = useRef(itemCount);
+
+  if (positionKeyRef.current !== positionKey) {
+    visibleIndexRef.current = null;
+    anchorsRef.current = new Map();
+    pendingRestoreRef.current = null;
+    positionKeyRef.current = positionKey;
+  }
+
   skipRestoreRef.current = skipRestore;
   scrollToIndexRef.current = scrollToIndex;
+  itemCountRef.current = itemCount;
 
   const persist = useCallback(
     (key: string | undefined) => {
@@ -66,10 +77,28 @@ export function useReaderPosition({
         const saved = getReaderPosition(positionKey);
         pendingRestoreRef.current = saved;
         if (saved != null && saved > 0 && scrollToIndexRef.current) {
-          restoreTimer = setTimeout(() => {
-            scrollToIndexRef.current?.(saved);
-            pendingRestoreRef.current = null;
-          }, 0);
+          const count = itemCountRef.current;
+          if (count != null && count > 0) {
+            if (saved >= count) {
+              clearReaderPosition(positionKey);
+              pendingRestoreRef.current = null;
+            } else {
+              restoreTimer = setTimeout(() => {
+                try {
+                  const currentCount = itemCountRef.current;
+                  if (currentCount != null && currentCount > 0 && saved >= currentCount) {
+                    clearReaderPosition(positionKey);
+                    return;
+                  }
+                  scrollToIndexRef.current?.(saved);
+                } catch (error) {
+                  captureException(error);
+                } finally {
+                  pendingRestoreRef.current = null;
+                }
+              }, 0);
+            }
+          }
         }
       } catch (error) {
         captureException(error);
@@ -82,6 +111,40 @@ export function useReaderPosition({
       persist(positionKey);
     };
   }, [positionKey, persist]);
+
+  useEffect(() => {
+    if (itemCount == null || itemCount <= 0) {
+      return;
+    }
+    const target = pendingRestoreRef.current;
+    if (target == null || target <= 0) {
+      return;
+    }
+    if (target >= itemCount) {
+      if (positionKeyRef.current) {
+        clearReaderPosition(positionKeyRef.current);
+      }
+      pendingRestoreRef.current = null;
+      return;
+    }
+    const timer = setTimeout(() => {
+      try {
+        const count = itemCountRef.current;
+        if (count != null && count > 0 && target >= count) {
+          if (positionKeyRef.current) {
+            clearReaderPosition(positionKeyRef.current);
+          }
+          return;
+        }
+        scrollToIndexRef.current?.(target);
+      } catch (error) {
+        captureException(error);
+      } finally {
+        pendingRestoreRef.current = null;
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [itemCount]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
