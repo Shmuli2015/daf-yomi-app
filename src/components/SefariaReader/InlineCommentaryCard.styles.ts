@@ -1,7 +1,9 @@
 import { StyleSheet, Platform } from 'react-native';
 import type { Theme } from '../../theme';
 
-export function createInlineCommentaryCardStyles(_theme: Theme) {
+let cachedStyles: ReturnType<typeof createStyles> | null = null;
+
+function createStyles() {
   const textAlignment = Platform.OS === 'web' ? 'right' : 'left';
 
   return StyleSheet.create({
@@ -29,4 +31,11 @@ export function createInlineCommentaryCardStyles(_theme: Theme) {
       includeFontPadding: false,
     },
   });
+}
+
+export function createInlineCommentaryCardStyles(_theme: Theme) {
+  if (!cachedStyles) {
+    cachedStyles = createStyles();
+  }
+  return cachedStyles;
 }

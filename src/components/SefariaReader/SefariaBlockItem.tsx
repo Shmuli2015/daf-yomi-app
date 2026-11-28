@@ -1,0 +1,119 @@
+import React from 'react';
+import type { SefariaCommentaryItem, SefariaSegment } from '../../services/sefariaTextApi';
+import type { ContentBlock } from '../../utils/chapterBoundaries';
+import ChapterBoundaryMarker from '../ChapterBoundaryMarker';
+import SegmentCard from './SegmentCard';
+import type { ReaderThemePalette } from '../../utils/readerTheme';
+import type { MishnahJoinRole } from '../../utils/mishnahJoin';
+import type { AccordionCollapseScroll } from '../../hooks/useAccordionSlide';
+
+export type SefariaBlock = ContentBlock<SefariaSegment>;
+
+interface SefariaBlockItemProps {
+  block: SefariaBlock;
+  commentaries: SefariaCommentaryItem[];
+  fontSize: number;
+  palette: ReaderThemePalette;
+  isExpanded: boolean;
+  isClosing: boolean;
+  onToggleExpand: (index: number) => void;
+  onCardHeight?: (index: number, height: number) => void;
+  onCommentaryLayout?: (index: number, height: number) => void;
+  collapseScroll?: AccordionCollapseScroll;
+  markAsMishnah?: boolean;
+  mishnahJoinRole?: MishnahJoinRole | null;
+  searchQuery?: string;
+  isActiveSearchMatch?: boolean;
+  activeSearchOccurrenceIndex?: number | null;
+}
+
+function areBlockItemPropsEqual(
+  prev: SefariaBlockItemProps,
+  next: SefariaBlockItemProps,
+): boolean {
+  if (prev.block !== next.block) return false;
+  if (prev.isExpanded !== next.isExpanded) return false;
+  if (prev.isClosing !== next.isClosing) return false;
+  if (prev.fontSize !== next.fontSize) return false;
+  if (prev.palette !== next.palette) return false;
+  if (prev.searchQuery !== next.searchQuery) return false;
+  if (prev.isActiveSearchMatch !== next.isActiveSearchMatch) return false;
+  if (prev.activeSearchOccurrenceIndex !== next.activeSearchOccurrenceIndex) return false;
+  if (prev.markAsMishnah !== next.markAsMishnah) return false;
+  if (prev.mishnahJoinRole !== next.mishnahJoinRole) return false;
+  if (prev.commentaries !== next.commentaries) return false;
+  if (prev.onToggleExpand !== next.onToggleExpand) return false;
+  if (prev.onCardHeight !== next.onCardHeight) return false;
+  if (prev.onCommentaryLayout !== next.onCommentaryLayout) return false;
+  if (prev.collapseScroll !== next.collapseScroll) return false;
+  return true;
+}
+
+const SefariaBlockItem = React.memo(function SefariaBlockItem({
+  block,
+  commentaries,
+  fontSize,
+  palette,
+  isExpanded,
+  isClosing,
+  onToggleExpand,
+  onCardHeight,
+  onCommentaryLayout,
+  collapseScroll,
+  markAsMishnah,
+  mishnahJoinRole,
+  searchQuery,
+  isActiveSearchMatch,
+  activeSearchOccurrenceIndex,
+}: SefariaBlockItemProps) {
+  if (block.kind === 'chapterStart') {
+    return (
+      <ChapterBoundaryMarker
+        kind="start"
+        titleHe={block.titleHe}
+        chapterNumber={block.chapterNumber}
+        palette={palette}
+      />
+    );
+  }
+
+  if (block.kind === 'chapterEnd') {
+    return (
+      <ChapterBoundaryMarker
+        kind="end"
+        titleHe={block.titleHe}
+        isMasechetEnd={block.isMasechetEnd}
+        masechetHe={block.masechetHe}
+        palette={palette}
+      />
+    );
+  }
+
+  return (
+    <SegmentCard
+      segment={block.item}
+      commentaries={commentaries}
+      fontSize={fontSize}
+      accentColor={palette.accentColor}
+      accentLight={palette.accentLight}
+      accentBorder={palette.accentBorder}
+      commentarySurfaceColor={palette.commentarySurfaceColor}
+      isExpanded={isExpanded}
+      isClosing={isClosing}
+      onToggleExpand={onToggleExpand}
+      onCardHeight={onCardHeight}
+      onCommentaryLayout={onCommentaryLayout}
+      collapseScroll={collapseScroll}
+      isSepia={palette.isSepia}
+      isDark={palette.isDark}
+      markAsMishnah={markAsMishnah}
+      mishnahJoinRole={mishnahJoinRole}
+      mishnahSurfaceColor={palette.mishnahSurfaceColor}
+      searchQuery={searchQuery}
+      isActiveSearchMatch={isActiveSearchMatch}
+      activeSearchOccurrenceIndex={activeSearchOccurrenceIndex}
+    />
+  );
+}, areBlockItemPropsEqual);
+
+export default SefariaBlockItem;

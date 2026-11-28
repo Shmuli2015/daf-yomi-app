@@ -1,7 +1,10 @@
 import { StyleSheet, Platform } from 'react-native';
 import type { Theme } from '../../theme';
 
-export function createInlineCommentarySectionStyles(theme: Theme) {
+let cachedTheme: Theme | null = null;
+let cachedStyles: ReturnType<typeof createStyles> | null = null;
+
+function createStyles(theme: Theme) {
   return StyleSheet.create({
     container: {
       direction: 'rtl',
@@ -33,4 +36,13 @@ export function createInlineCommentarySectionStyles(theme: Theme) {
       width: '100%',
     },
   });
+}
+
+export function createInlineCommentarySectionStyles(theme: Theme) {
+  if (cachedTheme === theme && cachedStyles) {
+    return cachedStyles;
+  }
+  cachedTheme = theme;
+  cachedStyles = createStyles(theme);
+  return cachedStyles;
 }

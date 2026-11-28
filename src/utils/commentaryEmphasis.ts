@@ -184,13 +184,32 @@ export function prepareGemaraText(html: string): string {
   return emphasizeGemaraSectionLabels(withMatni);
 }
 
+const RASHI_DIBUR_CACHE_LIMIT = 500;
+const rashiDiburCache = new Map<string, string>();
+
 export function emphasizeRashiDibur(text: string): string {
   if (!text) return text;
 
-  return text
+  const cached = rashiDiburCache.get(text);
+  if (cached !== undefined) {
+    rashiDiburCache.delete(text);
+    rashiDiburCache.set(text, cached);
+    return cached;
+  }
+
+  const result = text
     .split('\n\n')
     .map((block) => emphasizeRashiDiburBlock(block))
     .join('\n\n');
+
+  if (rashiDiburCache.size >= RASHI_DIBUR_CACHE_LIMIT) {
+    const oldestKey = rashiDiburCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      rashiDiburCache.delete(oldestKey);
+    }
+  }
+  rashiDiburCache.set(text, result);
+  return result;
 }
 
 function emphasizeRashiDiburBlock(block: string): string {
@@ -265,10 +284,20 @@ export function prepareCommentaryText(
   return emphasizeRashiDibur(cleaned);
 }
 
+const PARSE_RUNS_CACHE_LIMIT = 500;
+const parseRunsCache = new Map<string, CommentaryRun[]>();
+
 export function parseCommentaryRuns(text: string): CommentaryRun[] {
   if (!text) return [];
 
-  return text
+  const cached = parseRunsCache.get(text);
+  if (cached !== undefined) {
+    parseRunsCache.delete(text);
+    parseRunsCache.set(text, cached);
+    return cached;
+  }
+
+  const result = text
     .split(/(\*\*[\s\S]+?\*\*)/g)
     .filter((part) => part.length > 0)
     .map((part) => {
@@ -278,4 +307,13 @@ export function parseCommentaryRuns(text: string): CommentaryRun[] {
       return { text: part, isGemara: false };
     })
     .filter((run) => run.text.length > 0);
+
+  if (parseRunsCache.size >= PARSE_RUNS_CACHE_LIMIT) {
+    const oldestKey = parseRunsCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      parseRunsCache.delete(oldestKey);
+    }
+  }
+  parseRunsCache.set(text, result);
+  return result;
 }
