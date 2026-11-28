@@ -1,7 +1,11 @@
 import { StyleSheet } from 'react-native';
 import type { Theme } from '../../theme';
 
-export function createMishnahJoinStyles(theme: Theme, gap: number) {
+let cachedTheme: Theme | null = null;
+let cachedGap: number | null = null;
+let cachedStyles: ReturnType<typeof createMishnahJoinStylesInner> | null = null;
+
+function createMishnahJoinStylesInner(theme: Theme, gap: number) {
   const radius = theme.radius.sm;
 
   return StyleSheet.create({
@@ -36,4 +40,14 @@ export function createMishnahJoinStyles(theme: Theme, gap: number) {
       borderBottomRightRadius: radius,
     },
   });
+}
+
+export function createMishnahJoinStyles(theme: Theme, gap: number) {
+  if (cachedTheme === theme && cachedGap === gap && cachedStyles) {
+    return cachedStyles;
+  }
+  cachedTheme = theme;
+  cachedGap = gap;
+  cachedStyles = createMishnahJoinStylesInner(theme, gap);
+  return cachedStyles;
 }

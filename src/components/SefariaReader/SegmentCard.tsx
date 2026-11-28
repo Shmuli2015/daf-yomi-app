@@ -29,6 +29,7 @@ interface SegmentCardProps {
   isClosing?: boolean;
   onToggleExpand: (index: number) => void;
   onCardLayout?: (index: number, y: number, height: number) => void;
+  onCardHeight?: (index: number, height: number) => void;
   onCommentaryLayout?: (index: number, height: number) => void;
   collapseScroll?: AccordionCollapseScroll;
   isSepia?: boolean;
@@ -53,6 +54,7 @@ const SegmentCard = React.memo(function SegmentCard({
   isClosing,
   onToggleExpand,
   onCardLayout,
+  onCardHeight,
   onCommentaryLayout,
   collapseScroll,
   isSepia,
@@ -94,6 +96,7 @@ const SegmentCard = React.memo(function SegmentCard({
 
   const handleCardLayout = (event: LayoutChangeEvent) => {
     const { y, height } = event.nativeEvent.layout;
+    onCardHeight?.(segment.index, height);
     onCardLayout?.(segment.index, y, height);
   };
 
@@ -110,6 +113,8 @@ const SegmentCard = React.memo(function SegmentCard({
     },
   ];
 
+  const hasLayoutListener = Boolean(onCardHeight || onCardLayout);
+
   return (
     <TouchableOpacity
       style={[
@@ -121,7 +126,7 @@ const SegmentCard = React.memo(function SegmentCard({
         isActiveSearchMatch && { backgroundColor: activeSearchBg },
       ]}
       onPress={handleToggle}
-      onLayout={handleCardLayout}
+      onLayout={hasLayoutListener ? handleCardLayout : undefined}
       activeOpacity={hasCommentary ? 0.75 : 1}
     >
       <View style={styles.cardMain}>
@@ -167,7 +172,10 @@ const SegmentCard = React.memo(function SegmentCard({
           collapseCardIndex={segment.index}
           adaptCloseToHeight
         >
-          <View onLayout={handleCommentaryLayout} collapsable={false}>
+          <View
+            onLayout={onCommentaryLayout ? handleCommentaryLayout : undefined}
+            collapsable={false}
+          >
             <InlineCommentarySection
               commentaries={commentaries}
               fontSize={fontSize}

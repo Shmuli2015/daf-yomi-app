@@ -3,13 +3,13 @@ import {
   View,
   Text,
   TouchableOpacity,
+  Platform,
   type ListRenderItem,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { type SharedValue } from 'react-native-reanimated';
 import type { SefariaPageData } from '../../services/sefariaTextApi';
-import ChapterBoundaryMarker from '../ChapterBoundaryMarker';
-import SegmentCard from './SegmentCard';
+import SefariaBlockItem, { type SefariaBlock } from './SefariaBlockItem';
 import ReaderSkeleton from './ReaderSkeleton';
 import ScrollToTopFab from './ScrollToTopFab';
 import CommentaryLoadBanner from './CommentaryLoadBanner';
@@ -25,9 +25,16 @@ import { scrollReaderTo } from '../../utils/readerScroll';
 import { useReaderPosition } from '../../hooks/useReaderPosition';
 import { useCommentaryCollapseScroll } from '../../hooks/useCommentaryCollapseScroll';
 import type { AutoScrollSpeedLevel } from '../../hooks/useAutoScroll';
-import { createSefariaTextContainerStyles } from './SefariaTextContainer.styles';
+import {
+  createSefariaTextContainerStyles,
+  SEFARIA_TEXT_SCROLL_GAP,
+} from './SefariaTextContainer.styles';
 
 const EMPTY_COMMENTARIES: never[] = [];
+
+export function extractBlockKey(block: SefariaBlock, index: number): string {
+  return block.kind === 'paragraph' ? `segment-${block.item.index}` : `${block.kind}-${index}`;
+}
 
 interface SefariaTextContainerProps {
   data: SefariaPageData | null;
@@ -83,17 +90,25 @@ export default function SefariaTextContainer({
   const headerHeightRef = useRef(0);
   const itemHeightsRef = useRef(new Map<number, number>());
 
-  const { scrollViewRef, scrollYRef, showFab, handleScroll, handleScrollBeginDrag, handleContentSizeChange, scrollToTop, scrollToIndex } =
-    useScrollProgress({
-      progressShared: scrollProgress,
-      resetKey: data?.tref || '',
-      initialOffset: initialScrollOffset,
-      onOffsetChange: onScrollOffset,
-      autoScrollActive,
-      autoScrollLevel,
-      autoScrollPaused,
-      onAutoScrollPause,
-    });
+  const {
+    scrollViewRef,
+    scrollYRef,
+    showFab,
+    handleScroll,
+    handleScrollBeginDrag,
+    handleContentSizeChange,
+    scrollToTop,
+    scrollToIndex,
+  } = useScrollProgress({
+    progressShared: scrollProgress,
+    resetKey: data?.tref || '',
+    initialOffset: initialScrollOffset,
+    onOffsetChange: onScrollOffset,
+    autoScrollActive,
+    autoScrollLevel,
+    autoScrollPaused,
+    onAutoScrollPause,
+  });
 
   useEffect(() => {
     setBannerDismissed(false);
@@ -162,24 +177,60 @@ export default function SefariaTextContainer({
   const nextSegmentIndexByIndexRef = useRef(nextSegmentIndexByIndex);
   nextSegmentIndexByIndexRef.current = nextSegmentIndexByIndex;
 
-  const handleToggleExpand = useCallback((index: number) => {
-    if (expandedIndicesRef.current.has(index)) {
-      beginCollapse(index, nextSegmentIndexByIndexRef.current.get(index) ?? null);
-    }
-    setExpandedIndices((prev) => {
-      const next = new Set(prev);
-      if (next.has(index)) {
-        next.delete(index);
-      } else {
-        next.add(index);
+  const blockIndexBySegmentIndex = useMemo(() => {
+    const map = new Map<number, number>();
+    blocks.forEach((block, index) => {
+      if (block.kind === 'paragraph') {
+        map.set(block.item.index, index);
       }
-      return next;
     });
-  }, [beginCollapse]);
+    return map;
+  }, [blocks]);
 
-  const handleCardLayout = useCallback((index: number, y: number, height: number) => {
-    registerCardLayout(index, y, height);
-  }, [registerCardLayout]);
+  const calculateCardY = useCallback(
+    (targetSegmentIndex: number) => {
+      const targetBlockIndex = blockIndexBySegmentIndex.get(targetSegmentIndex);
+      if (targetBlockIndex == null) return null;
+      let y = headerHeightRef.current;
+      for (let i = 0; i < targetBlockIndex; i += 1) {
+        const block = blocks[i];
+        const blockHeight =
+          block.kind === 'paragraph'
+            ? itemHeightsRef.current.get(block.item.index) ?? 60
+            : 48;
+        y += blockHeight + SEFARIA_TEXT_SCROLL_GAP;
+      }
+      return y;
+    },
+    [blockIndexBySegmentIndex, blocks],
+  );
+
+  const handleToggleExpand = useCallback(
+    (index: number) => {
+      if (expandedIndicesRef.current.has(index)) {
+        const y = calculateCardY(index);
+        const height = itemHeightsRef.current.get(index) ?? 60;
+        if (y != null) {
+          registerCardLayout(index, y, height);
+        }
+        beginCollapse(index, nextSegmentIndexByIndexRef.current.get(index) ?? null);
+      }
+      setExpandedIndices((prev) => {
+        const next = new Set(prev);
+        if (next.has(index)) {
+          next.delete(index);
+        } else {
+          next.add(index);
+        }
+        return next;
+      });
+    },
+    [beginCollapse, calculateCardY, registerCardLayout],
+  );
+
+  const handleCardHeight = useCallback((index: number, height: number) => {
+    itemHeightsRef.current.set(index, height);
+  }, []);
 
   const classicFailedCommentators = useMemo(() => {
     if (!data?.failedCommentators?.length) return [];
@@ -189,9 +240,12 @@ export default function SefariaTextContainer({
 
   const showCommentaryBanner = classicFailedCommentators.length > 0 && !bannerDismissed;
 
-  const handleCommentaryLayout = useCallback((index: number, height: number) => {
-    registerCommentaryHeight(index, height);
-  }, [registerCommentaryHeight]);
+  const handleCommentaryLayout = useCallback(
+    (index: number, height: number) => {
+      registerCommentaryHeight(index, height);
+    },
+    [registerCommentaryHeight],
+  );
 
   const palette = useMemo(
     () => getReaderThemePalette(readerTheme ?? 'light', accentColor),
@@ -235,18 +289,6 @@ export default function SefariaTextContainer({
     [scrollToIndex, scrollViewRef],
   );
 
-  const contentYForBlock = useCallback((blockIndex: number) => {
-    let y = headerHeightRef.current;
-    for (let i = 0; i < blockIndex; i += 1) {
-      const height = itemHeightsRef.current.get(i);
-      if (height == null) {
-        return null;
-      }
-      y += height;
-    }
-    return y;
-  }, []);
-
   const listHeader = useMemo(
     () => (
       <View
@@ -276,72 +318,38 @@ export default function SefariaTextContainer({
     ],
   );
 
-  const renderItem = useCallback<ListRenderItem<(typeof blocks)[number]>>(
+  const renderItem = useCallback<ListRenderItem<SefariaBlock>>(
     ({ item: block, index }) => {
-      if (block.kind === 'chapterStart') {
-        return (
-          <ChapterBoundaryMarker
-            kind="start"
-            titleHe={block.titleHe}
-            chapterNumber={block.chapterNumber}
-            palette={palette}
-          />
-        );
-      }
-      if (block.kind === 'chapterEnd') {
-        return (
-          <ChapterBoundaryMarker
-            kind="end"
-            titleHe={block.titleHe}
-            isMasechetEnd={block.isMasechetEnd}
-            masechetHe={block.masechetHe}
-            palette={palette}
-          />
-        );
-      }
+      const isParagraph = block.kind === 'paragraph';
+      const segmentIndex = isParagraph ? block.item.index : -1;
+      const commList = isParagraph
+        ? classicCommentaries[segmentIndex] ?? EMPTY_COMMENTARIES
+        : EMPTY_COMMENTARIES;
+      const isExpanded = isParagraph && expandedIndices.has(segmentIndex);
+      const isClosing = isParagraph && closingIndex === segmentIndex;
+      const isActiveSearchMatch =
+        isParagraph && activeSearchSegmentId === String(segmentIndex);
 
-      const segment = block.item;
-      const commList = classicCommentaries[segment.index] ?? EMPTY_COMMENTARIES;
-      const isExpanded = expandedIndices.has(segment.index);
       return (
-        <View
-          onLayout={(event) => {
-            const height = event.nativeEvent.layout.height;
-            itemHeightsRef.current.set(index, height);
-            const y = contentYForBlock(index);
-            if (y == null) {
-              return;
-            }
-            handleCardLayout(segment.index, y, height);
-          }}
-        >
-          <SegmentCard
-            segment={segment}
-            commentaries={commList}
-            fontSize={fontSize}
-            accentColor={palette.accentColor}
-            accentLight={palette.accentLight}
-            accentBorder={palette.accentBorder}
-            commentarySurfaceColor={palette.commentarySurfaceColor}
-            isExpanded={isExpanded}
-            isClosing={closingIndex === segment.index}
-            onToggleExpand={handleToggleExpand}
-            onCommentaryLayout={handleCommentaryLayout}
-            collapseScroll={collapseScroll}
-            isSepia={palette.isSepia}
-            isDark={palette.isDark}
-            markAsMishnah={mishnahMarks[index]}
-            mishnahJoinRole={mishnahJoins[index]}
-            mishnahSurfaceColor={palette.mishnahSurfaceColor}
-            searchQuery={searchQuery}
-            isActiveSearchMatch={activeSearchSegmentId === String(segment.index)}
-            activeSearchOccurrenceIndex={
-              activeSearchSegmentId === String(segment.index)
-                ? activeSearchOccurrenceIndex
-                : null
-            }
-          />
-        </View>
+        <SefariaBlockItem
+          block={block}
+          commentaries={commList}
+          fontSize={fontSize}
+          palette={palette}
+          isExpanded={isExpanded}
+          isClosing={isClosing}
+          onToggleExpand={handleToggleExpand}
+          onCardHeight={handleCardHeight}
+          onCommentaryLayout={handleCommentaryLayout}
+          collapseScroll={collapseScroll}
+          markAsMishnah={mishnahMarks[index]}
+          mishnahJoinRole={mishnahJoins[index]}
+          searchQuery={searchQuery}
+          isActiveSearchMatch={isActiveSearchMatch}
+          activeSearchOccurrenceIndex={
+            isActiveSearchMatch ? activeSearchOccurrenceIndex : null
+          }
+        />
       );
     },
     [
@@ -350,10 +358,9 @@ export default function SefariaTextContainer({
       classicCommentaries,
       closingIndex,
       collapseScroll,
-      contentYForBlock,
       expandedIndices,
       fontSize,
-      handleCardLayout,
+      handleCardHeight,
       handleCommentaryLayout,
       handleToggleExpand,
       mishnahJoins,
@@ -420,9 +427,7 @@ export default function SefariaTextContainer({
       <Animated.FlatList
         ref={scrollViewRef as never}
         data={blocks}
-        keyExtractor={(block, index) =>
-          block.kind === 'paragraph' ? `segment-${block.item.index}` : `${block.kind}-${index}`
-        }
+        keyExtractor={extractBlockKey}
         renderItem={renderItem}
         ListHeaderComponent={listHeader}
         style={styles.scrollView}
@@ -432,9 +437,11 @@ export default function SefariaTextContainer({
         onScrollBeginDrag={handleScrollBeginDrag}
         onContentSizeChange={handleContentSizeChange}
         scrollEventThrottle={16}
-        windowSize={7}
+        windowSize={5}
         initialNumToRender={8}
-        maxToRenderPerBatch={8}
+        maxToRenderPerBatch={6}
+        updateCellsBatchingPeriod={40}
+        removeClippedSubviews={Platform.OS === 'android'}
         viewabilityConfig={viewabilityConfig}
         onViewableItemsChanged={onViewableItemsChanged as never}
         onScrollToIndexFailed={handleScrollToIndexFailed}

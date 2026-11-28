@@ -1,7 +1,10 @@
 import { StyleSheet, Platform } from 'react-native';
 import type { Theme } from '../../theme';
 
-export function createSegmentCardStyles(theme: Theme) {
+let cachedTheme: Theme | null = null;
+let cachedStyles: ReturnType<typeof createSegmentCardStylesInner> | null = null;
+
+function createSegmentCardStylesInner(theme: Theme) {
   const textAlignment = Platform.OS === 'web' ? 'right' : 'left';
 
   return StyleSheet.create({
@@ -57,4 +60,13 @@ export function createSegmentCardStyles(theme: Theme) {
       marginRight: -2,
     },
   });
+}
+
+export function createSegmentCardStyles(theme: Theme) {
+  if (cachedTheme === theme && cachedStyles) {
+    return cachedStyles;
+  }
+  cachedTheme = theme;
+  cachedStyles = createSegmentCardStylesInner(theme);
+  return cachedStyles;
 }

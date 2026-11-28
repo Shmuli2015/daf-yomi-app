@@ -50,11 +50,10 @@ export default function CommentaryBodyText({
     <Text style={baseStyle} selectable {...rtlBodyTextProps}>
       {'\u200F'}
       {runs.map((run, runIndex) => {
-        const runStyle = [
-          rtlNestedRunStyle,
-          run.isGemara && styles.gemaraRun,
-          run.isGemara && { color: accentColor },
-        ];
+        const isGemara = run.isGemara;
+        const runStyle = isGemara
+          ? [rtlNestedRunStyle, styles.gemaraRun, { color: accentColor }]
+          : rtlNestedRunStyle;
 
         if (!hasSearchQuery) {
           return (
