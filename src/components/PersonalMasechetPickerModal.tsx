@@ -184,12 +184,14 @@ export default function PersonalMasechetPickerModal({
                       const isSelected = selectedMasechetEn === m.en;
                       const info = progressMap.get(m.en);
                       const hasProgress = info && info.learned > 0;
+                      const isSingle = sederMasechtot.length === 1;
 
                       return (
                         <TouchableOpacity
                           key={m.en}
                           style={[
                             styles.masechetCard,
+                            isSingle && styles.masechetCardFull,
                             isSelected && styles.masechetCardSelected,
                             hasProgress && !isSelected && styles.masechetCardHasProgress,
                           ]}
@@ -398,16 +400,20 @@ const createStyles = (theme: ReturnType<typeof useTheme>) =>
     },
     masechetCard: {
       width: '48%',
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.background,
       borderRadius: 16,
-      padding: 14,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
       borderWidth: 1,
       borderColor: theme.colors.border,
-      position: 'relative',
+      gap: 6,
+    },
+    masechetCardFull: {
+      width: '100%',
     },
     masechetCardSelected: {
       borderColor: theme.colors.accent,
-      backgroundColor: theme.colors.accentLight + '30',
+      backgroundColor: theme.colors.accentLight,
     },
     masechetCardHasProgress: {
       borderColor: theme.colors.accentBorder,
@@ -416,14 +422,14 @@ const createStyles = (theme: ReturnType<typeof useTheme>) =>
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      marginBottom: 4,
+      gap: 8,
+      alignSelf: 'stretch',
     },
     masechetName: {
       fontSize: 16,
       fontWeight: '700',
       color: theme.colors.textPrimary,
       flex: 1,
-      marginRight: 4,
     },
     masechetNameSelected: {
       color: theme.colors.accent,

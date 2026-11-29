@@ -1,8 +1,9 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { getSettings } from '../db/database';
+import { getPersonalDailyGoals, getPersonalTrackRecords, getSettings } from '../db/database';
 import { getDafDayDate } from './dafDayBoundary';
 import { getSnoozeReminderCopy } from './notificationCopy';
+import { buildPersonalReminderContent, type ReminderTrack } from './personalReminders';
 import { buildStudyReminderTarget } from './studyReminderTarget';
 import { withReminderScheduleLock } from './reminderScheduleLock';
 
@@ -27,12 +28,28 @@ export async function cancelExistingSnoozeReminders(): Promise<void> {
   return withReminderScheduleLock(() => cancelExistingSnoozeRemindersUnlocked());
 }
 
-export async function scheduleSnoozeReminder(soundEnabled: boolean): Promise<void> {
+export async function scheduleSnoozeReminder(
+  soundEnabled: boolean,
+  track: ReminderTrack = 'dafYomi',
+): Promise<void> {
   return withReminderScheduleLock(async () => {
     await cancelExistingSnoozeRemindersUnlocked();
 
-    const dafDate = getDafDayDate(new Date(), getSettings());
-    const snoozeCopy = getSnoozeReminderCopy(dafDate);
+    const settings = getSettings();
+    const dafDate = getDafDayDate(new Date(), settings);
+    const personal =
+      track === 'personal'
+        ? buildPersonalReminderContent(
+            settings,
+            dafDate,
+            getPersonalTrackRecords(),
+            getPersonalDailyGoals(),
+          )
+        : null;
+    const snoozeCopy = personal
+      ? { title: 'תזכורת נוספת ללימוד', body: personal.body }
+      : getSnoozeReminderCopy(dafDate);
+    const data = personal ? personal.data : buildStudyReminderTarget(dafDate);
     const isAndroid = Platform.OS === 'android';
 
     const trigger: Notifications.NotificationTriggerInput = isAndroid
@@ -56,7 +73,7 @@ export async function scheduleSnoozeReminder(soundEnabled: boolean): Promise<voi
         sound: soundEnabled,
         priority: Notifications.AndroidNotificationPriority.MAX,
         categoryIdentifier: 'study-reminder',
-        data: buildStudyReminderTarget(dafDate),
+        data,
       },
       trigger,
     });

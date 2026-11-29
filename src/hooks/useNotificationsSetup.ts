@@ -19,10 +19,24 @@ import { dismissStuckStudyReminders } from '../utils/dismissStuckStudyReminders'
 import { getNotificationIdFromActionData } from '../utils/dismissReminderFromTray';
 import { handleStudyReminderResponse } from '../utils/handleStudyReminderResponse';
 import { extendStudyReminders } from '../utils/extendStudyReminders';
+import { findNextPersonalTarget } from '../utils/personalPace';
+import { parsePersonalPaceConfig } from '../utils/personalPaceConfig';
+import { getPrimaryPersonalMasechet } from '../utils/personalReminders';
+import { isPersonalOnlyMode } from '../utils/studyFocusMode';
+import { getPersonalTrackRecords } from '../db/database';
 import { captureException } from '../services/sentry';
 
 const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 const SCHEDULE_MARKER = `${FileSystem.documentDirectory ?? ''}notification-schedule.json`;
+
+function personalProgressSignature(settings: ReturnType<typeof getSettings>): string | null {
+  if (!isPersonalOnlyMode(settings)) return null;
+  const primary = getPrimaryPersonalMasechet(settings);
+  if (!primary) return 'none';
+  const config = parsePersonalPaceConfig(settings.personal_pace_config);
+  const next = findNextPersonalTarget(primary, config.unit, getPersonalTrackRecords());
+  return `${primary}|${config.unit}|${config.studyDays}|${next ? `${next.dafNum}:${next.amud}` : 'done'}`;
+}
 
 function reminderSignature(settings: ReturnType<typeof getSettings>): string {
   return JSON.stringify({
@@ -32,6 +46,7 @@ function reminderSignature(settings: ReturnType<typeof getSettings>): string {
     enabled: settings.notifications_enabled,
     sound: settings.notification_sound_enabled,
     schedules: settings.day_schedules,
+    personal: personalProgressSignature(settings),
   });
 }
 
@@ -106,7 +121,9 @@ export function useNotificationsSetup() {
           try {
             await Notifications.setNotificationChannelAsync('default', {
               name: 'תזכורות לימוד',
-              description: 'תזכורות יומיות ללימוד הדף היומי',
+              description: isPersonalOnlyMode(getSettings())
+                ? 'תזכורות יומיות ללימוד'
+                : 'תזכורות יומיות ללימוד הדף היומי',
               importance: Notifications.AndroidImportance.MAX,
               vibrationPattern: [0, 250, 250, 250],
               lightColor: '#FF231F7C',

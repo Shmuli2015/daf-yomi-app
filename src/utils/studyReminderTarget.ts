@@ -1,5 +1,6 @@
 import { getDafByDate, getDateStr } from './dafYomi';
 import type { Amud } from './dafNavigation';
+import { getReminderTrackFromData, type ReminderTrack } from './personalReminders';
 
 export type StudyReminderTarget = {
   masechetEn: string;
@@ -72,6 +73,22 @@ export function getStudyReminderTargetFromResponse(response: unknown): StudyRemi
     if (target) return target;
   }
   return null;
+}
+
+export function getStudyReminderTrackFromResponse(response: unknown): ReminderTrack {
+  if (!response || typeof response !== 'object') return 'dafYomi';
+  const value = response as ResponseShape;
+  const candidates = [
+    value.notification?.request?.content?.data,
+    value.notificationResponse?.notification?.request?.content?.data,
+    value.request?.content?.data,
+    value.data,
+    value.dataString,
+  ];
+  for (const candidate of candidates) {
+    if (getReminderTrackFromData(candidate) === 'personal') return 'personal';
+  }
+  return 'dafYomi';
 }
 
 export function getStudyReminderDateStr(response: unknown): string | null {

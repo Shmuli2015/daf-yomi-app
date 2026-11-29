@@ -15,7 +15,11 @@ jest.mock('expo-notifications', () => ({
   AndroidNotificationPriority: { MAX: 'max' },
 }));
 jest.mock('react-native', () => ({ Platform: { OS: 'android' } }));
-jest.mock('../../db/database', () => ({ getSettings: mockGetSettings }));
+jest.mock('../../db/database', () => ({
+  getSettings: mockGetSettings,
+  getPersonalTrackRecords: jest.fn(() => []),
+  getPersonalDailyGoals: jest.fn(() => []),
+}));
 jest.mock('../exactAlarm', () => ({
   hasExactAlarmPermission: mockHasExactAlarm,
   promptForExactAlarmPermission: mockPromptExactAlarm,

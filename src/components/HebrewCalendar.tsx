@@ -36,12 +36,19 @@ export default function HebrewCalendar() {
     showCalendarDaf,
     showConfetti: showConfettiSetting,
     showSecularDate,
+    isPersonalOnly,
+    personalMasechetEn,
+    personalMasechetHe,
+    personalConfig,
+    personalTrackRecords,
+    personalDailyGoals,
   } = useCalendarData();
 
   const {
     currentHDate,
     setCurrentHDate,
     calendarData,
+    personalSchedule,
     monthlyStats,
     monthName,
     yearName,
@@ -56,7 +63,16 @@ export default function HebrewCalendar() {
     goPrevMonth,
     goToToday,
     animateGridChange,
-  } = useCalendarMonth({ recordByDate, showCalendarDaf });
+  } = useCalendarMonth({
+    recordByDate,
+    showCalendarDaf,
+    isPersonalOnly,
+    personalMasechetEn,
+    personalMasechetHe,
+    personalConfig,
+    personalTrackRecords,
+    personalDailyGoals,
+  });
 
   const {
     selectedDate,
@@ -94,6 +110,9 @@ export default function HebrewCalendar() {
     animateGridChange,
     recordByDate,
     showConfettiSetting,
+    isPersonalOnly,
+    personalConfig,
+    personalSchedule,
   });
   const confettiVisible = useAllowConfetti(showConfetti, setShowConfetti);
 
@@ -201,16 +220,27 @@ export default function HebrewCalendar() {
         onClose={() => setModalVisible(false)}
         selectedDate={selectedDate}
         dafInfo={selectedDafInfo}
+        emptyMessage={
+          isPersonalOnly && !selectedDafInfo
+            ? personalMasechetEn
+              ? 'היום אין לימוד בסדר שלך'
+              : 'בחר מסכת בהגדרות כדי לראות את הסדר האישי'
+            : null
+        }
         studyStatus={currentStudyStatus}
         partialAmud={currentPartialAmud}
         stopPoint={currentStopPoint}
-        onToggle={handleToggleStudy}
-        onLongPressToggle={() => setShowMarkMenu(true)}
-        onOpenTzuratHadaf={handleOpenTzuratHadaf}
+        onToggle={selectedDafInfo ? handleToggleStudy : undefined}
+        onLongPressToggle={
+          selectedDafInfo && !(isPersonalOnly && personalConfig?.unit === 'amud')
+            ? () => setShowMarkMenu(true)
+            : undefined
+        }
+        onOpenTzuratHadaf={selectedDafInfo ? handleOpenTzuratHadaf : undefined}
         onPrevDay={handlePrevDay}
         onNextDay={handleNextDay}
-        onCatchUp={() => setShowCatchUpModal(true)}
-        missedCount={missedDaysUpToSelected.length}
+        onCatchUp={isPersonalOnly ? undefined : () => setShowCatchUpModal(true)}
+        missedCount={isPersonalOnly ? 0 : missedDaysUpToSelected.length}
       />
 
       <MonthYearPickerModal

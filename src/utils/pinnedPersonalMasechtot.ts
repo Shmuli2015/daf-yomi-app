@@ -39,6 +39,10 @@ export function addPinnedPersonalMasechet(current: string[], masechetEn: string)
   return dedupePinned([...current, masechetEn]);
 }
 
+export function promotePinnedPersonalMasechet(current: string[], masechetEn: string): string[] {
+  return dedupePinned([masechetEn, ...current]);
+}
+
 export function removePinnedPersonalMasechet(current: string[], masechetEn: string): string[] {
   return current.filter(item => item !== masechetEn);
 }

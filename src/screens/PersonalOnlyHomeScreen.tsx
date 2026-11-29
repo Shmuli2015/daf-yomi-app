@@ -1,0 +1,131 @@
+import React, { useMemo } from 'react';
+import { ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import HomeContent from '../components/HomeContent';
+import ScreenTopGradient from '../components/ScreenTopGradient';
+import HomeConfettiOverlay from '../components/Home/HomeConfettiOverlay';
+import PersonalTrackSection from '../components/PersonalTrack/PersonalTrackSection';
+import PersonalHomeHeader from '../components/PersonalHome/PersonalHomeHeader';
+import PersonalDayCard from '../components/PersonalHome/PersonalDayCard';
+import PersonalNextMasechetBanner from '../components/PersonalHome/PersonalNextMasechetBanner';
+import PersonalOnlyHomeModals from '../components/PersonalHome/PersonalOnlyHomeModals';
+import { createHomeScreenStyles } from '../components/Home/homeScreen.styles';
+import { usePersonalOnlyHome } from '../hooks/usePersonalOnlyHome';
+import { useAppStore } from '../store/useAppStore';
+import { useTheme } from '../theme';
+import type { MainTabParamList } from '../navigation/types';
+
+type PersonalOnlyHomeScreenProps = {
+  navigation: BottomTabNavigationProp<MainTabParamList, 'Home'>;
+};
+
+export default function PersonalOnlyHomeScreen({ navigation }: PersonalOnlyHomeScreenProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createHomeScreenStyles(theme), [theme]);
+  const togglePersonalDafLearned = useAppStore((state) => state.togglePersonalDafLearned);
+  const home = usePersonalOnlyHome(navigation);
+  const { modals } = home;
+
+  if (!home.isAppReady || !home.plan) {
+    return <View style={styles.loading} />;
+  }
+
+  return (
+    <View style={styles.screenOuter}>
+      <ScreenTopGradient />
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <PersonalHomeHeader
+            hebrewDateStr={home.hebrewDateStr}
+            weekdayStr={home.weekdayStr}
+            secularDateStr={home.secularDateStr}
+            paceLabel={home.paceLabel}
+            onPressPace={home.handlePressPace}
+          />
+
+          <PersonalDayCard
+            plan={home.plan}
+            studyDate={home.studyDate}
+            stats={home.stats}
+            queuedNextMasechetHe={home.queuedNextMasechetHe}
+            onOpenReader={home.handleOpenGoalReader}
+            onOpenOffDayReader={home.handleOpenOffDayReader}
+            onToggleDone={home.handleToggleGoal}
+            onOpenMasechet={home.handleOpenActiveMasechet}
+            onOpenPicker={modals.openPersonalPicker}
+          />
+
+          {home.showNextMasechetBanner && (
+            <PersonalNextMasechetBanner
+              masechetHe={home.bannerMasechetHe}
+              isFinished={home.isBannerMasechetFinished}
+              remainingLabel={home.bannerRemainingLabel}
+              queuedNextMasechetHe={home.queuedNextMasechetHe}
+              onPressChoose={() => modals.openPersonalPicker('queueNext')}
+            />
+          )}
+
+          {home.otherPinnedMasechtot.length > 0 && (
+            <PersonalTrackSection
+              pinnedMasechtot={home.otherPinnedMasechtot}
+              personalTrackRecords={home.records}
+              todayMasechetEn=""
+              onSelectMasechetPress={modals.openPersonalPicker}
+              onOpenMasechetDetailPress={home.handleOpenMasechetDetail}
+              onToggleDafLearned={togglePersonalDafLearned}
+              onOpenTzuratHadaf={home.handleOpenPersonalReader}
+              onOpenGuide={modals.openPersonalGuide}
+            />
+          )}
+
+          <View style={{ height: 16 }} />
+
+          <HomeContent
+            streak={home.streak}
+            last7Days={home.last7Days}
+            hebrewDateStr={home.hebrewDateStr}
+            viewedDateStr={home.last7Days[home.last7Days.length - 1].dateStr}
+            shasLearnedCount={home.shasProgress.learnedCount}
+            shasTotalPages={home.shasProgress.totalPages}
+            shasPercentage={home.shasProgress.percentage}
+            onPressShas={home.handlePressShas}
+            onSelectDay={home.handleSelectDay}
+          />
+        </ScrollView>
+      </SafeAreaView>
+
+      <PersonalOnlyHomeModals
+        showPickerModal={modals.showPersonalPickerModal}
+        showDetailModal={modals.showPersonalDetailModal}
+        guideVisible={modals.guideModalConfig.visible}
+        guideInitialTab={modals.guideModalConfig.initialTab}
+        guideInitialCategory={modals.guideModalConfig.initialCategory}
+        detailMasechetEn={modals.detailMasechetEn}
+        activeMasechetEn={home.activeMasechetEn}
+        queuedNextMasechetEn={home.queuedNextMasechetEn}
+        pickerIntent={modals.personalPickerIntent}
+        pinnedMasechtot={home.pinnedMasechtot}
+        records={home.records}
+        onSelectMasechet={home.handleSelectMasechet}
+        onOpenMasechetDetail={home.handleOpenMasechetDetail}
+        onClosePicker={modals.closePersonalPicker}
+        onToggleHomeActive={home.handleToggleHomeActive}
+        onToggleDafLearned={togglePersonalDafLearned}
+        onOpenReader={home.handleOpenPersonalReader}
+        onOpenPicker={modals.openPersonalPicker}
+        onCloseDetail={modals.closePersonalDetail}
+        onCloseGuide={modals.closeGuide}
+        showUnmarkConfirm={home.showUnmarkConfirm}
+        onConfirmUnmark={home.handleConfirmUnmark}
+        onCancelUnmark={home.handleCancelUnmark}
+      />
+
+      <HomeConfettiOverlay visible={home.showConfetti} onAnimationEnd={home.handleConfettiEnd} />
+    </View>
+  );
+}

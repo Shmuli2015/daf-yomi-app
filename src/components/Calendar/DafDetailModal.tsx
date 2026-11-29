@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { HDate } from '@hebcal/core';
 import { Ionicons } from '@expo/vector-icons';
 import SelectedDafCard from './SelectedDafCard';
@@ -18,10 +18,11 @@ interface DafDetailModalProps {
     dafNum: number;
     amud: 'a' | 'b';
   } | null;
+  emptyMessage?: string | null;
   studyStatus?: 'none' | 'partial' | 'learned';
   partialAmud?: 'a' | 'b' | null;
   stopPoint?: string | null;
-  onToggle: () => void;
+  onToggle?: () => void;
   onLongPressToggle?: () => void;
   onOpenTzuratHadaf?: () => void;
   onPrevDay?: () => void;
@@ -35,6 +36,7 @@ export default function DafDetailModal({
   onClose,
   selectedDate,
   dafInfo,
+  emptyMessage = null,
   studyStatus,
   partialAmud,
   stopPoint = null,
@@ -62,7 +64,7 @@ export default function DafDetailModal({
           <Ionicons name="close" size={18} color={theme.colors.textSecondary} />
         </TouchableOpacity>
 
-        {selectedDate && dafInfo && (
+        {selectedDate && dafInfo && onToggle ? (
           <SelectedDafCard
             selectedDate={selectedDate}
             dafInfo={dafInfo}
@@ -77,7 +79,9 @@ export default function DafDetailModal({
             onCatchUp={onCatchUp}
             missedCount={missedCount}
           />
-        )}
+        ) : emptyMessage ? (
+          <Text style={styles.emptyMessage}>{emptyMessage}</Text>
+        ) : null}
       </View>
     </BottomSheetModal>
   );
@@ -102,5 +106,14 @@ const createStyles = (theme: ReturnType<typeof useTheme>) =>
       justifyContent: 'center',
       borderWidth: 1,
       borderColor: theme.colors.border,
+    },
+    emptyMessage: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: theme.colors.textSecondary,
+      textAlign: Platform.OS === 'web' ? 'right' : 'left',
+      writingDirection: 'rtl',
+      alignSelf: 'stretch',
+      paddingVertical: 12,
     },
   });

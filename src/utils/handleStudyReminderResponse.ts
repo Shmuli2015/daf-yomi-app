@@ -5,7 +5,10 @@ import { dismissReminderFromTray } from './dismissReminderFromTray';
 import { requestHomeTabFocus } from './homeTabFocus';
 import { queuePendingDafOpen } from './pendingDafOpen';
 import { scheduleSnoozeReminder } from './scheduleSnoozeReminder';
+import { finishPersonalGoalFromReminder, getPersonalReminderReaderTarget } from './personalReminderActions';
+import { isPersonalOnlyMode } from './studyFocusMode';
 import {
+  getStudyReminderTrackFromResponse,
   getStudyReminderDateStr,
   getStudyReminderScheduledFor,
   getStudyReminderTargetFromResponse,
@@ -20,9 +23,25 @@ export async function handleStudyReminderResponse(params: {
   response?: unknown;
 }): Promise<void> {
   const { actionIdentifier, notificationId, response } = params;
+  const track = getStudyReminderTrackFromResponse(response);
 
   if (actionIdentifier === 'finish-daf') {
     try {
+      if (track === 'personal' || isPersonalOnlyMode(getSettings())) {
+        if (track === 'personal') {
+          useAppStore.getState().loadInitialData();
+          const changed = finishPersonalGoalFromReminder();
+          const { progressCache, refreshPersonalTrack, refreshPersonalDailyGoals } =
+            useAppStore.getState();
+          if (changed && progressCache) {
+            refreshPersonalTrack();
+            refreshPersonalDailyGoals();
+          }
+        }
+        await dismissReminderFromTray(notificationId);
+        return;
+      }
+
       const { setDafStudyStatus, markTodayAsLearned, loadInitialData } = useAppStore.getState();
       loadInitialData();
 
@@ -52,7 +71,12 @@ export async function handleStudyReminderResponse(params: {
 
   if (actionIdentifier === 'later') {
     const settings = getSettings();
-    const snoozePromise = scheduleSnoozeReminder(settings.notification_sound_enabled !== 0).catch(captureException);
+    const soundEnabled = settings.notification_sound_enabled !== 0;
+    const snoozePromise = (
+      track === 'personal'
+        ? scheduleSnoozeReminder(soundEnabled, track)
+        : scheduleSnoozeReminder(soundEnabled)
+    ).catch(captureException);
     const dismissPromise = dismissReminderFromTray(notificationId);
     await Promise.all([snoozePromise, dismissPromise]);
     return;
@@ -64,7 +88,11 @@ export async function handleStudyReminderResponse(params: {
     loadInitialData();
 
     const opensDaf = getSettings().notification_opens_daf === 1;
-    const target = opensDaf ? getStudyReminderTargetFromResponse(response) : null;
+    const target = opensDaf
+      ? track === 'personal'
+        ? getPersonalReminderReaderTarget()
+        : getStudyReminderTargetFromResponse(response)
+      : null;
     if (target) {
       queuePendingDafOpen(target, notificationId);
       await dismissPromise;

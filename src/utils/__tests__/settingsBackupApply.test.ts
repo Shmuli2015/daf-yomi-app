@@ -13,6 +13,10 @@ jest.mock('../notifications', () => ({
 jest.mock('../../services/sentry', () => ({
   captureException: mockCaptureException,
 }));
+jest.mock('../../db/database', () => ({
+  getPersonalTrackRecords: jest.fn(() => []),
+  getPersonalDailyGoals: jest.fn(() => []),
+}));
 
 import type { BackupData } from '../../services/backup';
 import { DEFAULT_SCHEDULES } from '../reminderSchedule';
@@ -49,6 +53,8 @@ function backupWithSchedules(overrides: {
       active_personal_masechet: null,
       pinned_personal_masechtot: null,
       show_personal_track_banner: 1,
+      study_focus_mode: 'dafYomi',
+      personal_pace_config: null,
       reader_font_size: 18,
       seen_app_version: null,
       store_migration_snooze_until: null,

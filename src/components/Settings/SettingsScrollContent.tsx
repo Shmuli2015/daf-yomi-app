@@ -8,6 +8,7 @@ import { SettingsSearchBar } from './SettingsSearchBar';
 import { SettingsFooter } from './SettingsFooter';
 import SettingsOverviewCard from './SettingsOverviewCard';
 import SettingsCollapsibleCard from './SettingsCollapsibleCard';
+import SettingsStudyModeCard from './StudyMode/SettingsStudyModeCard';
 import SettingsNotificationsSection from './Sections/SettingsNotificationsSection';
 import SettingsDisplaySection from './Sections/SettingsDisplaySection';
 import SettingsReaderSection from './Sections/SettingsReaderSection';
@@ -35,6 +36,7 @@ import {
   hasVisibleSettingsMatch,
   countVisibleSettingsMatches,
   hasVisibleSectionMatch,
+  hasStudyModeSearchMatch,
   type VisibleSettingsSearchContext,
   type VisibleSettingsSearchSection,
 } from '../../utils/settingsVisibleSearch';
@@ -242,6 +244,10 @@ export default function SettingsScrollContent({
                 openSectionByName('backup_data');
               }}
             />
+          ) : null}
+
+          {!isSearching || hasStudyModeSearchMatch(searchQuery) ? (
+            <SettingsStudyModeCard styles={styles} />
           ) : null}
 
           {!hasAnyMatch && isSearching ? (

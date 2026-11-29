@@ -9,12 +9,15 @@ import {
   parsePinnedPersonalMasechtot,
   serializePinnedPersonalMasechtot,
 } from '../utils/pinnedPersonalMasechtot';
+import { parsePersonalPaceConfig, serializePersonalPaceConfig } from '../utils/personalPaceConfig';
+import { normalizeStudyFocusMode } from '../utils/studyFocusMode';
 import { clampReaderFontSize } from '../utils/readerFontSize';
 import { clampReaderViewMode } from '../utils/readerViewMode';
 import { db } from './connection';
 import { getAllRecords } from './dailyRecords';
 import { migrateDailyDafColumns, migratePersonalTrackColumns } from './migrations';
 import { getPersonalTrackRecords } from './personalTrack';
+import { applyMergePersonalDailyGoals, applyReplacePersonalDailyGoals } from './personalDailyGoal';
 import type { DailyRecordInput, FullBackupInput, SettingsInput } from './types';
 
 function insertDailyRecord(record: DailyRecordInput) {
@@ -131,7 +134,11 @@ export function importFullBackupTransaction(data: FullBackupInput, mode: 'replac
           [r.masechet, r.daf_num, r.status, r.amud ?? null, r.learnedAt || now]
         );
       }
+      applyReplacePersonalDailyGoals(data.personalDailyGoals ?? []);
     } else {
+      if (data.personalDailyGoals) {
+        applyMergePersonalDailyGoals(data.personalDailyGoals);
+      }
       const existingByDate = new Map(getAllRecords().map((record) => [record.date, record]));
       for (const incoming of data.records) {
         const existing = existingByDate.get(incoming.date);
@@ -295,7 +302,9 @@ export function importSettingsFromBackup(settings: SettingsInput) {
       last_store_review_prompt_at = ?,
       store_review_streak7_prompted = ?,
       reader_theme = ?,
-      store_migration_snooze_until = ?
+      store_migration_snooze_until = ?,
+      study_focus_mode = ?,
+      personal_pace_config = ?
     WHERE id = 1`,
     [
       settings.notification_hour,
@@ -338,6 +347,8 @@ export function importSettingsFromBackup(settings: SettingsInput) {
       settings.store_review_streak7_prompted === 1 ? 1 : 0,
       settings.reader_theme || 'system',
       settings.store_migration_snooze_until ?? null,
+      normalizeStudyFocusMode(settings.study_focus_mode),
+      serializePersonalPaceConfig(parsePersonalPaceConfig(settings.personal_pace_config)),
     ]
   );
 }

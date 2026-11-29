@@ -20,6 +20,18 @@ export interface PersonalTrackRecord {
   stop_point?: string | null;
 }
 
+export type PersonalDailyGoalStatus = 'pending' | 'partial' | 'done';
+
+export interface PersonalDailyGoalRecord {
+  date: string;
+  masechet: string;
+  unit: 'daf' | 'amud';
+  daf_num: number;
+  amud: 'a' | 'b' | null;
+  status: PersonalDailyGoalStatus;
+  completedAt: string | null;
+}
+
 export interface SettingsRecord {
   id: number;
   notification_hour: number;
@@ -39,6 +51,8 @@ export interface SettingsRecord {
   active_personal_masechet: string | null;
   pinned_personal_masechtot: string | null;
   show_personal_track_banner: number;
+  study_focus_mode: string;
+  personal_pace_config: string | null;
   reader_font_size: number;
   seen_app_version: string | null;
   store_migration_snooze_until: string | null;
@@ -73,4 +87,5 @@ export interface FullBackupInput {
   records: DailyRecordInput[];
   settings: SettingsInput;
   personalTrackRecords?: PersonalTrackRecord[];
+  personalDailyGoals?: PersonalDailyGoalRecord[];
 }

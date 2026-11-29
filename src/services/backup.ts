@@ -8,13 +8,17 @@ import {
   getAllRecords,
   getSettings,
   getPersonalTrackRecords,
+  getPersonalDailyGoals,
   type DailyRecord,
   type SettingsRecord,
   type PersonalTrackRecord,
+  type PersonalDailyGoalRecord,
 } from '../db/database';
 import { toFileSharingUrl } from '../utils/shareProgressImage';
 import { normalizeAutoBackupInterval } from '../utils/autoBackupInterval';
 import { clampReaderFontSize, READER_FONT_SIZE_DEFAULT } from '../utils/readerFontSize';
+import { parsePersonalPaceConfig, serializePersonalPaceConfig } from '../utils/personalPaceConfig';
+import { normalizeStudyFocusMode } from '../utils/studyFocusMode';
 import { computeBackupDocumentChecksum } from '../utils/backupChecksum';
 
 export const CURRENT_BACKUP_VERSION = 2;
@@ -32,6 +36,7 @@ export type BackupData = {
   records: BackupRecord[];
   settings: BackupSettings;
   personalTrackRecords?: PersonalTrackRecord[];
+  personalDailyGoals?: PersonalDailyGoalRecord[];
   checksum?: string;
 };
 
@@ -93,6 +98,14 @@ export function buildBackupData(): BackupData {
     }
     normalizedPersonalTrackRecords.push(normalized);
   }
+  const normalizedPersonalDailyGoals: PersonalDailyGoalRecord[] = [];
+  for (const goal of getPersonalDailyGoals()) {
+    const normalized = validatePersonalDailyGoal(goal);
+    if (!normalized) {
+      throw new Error('backup_personal_goal_invalid');
+    }
+    normalizedPersonalDailyGoals.push(normalized);
+  }
   const dataWithoutChecksum = {
     backupVersion: CURRENT_BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
@@ -100,6 +113,7 @@ export function buildBackupData(): BackupData {
     records: normalizedRecords,
     settings: normalizedSettings,
     personalTrackRecords: normalizedPersonalTrackRecords,
+    personalDailyGoals: normalizedPersonalDailyGoals,
   };
 
   return {
@@ -177,6 +191,10 @@ function validateBackupSettings(raw: unknown): BackupSettings | null {
     active_personal_masechet: nullableStr('active_personal_masechet'),
     pinned_personal_masechtot: nullableStr('pinned_personal_masechtot'),
     show_personal_track_banner: num('show_personal_track_banner', 1),
+    study_focus_mode: normalizeStudyFocusMode(s.study_focus_mode),
+    personal_pace_config: serializePersonalPaceConfig(
+      parsePersonalPaceConfig(nullableStr('personal_pace_config')),
+    ),
     reader_font_size: clampReaderFontSize(num('reader_font_size', READER_FONT_SIZE_DEFAULT)),
     seen_app_version: nullableStr('seen_app_version'),
     store_migration_snooze_until: nullableStr('store_migration_snooze_until'),
@@ -234,6 +252,26 @@ function validatePersonalTrackRecord(raw: unknown): PersonalTrackRecord | null {
   };
 }
 
+function validatePersonalDailyGoal(raw: unknown): PersonalDailyGoalRecord | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.date !== 'string' || !ISO_DATE_REGEX.test(r.date)) return null;
+  if (typeof r.masechet !== 'string' || !r.masechet || r.masechet.length > 100) return null;
+  if (r.unit !== 'daf' && r.unit !== 'amud') return null;
+  if (typeof r.daf_num !== 'number' || !Number.isInteger(r.daf_num) || r.daf_num < 1 || r.daf_num > 1000) return null;
+  if (r.status !== 'pending' && r.status !== 'partial' && r.status !== 'done') return null;
+
+  return {
+    date: r.date,
+    masechet: r.masechet,
+    unit: r.unit,
+    daf_num: r.daf_num,
+    amud: r.amud === 'a' || r.amud === 'b' ? r.amud : null,
+    status: r.status,
+    completedAt: typeof r.completedAt === 'string' ? r.completedAt : null,
+  };
+}
+
 function migrateBackup(raw: Record<string, unknown>): BackupData | null {
   const version =
     typeof raw.backupVersion === 'number'
@@ -267,6 +305,16 @@ function migrateBackup(raw: Record<string, unknown>): BackupData | null {
     }
   }
 
+  let personalDailyGoals: PersonalDailyGoalRecord[] | undefined;
+  if (Array.isArray(raw.personalDailyGoals)) {
+    personalDailyGoals = [];
+    for (const item of raw.personalDailyGoals) {
+      const goal = validatePersonalDailyGoal(item);
+      if (!goal) return null;
+      personalDailyGoals.push(goal);
+    }
+  }
+
   return {
     backupVersion: version,
     exportedAt:
@@ -275,6 +323,7 @@ function migrateBackup(raw: Record<string, unknown>): BackupData | null {
     records,
     settings,
     ...(personalTrackRecords ? { personalTrackRecords } : {}),
+    ...(personalDailyGoals ? { personalDailyGoals } : {}),
     ...(typeof raw.checksum === 'string' ? { checksum: raw.checksum } : {}),
   };
 }

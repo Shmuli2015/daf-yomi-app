@@ -1,8 +1,28 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { getDafDayDate, type DafDayBoundarySettings } from './dafDayBoundary';
+import { getPersonalDailyGoals, getPersonalTrackRecords } from '../db/database';
+import { getDafDayDate } from './dafDayBoundary';
 import { getStudyReminderCopy } from './notificationCopy';
+import {
+  buildPersonalReminderContent,
+  isReminderDayAllowed,
+  type ReminderSettings,
+} from './personalReminders';
+import { isPersonalOnlyMode } from './studyFocusMode';
 import { buildStudyReminderTarget } from './studyReminderTarget';
+
+export function buildReminderContent(settings: ReminderSettings, dafDate: Date) {
+  if (isPersonalOnlyMode(settings)) {
+    return buildPersonalReminderContent(
+      settings,
+      dafDate,
+      getPersonalTrackRecords(),
+      getPersonalDailyGoals(),
+    );
+  }
+  const copy = getStudyReminderCopy(dafDate);
+  return { title: copy.title, body: copy.body, data: buildStudyReminderTarget(dafDate) };
+}
 
 export const REMINDER_WINDOW_DAYS = 30;
 
@@ -78,7 +98,7 @@ export function getScheduledForFromContentData(data: unknown): number | null {
 export async function scheduleReminderWindow(
   now: Date,
   config: ReminderConfig,
-  dafDaySettings: DafDayBoundarySettings,
+  dafDaySettings: ReminderSettings,
   sound: boolean,
 ): Promise<number> {
   const notificationPromises: Promise<string>[] = [];
@@ -90,6 +110,9 @@ export async function scheduleReminderWindow(
     if (!reminderTime || reminderTime.getTime() <= now.getTime()) {
       continue;
     }
+    if (!isReminderDayAllowed(dafDaySettings, getDafDayDate(reminderTime, dafDaySettings))) {
+      continue;
+    }
     notificationPromises.push(scheduleStudyReminderAt(reminderTime, dafDaySettings, sound));
   }
 
@@ -99,20 +122,20 @@ export async function scheduleReminderWindow(
 
 export async function scheduleStudyReminderAt(
   reminderTime: Date,
-  dafDaySettings: DafDayBoundarySettings,
+  dafDaySettings: ReminderSettings,
   sound: boolean,
 ): Promise<string> {
   const dafDate = getDafDayDate(reminderTime, dafDaySettings);
-  const copy = getStudyReminderCopy(dafDate);
+  const { title, body, data } = buildReminderContent(dafDaySettings, dafDate);
   return Notifications.scheduleNotificationAsync({
     content: {
-      title: copy.title,
-      body: copy.body,
+      title,
+      body,
       sound,
       priority: Notifications.AndroidNotificationPriority.MAX,
       categoryIdentifier: 'study-reminder',
       data: {
-        ...buildStudyReminderTarget(dafDate),
+        ...data,
         scheduledFor: reminderTime.getTime(),
       },
     },

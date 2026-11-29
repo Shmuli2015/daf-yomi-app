@@ -1,5 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { getSettings } from '../db/database';
+import { getDafDayDate } from './dafDayBoundary';
+import { isReminderDayAllowed } from './personalReminders';
 import {
   REMINDER_WINDOW_DAYS,
   getScheduledForFromContentData,
@@ -71,6 +73,9 @@ async function runExtension(now: Date): Promise<number> {
     if (!reminderTime && day.getTime() > horizon) break;
     if (!reminderTime) continue;
     if (reminderTime.getTime() <= now.getTime() || scheduledTimes.has(reminderTime.getTime())) {
+      continue;
+    }
+    if (!isReminderDayAllowed(settings, getDafDayDate(reminderTime, settings))) {
       continue;
     }
     await scheduleStudyReminderAt(reminderTime, settings, sound);
