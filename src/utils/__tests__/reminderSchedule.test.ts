@@ -4,6 +4,10 @@ jest.mock('expo-notifications', () => ({
   AndroidNotificationPriority: { MAX: 'max' },
 }));
 jest.mock('react-native', () => ({ Platform: { OS: 'android' } }));
+jest.mock('../../db/database', () => ({
+  getPersonalTrackRecords: jest.fn(() => []),
+  getPersonalDailyGoals: jest.fn(() => []),
+}));
 
 import {
   DEFAULT_SCHEDULES,

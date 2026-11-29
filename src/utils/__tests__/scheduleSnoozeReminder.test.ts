@@ -20,6 +20,8 @@ jest.mock('expo-notifications', () => ({
 
 jest.mock('../../db/database', () => ({
   getSettings: () => ({ daf_day_start_mode: 'midnight' }),
+  getPersonalTrackRecords: jest.fn(() => []),
+  getPersonalDailyGoals: jest.fn(() => []),
 }));
 
 jest.mock('../dafDayBoundary', () => ({

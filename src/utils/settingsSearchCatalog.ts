@@ -336,4 +336,10 @@ export const GITHUB_ITEM: SearchableSetting = {
   synonyms: ['גיטהאב', 'apk'],
 };
 
+export const STUDY_MODE_ITEM: SearchableSetting = {
+  title: 'מה אני לומד',
+  description: 'דף יומי, או לימוד אישי בלבד לפי מסכת וקצב שבחרת',
+  synonyms: ['לימוד אישי', 'מסלול אישי', 'מצב לימוד', 'דף יומי', 'קצב לימוד', 'המסכת שלי', 'ימי לימוד'],
+};
+
 export const DEV_SEARCH_ITEMS: SearchableSetting[] = [TEST_ITEM, SCHEDULED_ITEM, GITHUB_ITEM];

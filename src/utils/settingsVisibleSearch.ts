@@ -31,6 +31,7 @@ import {
   THEME_ITEM,
   TIME_ITEM,
   TRACK_ITEM,
+  STUDY_MODE_ITEM,
   STORE_MIGRATION_ITEM,
   WHATS_NEW_ITEM,
 } from './settingsSearchCatalog';
@@ -163,6 +164,7 @@ export function getVisibleSettingsSearchItems(
   ctx: VisibleSettingsSearchContext,
 ): SearchableSetting[] {
   return [
+    STUDY_MODE_ITEM,
     ...getNotificationsSearchItems(ctx),
     ...getDisplaySearchItems(ctx),
     ...getReaderSearchItems(),
@@ -171,6 +173,10 @@ export function getVisibleSettingsSearchItems(
     ...getHelpUpdatesSearchItems(ctx),
     ...getDevSearchItems(ctx),
   ];
+}
+
+export function hasStudyModeSearchMatch(query: string): boolean {
+  return matchesSetting(query, STUDY_MODE_ITEM);
 }
 
 export function hasVisibleSectionMatch(

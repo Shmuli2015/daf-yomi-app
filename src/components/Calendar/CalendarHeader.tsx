@@ -2,10 +2,13 @@ import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useTheme } from '../../theme';
+import { useAppStore } from '../../store/useAppStore';
+import { isPersonalOnlyMode } from '../../utils/studyFocusMode';
 
 const CalendarHeader = () => {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const isPersonalOnly = useAppStore((state) => isPersonalOnlyMode(state.settings));
 
   return (
     <Animated.View entering={FadeIn.duration(450)} style={styles.container}>
@@ -13,7 +16,9 @@ const CalendarHeader = () => {
         <View style={styles.accentBar} />
         <Text style={styles.title}>לוח שנה</Text>
       </View>
-      <Text style={styles.subtitle}>מעקב למידה לפי תאריך עברי</Text>
+      <Text style={styles.subtitle}>
+        {isPersonalOnly ? 'הסדר האישי שלך לפי תאריך עברי' : 'מעקב למידה לפי תאריך עברי'}
+      </Text>
     </Animated.View>
   );
 };

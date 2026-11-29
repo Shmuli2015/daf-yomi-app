@@ -136,7 +136,22 @@ export function mergePersonalTrackRecords(records: PersonalTrackRecord[]) {
 
 export function resetPersonalTrackRecords() {
   db.execSync('DELETE FROM personal_track_daf;');
+  db.execSync('DELETE FROM personal_daily_goal;');
   db.runSync(
     "UPDATE settings SET active_personal_masechet = NULL, pinned_personal_masechtot = '[]' WHERE id = 1;",
   );
+  const row = db.getFirstSync('SELECT personal_pace_config FROM settings WHERE id = 1') as
+    | { personal_pace_config: string | null }
+    | null;
+  if (row?.personal_pace_config) {
+    try {
+      const parsed = JSON.parse(row.personal_pace_config) as Record<string, unknown>;
+      if (parsed && typeof parsed === 'object' && parsed.queuedNextMasechet) {
+        db.runSync('UPDATE settings SET personal_pace_config = ? WHERE id = 1', [
+          JSON.stringify({ ...parsed, queuedNextMasechet: null }),
+        ]);
+      }
+    } catch {
+    }
+  }
 }

@@ -27,6 +27,15 @@ export function initDB() {
       stop_point TEXT DEFAULT NULL,
       UNIQUE(masechet, daf_num)
     );
+    CREATE TABLE IF NOT EXISTS personal_daily_goal (
+      date TEXT PRIMARY KEY NOT NULL,
+      masechet TEXT NOT NULL,
+      unit TEXT NOT NULL,
+      daf_num INTEGER NOT NULL,
+      amud TEXT DEFAULT NULL,
+      status TEXT NOT NULL,
+      completedAt TEXT DEFAULT NULL
+    );
     CREATE TABLE IF NOT EXISTS settings (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       notification_hour INTEGER DEFAULT 7,
@@ -87,6 +96,12 @@ export function initDB() {
   }
   if (!columns.includes('show_personal_track_banner')) {
     db.execSync('ALTER TABLE settings ADD COLUMN show_personal_track_banner INTEGER DEFAULT 1;');
+  }
+  if (!columns.includes('study_focus_mode')) {
+    db.execSync("ALTER TABLE settings ADD COLUMN study_focus_mode TEXT DEFAULT 'dafYomi';");
+  }
+  if (!columns.includes('personal_pace_config')) {
+    db.execSync('ALTER TABLE settings ADD COLUMN personal_pace_config TEXT DEFAULT NULL;');
   }
   if (!columns.includes('reader_font_size')) {
     db.execSync('ALTER TABLE settings ADD COLUMN reader_font_size INTEGER DEFAULT 18;');
@@ -186,6 +201,7 @@ function enableAutoUpdatePromptByDefault() {
 export function resetDB() {
   db.execSync('DROP TABLE IF EXISTS daily_daf;');
   db.execSync('DROP TABLE IF EXISTS personal_track_daf;');
+  db.execSync('DROP TABLE IF EXISTS personal_daily_goal;');
   db.execSync('DROP TABLE IF EXISTS reader_position;');
   db.execSync('DROP TABLE IF EXISTS settings;');
   initDB();

@@ -29,6 +29,7 @@ jest.mock('../../db/database', () => ({
   getAllRecords: jest.fn().mockReturnValue([]),
   getSettings: jest.fn().mockReturnValue({}),
   getPersonalTrackRecords: jest.fn().mockReturnValue([]),
+  getPersonalDailyGoals: jest.fn().mockReturnValue([]),
 }));
 
 import {
@@ -39,7 +40,12 @@ import {
   type BackupData,
 } from '../backup';
 import { computeBackupDocumentChecksum } from '../../utils/backupChecksum';
-import { getAllRecords, getPersonalTrackRecords, getSettings } from '../../db/database';
+import {
+  getAllRecords,
+  getPersonalDailyGoals,
+  getPersonalTrackRecords,
+  getSettings,
+} from '../../db/database';
 
 describe('backup security and validation', () => {
   const validBackupBase = {
@@ -86,6 +92,8 @@ describe('backup security and validation', () => {
       notification_sound_enabled: 1,
       notification_opens_daf: 0,
       pinned_personal_masechtot: null,
+      study_focus_mode: 'dafYomi',
+      personal_pace_config: null,
       daf_day_start_mode: 'midnight',
       daf_day_start_hour: 20,
       daf_day_start_minute: 0,
@@ -297,5 +305,45 @@ describe('backup security and validation', () => {
     expect(exported.personalTrackRecords?.[0]).not.toHaveProperty('id');
     const result = parseBackupJson(JSON.stringify(exported, null, 2));
     expect(result.ok).toBe(true);
+  });
+
+  it('round-trips personal daily goals and tolerates backups without them', () => {
+    (getPersonalDailyGoals as jest.Mock).mockReturnValue([
+      {
+        date: '2026-09-24',
+        masechet: 'Berakhot',
+        unit: 'amud',
+        daf_num: 3,
+        amud: 'b',
+        status: 'done',
+        completedAt: '2026-09-24T12:30:00.000Z',
+      },
+    ]);
+    (getSettings as jest.Mock).mockReturnValue({ id: 1, ...validBackup.settings });
+
+    const exported = buildBackupData();
+    expect(exported.personalDailyGoals).toHaveLength(1);
+
+    const parsed = parseBackupJson(JSON.stringify(exported));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.data.personalDailyGoals).toEqual(exported.personalDailyGoals);
+    }
+
+    const withoutGoals = parseBackupJson(JSON.stringify({ ...validBackup }));
+    expect(withoutGoals.ok).toBe(true);
+    if (withoutGoals.ok) {
+      expect(withoutGoals.data.personalDailyGoals).toBeUndefined();
+    }
+  });
+
+  it('rejects malformed personal daily goals', () => {
+    const result = parseBackupJson(
+      JSON.stringify({
+        ...validBackup,
+        personalDailyGoals: [{ date: 'bad', masechet: 'Berakhot', unit: 'daf', daf_num: 2, status: 'done' }],
+      }),
+    );
+    expect(result.ok).toBe(false);
   });
 });

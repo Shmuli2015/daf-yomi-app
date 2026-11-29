@@ -2,10 +2,20 @@ import { create } from 'zustand';
 import {
   setNotificationOpensDaf as persistNotificationOpensDaf,
   setPinnedPersonalMasechtot as persistPinnedPersonalMasechtot,
+  setStudyFocusMode as persistStudyFocusMode,
+  setPersonalPaceConfig as persistPersonalPaceConfig,
+  getPersonalDailyGoals,
+  upsertPersonalDailyGoal,
 } from '../db/database';
+import type { PersonalDailyGoalRecord } from '../db/types';
+import { isPersonalOnlyMode, type StudyFocusMode } from '../utils/studyFocusMode';
+import { rescheduleStudyReminders } from '../utils/rescheduleStudyReminders';
+import { parsePersonalPaceConfig, type PersonalPaceConfig } from '../utils/personalPaceConfig';
+import { resolvePersonalAmudProgress, resolvePersonalAmudUnmark } from '../utils/personalAmudProgress';
 import {
   addPinnedPersonalMasechet,
   parsePinnedPersonalMasechtot,
+  promotePinnedPersonalMasechet,
   removePinnedPersonalMasechet,
 } from '../utils/pinnedPersonalMasechtot';
 import { getAllRecords, getDailyRecord, updateDailyRecord, batchUpdateDailyRecords, getSettings, updateSettings, updateThemeMode, updateReaderFontSize as persistReaderFontSize, updateReaderTheme as persistReaderTheme, setUpdateAutoPromptEnabled as persistUpdateAutoPromptSetting, setShowCalendarDaf as persistShowCalendarDaf, setShowSecularDate as persistShowSecularDate, setShowConfetti as persistShowConfetti, setDismissedHalfDafTip as persistDismissedHalfDafTip, setReaderViewMode as persistReaderViewMode, setShowChavrutaNotes as persistShowChavrutaNotes, setGemaraNikud as persistGemaraNikud, setHapticsEnabled as persistHapticsEnabled, setKeepScreenAwake as persistKeepScreenAwake, setLastBackupAt as persistLastBackupAt, setNotificationSoundEnabled as persistNotificationSoundEnabled, setDafDayStartMode as persistDafDayStartMode, setDafDayStartTime as persistDafDayStartTime, setDafDayStartSchedules as persistDafDayStartSchedules, ensureDafDayStartSchedulesFromCurrentHour as persistEnsureDafDayStartSchedules, importFullBackupTransaction, importRecords, replaceAllRecords, importSettingsFromBackup, getPersonalTrackRecords, updatePersonalTrackRecord, batchUpdatePersonalTrackRecords, setActivePersonalMasechet as persistActivePersonalMasechet, setShowPersonalTrackBanner as persistShowPersonalTrackBanner, replaceAllPersonalTrackRecords, mergePersonalTrackRecords, resetDB, resetDafYomiRecords, resetPersonalTrackRecords, clearAllReaderPositions, DailyRecord, SettingsRecord, PersonalTrackRecord } from '../db/database';
@@ -23,6 +33,12 @@ import { buildProgressCache, updateMasechetProgressInCache, ProgressCache } from
 import { resolveAmudMark, type AmudSide } from '../utils/dafStatus';
 import { isPersonalTrackEnabled } from '../utils/personalTrack';
 import { captureException } from '../services/sentry';
+
+function rescheduleRemindersIfPersonalOnly(settings: SettingsRecord | null | undefined) {
+  if (isPersonalOnlyMode(settings)) {
+    void rescheduleStudyReminders();
+  }
+}
 
 function derivePinnedState(settings: SettingsRecord | null | undefined) {
   const pinned = parsePinnedPersonalMasechtot(
@@ -107,6 +123,7 @@ interface AppState {
   personalTrackRecords: PersonalTrackRecord[];
   activePersonalMasechet: string | null;
   pinnedPersonalMasechtot: string[];
+  personalDailyGoals: PersonalDailyGoalRecord[];
 
   loadInitialData: () => void;
   loadProgressData: () => void;
@@ -118,6 +135,15 @@ interface AppState {
   clearActivePersonalMasechet: () => void;
   pinPersonalMasechet: (masechetEn: string) => void;
   unpinPersonalMasechet: (masechetEn: string) => void;
+  promotePersonalMasechet: (masechetEn: string) => void;
+  setStudyFocusMode: (mode: StudyFocusMode) => void;
+  setPersonalPaceConfig: (config: PersonalPaceConfig) => void;
+  setQueuedNextPersonalMasechet: (masechetEn: string | null) => void;
+  activateQueuedNextPersonalMasechet: () => boolean;
+  refreshPersonalDailyGoals: () => void;
+  savePersonalDailyGoal: (goal: PersonalDailyGoalRecord) => void;
+  markPersonalAmudLearned: (masechetEn: string, dafNum: number, amud: AmudSide) => void;
+  unmarkPersonalAmud: (masechetEn: string, dafNum: number, amud: AmudSide) => void;
   togglePersonalDafLearned: (masechetEn: string, dafNum: number) => void;
   markPersonalDafLearned: (masechetEn: string, dafNum: number) => void;
   markPersonalPartialAmud: (masechetEn: string, dafNum: number, amud: AmudSide) => void;
@@ -214,6 +240,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   personalTrackRecords: [],
   activePersonalMasechet: null,
   pinnedPersonalMasechtot: [],
+  personalDailyGoals: [],
 
   setAppReady: (ready) => set({ isAppReady: ready }),
 
@@ -257,6 +284,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       progressCache: cache,
       streak: cache.streak,
       todayRecord: record,
+      personalDailyGoals: getPersonalDailyGoals(),
       ...derivePinnedState(settings),
     });
   },
@@ -348,6 +376,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       ? updateMasechetProgressInCache(get().progressCache, masechetIdentifier, get().history, personalRecords)
       : buildProgressCache(get().history, personalRecords);
     set({ personalTrackRecords, progressCache: cache });
+    if (masechetIdentifier) {
+      rescheduleRemindersIfPersonalOnly(get().settings);
+    }
   },
 
   setActivePersonalMasechet: (masechetEn) => {
@@ -360,20 +391,99 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   clearActivePersonalMasechet: () => {
     persistPinnedPersonalMasechtot([]);
+    const settings = get().settings;
+    if (settings) {
+      const config = parsePersonalPaceConfig(settings.personal_pace_config);
+      if (config.queuedNextMasechet) {
+        persistPersonalPaceConfig({ ...config, queuedNextMasechet: null });
+      }
+    }
     get().refreshSettings();
     get().refreshPersonalTrack();
+    rescheduleRemindersIfPersonalOnly(get().settings);
   },
 
   pinPersonalMasechet: (masechetEn) => {
     persistPinnedPersonalMasechtot(addPinnedPersonalMasechet(get().pinnedPersonalMasechtot, masechetEn));
     get().refreshSettings();
     get().refreshPersonalTrack();
+    rescheduleRemindersIfPersonalOnly(get().settings);
   },
 
   unpinPersonalMasechet: (masechetEn) => {
     persistPinnedPersonalMasechtot(removePinnedPersonalMasechet(get().pinnedPersonalMasechtot, masechetEn));
     get().refreshSettings();
     get().refreshPersonalTrack();
+    rescheduleRemindersIfPersonalOnly(get().settings);
+  },
+
+  promotePersonalMasechet: (masechetEn) => {
+    persistPinnedPersonalMasechtot(promotePinnedPersonalMasechet(get().pinnedPersonalMasechtot, masechetEn));
+    get().refreshSettings();
+    get().refreshPersonalTrack();
+    rescheduleRemindersIfPersonalOnly(get().settings);
+  },
+
+  setStudyFocusMode: (mode) => {
+    persistStudyFocusMode(mode);
+    get().refreshSettings();
+    get().refreshPersonalTrack();
+    void rescheduleStudyReminders();
+  },
+
+  setPersonalPaceConfig: (config) => {
+    persistPersonalPaceConfig(config);
+    get().refreshSettings();
+    rescheduleRemindersIfPersonalOnly(get().settings);
+  },
+
+  setQueuedNextPersonalMasechet: (masechetEn) => {
+    const settings = get().settings;
+    if (!settings) return;
+    const config = parsePersonalPaceConfig(settings.personal_pace_config);
+    const next = masechetEn?.trim() || null;
+    if (config.queuedNextMasechet === next) return;
+    get().setPersonalPaceConfig({ ...config, queuedNextMasechet: next });
+  },
+
+  activateQueuedNextPersonalMasechet: () => {
+    const settings = get().settings;
+    if (!settings) return false;
+    const config = parsePersonalPaceConfig(settings.personal_pace_config);
+    const queued = config.queuedNextMasechet;
+    if (!queued) return false;
+    get().setPersonalPaceConfig({ ...config, queuedNextMasechet: null });
+    get().promotePersonalMasechet(queued);
+    return true;
+  },
+
+  refreshPersonalDailyGoals: () => {
+    set({ personalDailyGoals: getPersonalDailyGoals() });
+  },
+
+  savePersonalDailyGoal: (goal) => {
+    upsertPersonalDailyGoal(goal);
+    set({ personalDailyGoals: getPersonalDailyGoals() });
+  },
+
+  markPersonalAmudLearned: (masechetEn, dafNum, amud) => {
+    if (!isPersonalTrackEnabled(get().settings)) return;
+    const existing = get().personalTrackRecords.find(
+      (r) => r.masechet === masechetEn && r.daf_num === dafNum,
+    );
+    const resolved = resolvePersonalAmudProgress({ masechet: masechetEn, dafNum, existing, amud });
+    updatePersonalTrackRecord(masechetEn, dafNum, resolved.status, resolved.amud);
+    get().refreshPersonalTrack(masechetEn);
+  },
+
+  unmarkPersonalAmud: (masechetEn, dafNum, amud) => {
+    if (!isPersonalTrackEnabled(get().settings)) return;
+    const existing = get().personalTrackRecords.find(
+      (r) => r.masechet === masechetEn && r.daf_num === dafNum,
+    );
+    const resolved = resolvePersonalAmudUnmark({ existing, amud });
+    updatePersonalTrackRecord(masechetEn, dafNum, resolved.status, resolved.amud);
+    get().refreshPersonalTrack(masechetEn);
   },
 
   togglePersonalDafLearned: (masechetEn, dafNum) => {
@@ -675,10 +785,15 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   importBackup: (data, mode) => {
+    const wasPersonalOnly = isPersonalOnlyMode(get().settings);
     importFullBackupTransaction(data, mode);
     get().refreshHistory();
     get().refreshSettings();
     get().refreshPersonalTrack();
+    set({ personalDailyGoals: getPersonalDailyGoals() });
+    if (wasPersonalOnly || isPersonalOnlyMode(get().settings)) {
+      void rescheduleStudyReminders();
+    }
   },
 
   resetDafYomiState: () => {
@@ -699,6 +814,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const cache = buildProgressCache(history, []);
     set({
       personalTrackRecords: [],
+      personalDailyGoals: [],
       activePersonalMasechet: null,
       pinnedPersonalMasechtot: [],
       progressCache: cache,
@@ -721,6 +837,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       ...historySlice([]),
       settings,
       personalTrackRecords: [],
+      personalDailyGoals: [],
       activePersonalMasechet: null,
       pinnedPersonalMasechtot: [],
       todayDafText: dafInfo.fullText,

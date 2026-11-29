@@ -62,6 +62,8 @@ function settingsInput(overrides: Partial<SettingsInput> = {}): SettingsInput {
     active_personal_masechet: null,
     pinned_personal_masechtot: null,
     show_personal_track_banner: 1,
+    study_focus_mode: 'dafYomi',
+    personal_pace_config: null,
     reader_font_size: 18,
     seen_app_version: null,
     store_migration_snooze_until: null,
@@ -220,6 +222,64 @@ describe('importBackup', () => {
     expect(sql.some((statement) => statement.includes('INSERT INTO personal_track_daf'))).toBe(true);
   });
 
+  it('replace mode wipes personal daily goals and restores the backed up ones', () => {
+    importFullBackupTransaction(
+      {
+        records: [],
+        settings: settingsInput(),
+        personalDailyGoals: [
+          {
+            date: '2026-11-29',
+            masechet: 'Berachot',
+            unit: 'daf',
+            daf_num: 2,
+            amud: null,
+            status: 'done',
+            completedAt: '2026-11-29T08:00:00.000Z',
+          },
+        ],
+      },
+      'replace',
+    );
+
+    const sql = runSql();
+    expect(sql).toContain('DELETE FROM personal_daily_goal');
+    expect(sql.some((statement) => statement.includes('INSERT INTO personal_daily_goal'))).toBe(true);
+  });
+
+  it('replace mode clears personal daily goals when the backup has none', () => {
+    importFullBackupTransaction({ records: [], settings: settingsInput() }, 'replace');
+
+    const sql = runSql();
+    expect(sql).toContain('DELETE FROM personal_daily_goal');
+    expect(sql.some((statement) => statement.includes('INSERT INTO personal_daily_goal'))).toBe(false);
+  });
+
+  it('merge mode adds missing personal daily goals without deleting existing ones', () => {
+    importFullBackupTransaction(
+      {
+        records: [],
+        settings: settingsInput(),
+        personalDailyGoals: [
+          {
+            date: '2026-11-29',
+            masechet: 'Berachot',
+            unit: 'daf',
+            daf_num: 2,
+            amud: null,
+            status: 'pending',
+            completedAt: null,
+          },
+        ],
+      },
+      'merge',
+    );
+
+    const sql = runSql();
+    expect(sql).not.toContain('DELETE FROM personal_daily_goal');
+    expect(sql.some((statement) => statement.includes('INSERT INTO personal_daily_goal'))).toBe(true);
+  });
+
   it('merge mode does not delete tables or overwrite unrelated settings and unions pins', () => {
     (db.getFirstSync as jest.Mock).mockReturnValue({
       pinned_personal_masechtot: '["Berakhot"]',
@@ -273,5 +333,25 @@ describe('importBackup', () => {
     expect(args[25]).toBe(0);
     expect(args[27]).toBe(14);
     expect(args[28]).toBe(0);
+  });
+
+  it('importSettingsFromBackup normalizes study focus mode and pace config', () => {
+    importSettingsFromBackup(
+      settingsInput({
+        study_focus_mode: 'garbage',
+        personal_pace_config: '{"unit":"amud","studyDays":"sunToThu","extra":1}',
+      }),
+    );
+
+    const args = (db.runSync as jest.Mock).mock.calls[0][1] as unknown[];
+    expect(args[args.length - 2]).toBe('dafYomi');
+    expect(args[args.length - 1]).toBe('{"unit":"amud","studyDays":"sunToThu","queuedNextMasechet":null}');
+  });
+
+  it('importSettingsFromBackup falls back to default pace config for old backups', () => {
+    importSettingsFromBackup(settingsInput({ personal_pace_config: null }));
+
+    const args = (db.runSync as jest.Mock).mock.calls[0][1] as unknown[];
+    expect(args[args.length - 1]).toBe('{"unit":"daf","studyDays":"everyDay","queuedNextMasechet":null}');
   });
 });

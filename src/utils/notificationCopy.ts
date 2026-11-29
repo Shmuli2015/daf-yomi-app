@@ -16,6 +16,20 @@ export function getStudyReminderCopy(date: Date = new Date()): ReminderCopy {
   };
 }
 
+export function getPersonalReminderCopy(dayLabel: string | null): ReminderCopy {
+  return {
+    title: 'תזכורת ללימוד',
+    body: dayLabel ? `הגיע זמן הלימוד. היום: ${dayLabel}` : 'הגיע זמן הלימוד',
+  };
+}
+
+export function getPersonalSnoozeReminderCopy(dayLabel: string | null): ReminderCopy {
+  return {
+    title: 'תזכורת נוספת ללימוד',
+    body: dayLabel ? `הגיע זמן הלימוד. היום: ${dayLabel}` : 'הגיע זמן הלימוד',
+  };
+}
+
 export function getSnoozeReminderCopy(date: Date = new Date()): ReminderCopy {
   const dafLabel = getTodayDafLabel(date);
   return {

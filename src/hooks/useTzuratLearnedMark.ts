@@ -7,6 +7,7 @@ import { getDafDateStr } from '../utils/shas';
 import { isTamidStartDaf } from '../utils/mishnahOnlySefaria';
 import { getMasechetProgressFromCache } from '../utils/progressCache';
 import { isPersonalTrackEnabled, type StudyTrackMode } from '../utils/personalTrack';
+import { isPersonalOnlyMode } from '../utils/studyFocusMode';
 import { SHAS_MASECHTOT, numberToGematria } from '../data/shas';
 import { triggerImpact } from '../utils/haptics';
 
@@ -27,7 +28,7 @@ export function useTzuratLearnedMark({
   const [showTrackPicker, setShowTrackPicker] = useState(false);
   const [showHalfMenuInPicker, setShowHalfMenuInPicker] = useState(false);
   const [showStopPointModal, setShowStopPointModal] = useState(false);
-  const [pendingTrack, setPendingTrack] = useState<StudyTrackMode>('dafYomi');
+  const [storedPendingTrack, setPendingTrack] = useState<StudyTrackMode>('dafYomi');
 
   const {
     settings,
@@ -56,6 +57,9 @@ export function useTzuratLearnedMark({
   );
 
   const personalEnabled = isPersonalTrackEnabled(settings);
+  const personalOnly = isPersonalOnlyMode(settings);
+  const usesTrackPicker = personalEnabled && !personalOnly;
+  const pendingTrack: StudyTrackMode = personalOnly ? 'personal' : storedPendingTrack;
 
   const masechetTotalPages = useMemo(
     () => SHAS_MASECHTOT.find((m) => m.he === masechetHe)?.pages ?? 0,
@@ -132,15 +136,16 @@ export function useTzuratLearnedMark({
     return dafYomiStopPoint ?? personalStopPoint;
   }, [pendingTrack, dafYomiStopPoint, personalStopPoint]);
 
-  const canMarkDafYomi = dateStr != null && dafYomiMasechetHe != null;
+  const canMarkDafYomi = !personalOnly && dateStr != null && dafYomiMasechetHe != null;
   const canMarkPersonal = personalEnabled && Boolean(masechetEn);
   const canMarkLearned = canMarkDafYomi || canMarkPersonal;
 
   const studyStatus = useMemo(() => {
+    if (personalOnly) return personalStatus;
     if (!personalEnabled) return dafYomiStatus;
     if (dafYomiStatus === 'learned' && personalStatus === 'learned') return 'learned' as const;
     return 'none' as const;
-  }, [personalEnabled, dafYomiStatus, personalStatus]);
+  }, [personalOnly, personalEnabled, dafYomiStatus, personalStatus]);
 
   const menuPartialAmud =
     pendingTrack === 'personal' ? personalPartialAmud : dafYomiPartialAmud;
@@ -214,6 +219,15 @@ export function useTzuratLearnedMark({
   const handleToggleLearned = useCallback(() => {
     if (!canMarkLearned) return;
 
+    if (personalOnly) {
+      if (personalStatus === 'learned') {
+        setShowConfirm(true);
+        return;
+      }
+      markFullOnTrack('personal');
+      return;
+    }
+
     if (personalEnabled) {
       setShowTrackPicker(true);
       return;
@@ -241,6 +255,8 @@ export function useTzuratLearnedMark({
     }
   }, [
     canMarkLearned,
+    personalOnly,
+    personalStatus,
     personalEnabled,
     dafYomiStatus,
     markFullOnTrack,
@@ -377,6 +393,7 @@ export function useTzuratLearnedMark({
 
   return {
     personalEnabled,
+    usesTrackPicker,
     studyStatus,
     dafYomiStatus,
     personalStatus,

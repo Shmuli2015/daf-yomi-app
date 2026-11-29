@@ -2,6 +2,8 @@ export type {
   DailyRecord,
   DailyRecordInput,
   FullBackupInput,
+  PersonalDailyGoalRecord,
+  PersonalDailyGoalStatus,
   PersonalTrackRecord,
   SettingsInput,
   SettingsRecord,
@@ -54,6 +56,8 @@ export {
   setShowChavrutaNotes,
   setShowConfetti,
   setShowPersonalTrackBanner,
+  setStudyFocusMode,
+  setPersonalPaceConfig,
   setShowSecularDate,
   setUpdateAutoPromptEnabled,
   touchLastUpdateCheckAt,
@@ -71,6 +75,14 @@ export {
   resetPersonalTrackRecords,
   updatePersonalTrackRecord,
 } from './personalTrack';
+
+export {
+  getPersonalDailyGoals,
+  mergePersonalDailyGoals,
+  replaceAllPersonalDailyGoals,
+  resetPersonalDailyGoals,
+  upsertPersonalDailyGoal,
+} from './personalDailyGoal';
 
 export {
   importFullBackupTransaction,

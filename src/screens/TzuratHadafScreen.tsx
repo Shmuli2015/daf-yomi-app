@@ -125,7 +125,7 @@ export default function TzuratHadafScreen() {
   });
 
   const {
-    personalEnabled,
+    usesTrackPicker,
     studyStatus,
     dafYomiStatus,
     personalStatus,
@@ -239,7 +239,7 @@ export default function TzuratHadafScreen() {
             onToggleLearned={handleToggleLearned}
             onPressTitle={() => setShowQuickJumpModal(true)}
             onLongPressLearned={() => {
-              if (personalEnabled) {
+              if (usesTrackPicker) {
                 setShowTrackPicker(true);
               } else {
                 setShowMarkMenu(true);

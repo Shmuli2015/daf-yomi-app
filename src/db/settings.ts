@@ -14,6 +14,8 @@ import {
   parsePinnedPersonalMasechtot,
   serializePinnedPersonalMasechtot,
 } from '../utils/pinnedPersonalMasechtot';
+import { parsePersonalPaceConfig, serializePersonalPaceConfig, type PersonalPaceConfig } from '../utils/personalPaceConfig';
+import { DEFAULT_STUDY_FOCUS_MODE, normalizeStudyFocusMode, type StudyFocusMode } from '../utils/studyFocusMode';
 import { clampReaderFontSize, READER_FONT_SIZE_DEFAULT } from '../utils/readerFontSize';
 import { clampReaderViewMode, READER_VIEW_MODE_DEFAULT } from '../utils/readerViewMode';
 import { db } from './connection';
@@ -56,6 +58,8 @@ export function createDefaultSettingsRecord(): SettingsRecord {
     active_personal_masechet: null,
     pinned_personal_masechtot: null,
     show_personal_track_banner: 1,
+    study_focus_mode: DEFAULT_STUDY_FOCUS_MODE,
+    personal_pace_config: null,
     reader_font_size: READER_FONT_SIZE_DEFAULT,
     seen_app_version: null,
     store_migration_snooze_until: null,
@@ -99,6 +103,10 @@ function normalizeSettingsRecord(row: SettingsRecord): SettingsRecord {
     ...row,
     pinned_personal_masechtot: serializePinnedPersonalMasechtot(
       parsePinnedPersonalMasechtot(row.pinned_personal_masechtot, row.active_personal_masechet),
+    ),
+    study_focus_mode: normalizeStudyFocusMode(row.study_focus_mode),
+    personal_pace_config: serializePersonalPaceConfig(
+      parsePersonalPaceConfig(row.personal_pace_config),
     ),
     reader_font_size: clampReaderFontSize(Number(row.reader_font_size)),
     reader_view_mode: clampReaderViewMode(row.reader_view_mode),
@@ -337,4 +345,14 @@ export function setActivePersonalMasechet(masechetEn: string | null) {
 
 export function setShowPersonalTrackBanner(enabled: boolean) {
   db.runSync('UPDATE settings SET show_personal_track_banner = ? WHERE id = 1', [enabled ? 1 : 0]);
+}
+
+export function setStudyFocusMode(mode: StudyFocusMode) {
+  db.runSync('UPDATE settings SET study_focus_mode = ? WHERE id = 1', [normalizeStudyFocusMode(mode)]);
+}
+
+export function setPersonalPaceConfig(config: PersonalPaceConfig) {
+  db.runSync('UPDATE settings SET personal_pace_config = ? WHERE id = 1', [
+    serializePersonalPaceConfig(config),
+  ]);
 }

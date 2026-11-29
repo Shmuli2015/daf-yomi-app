@@ -11,6 +11,7 @@ import {
   buildMasechetUnmarkAllUpdates,
 } from '../../utils/masechetBulkMark';
 import { isPersonalTrackEnabled } from '../../utils/personalTrack';
+import { isPersonalOnlyMode } from '../../utils/studyFocusMode';
 import { useSheetDismissGesture } from '../../hooks/useSheetDismissGesture';
 import { triggerImpact } from '../../utils/haptics';
 import type { PersonalTrackRecord } from '../../db/database';
@@ -49,6 +50,7 @@ export function useMasechetModal({
   const setPersonalDafStopPoint = useAppStore((s) => s.setPersonalDafStopPoint);
   const pinPersonalMasechet = useAppStore((s) => s.pinPersonalMasechet);
   const unpinPersonalMasechet = useAppStore((s) => s.unpinPersonalMasechet);
+  const promotePersonalMasechet = useAppStore((s) => s.promotePersonalMasechet);
 
   const {
     storeRecordByDate,
@@ -110,14 +112,26 @@ export function useMasechetModal({
     ? Math.round((masechetStats.learned / masechetStats.total) * 100)
     : 0;
 
-  const isHomeActive = pinnedPersonalMasechtot.includes(masechet.en);
+  const isPersonalOnly = isPersonalOnlyMode(settings);
+  const isHomeActive = isPersonalOnly
+    ? pinnedPersonalMasechtot[0] === masechet.en
+    : pinnedPersonalMasechtot.includes(masechet.en);
   const handleToggleHomeActive = useCallback(() => {
     if (isHomeActive) {
       unpinPersonalMasechet(masechet.en);
+    } else if (isPersonalOnly) {
+      promotePersonalMasechet(masechet.en);
     } else {
       pinPersonalMasechet(masechet.en);
     }
-  }, [isHomeActive, masechet.en, unpinPersonalMasechet, pinPersonalMasechet]);
+  }, [
+    isHomeActive,
+    isPersonalOnly,
+    masechet.en,
+    unpinPersonalMasechet,
+    promotePersonalMasechet,
+    pinPersonalMasechet,
+  ]);
 
   const handleRequestClose = useCallback(() => {
     if (pendingAction !== null) {
@@ -134,7 +148,8 @@ export function useMasechetModal({
     });
 
   const isPersonalEnabled = isPersonalTrackEnabled(settings);
-  const effectiveMode = isPersonalEnabled ? mode : 'dafYomi';
+  const effectiveMode = isPersonalOnly ? 'personal' : isPersonalEnabled ? mode : 'dafYomi';
+  const showModeToggle = isPersonalEnabled && !isPersonalOnly;
 
   const handleToggleDaf = useCallback((dafNum: number) => {
     if (effectiveMode === 'personal') {
@@ -405,6 +420,7 @@ export function useMasechetModal({
     setMode,
     effectiveMode,
     isPersonalEnabled,
+    showModeToggle,
     isHomeActive,
     handleToggleHomeActive,
     handleRequestClose,

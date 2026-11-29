@@ -1,0 +1,278 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { HDate } from '@hebcal/core';
+import { format } from 'date-fns';
+import { he } from 'date-fns/locale/he';
+import { useShallow } from 'zustand/react/shallow';
+import { useAppStore } from '../store/useAppStore';
+import { triggerSelection } from '../utils/haptics';
+import { countRemainingPersonalUnits } from '../utils/personalPace';
+import {
+  formatPersonalPaceLabel,
+  formatRemainingStudyDaysLabel,
+  getMasechetHeByEn,
+} from '../utils/personalLabels';
+import { PERSONAL_NEAR_SIYUM_THRESHOLDS } from '../constants/personalHome';
+import { usePersonalPlan } from './usePersonalPlan';
+import { usePersonalTrackStats } from './usePersonalTrackStats';
+import { useHomeScreenModals } from './useHomeScreenModals';
+import type { RootStackParamList, MainTabParamList } from '../navigation/types';
+
+type ReaderTarget = { masechetEn: string; dafNum: number; amud: 'a' | 'b' };
+
+export function usePersonalOnlyHome(
+  navigation: BottomTabNavigationProp<MainTabParamList, 'Home'>,
+) {
+  const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const modals = useHomeScreenModals();
+  const [showConfetti, setShowConfetti] = useState(false);
+  const [showUnmarkConfirm, setShowUnmarkConfirm] = useState(false);
+  const handleConfettiEnd = useCallback(() => setShowConfetti(false), []);
+  const { plan, config, masechet, studyDate, dateStr, records, streak, last7Days } = usePersonalPlan();
+  const stats = usePersonalTrackStats(masechet, records);
+
+  const {
+    isAppReady,
+    pinnedMasechtot,
+    activeMasechetEn,
+    personalDailyGoals,
+    showSecularDate,
+    shasLearnedCount,
+    shasTotalPages,
+    shasPercentage,
+  } = useAppStore(
+    useShallow((state) => ({
+      isAppReady: state.isAppReady,
+      pinnedMasechtot: state.pinnedPersonalMasechtot,
+      activeMasechetEn: state.activePersonalMasechet,
+      personalDailyGoals: state.personalDailyGoals,
+      showSecularDate: state.settings?.show_secular_date === 1,
+      shasLearnedCount: state.progressCache?.totalShasProgress.learnedCount ?? 0,
+      shasTotalPages: state.progressCache?.totalShasProgress.totalPages ?? 2711,
+      shasPercentage: state.progressCache?.totalShasProgress.percentage ?? 0,
+    })),
+  );
+
+  const hebrewDateStr = useMemo(() => new HDate(studyDate).renderGematriya(), [studyDate]);
+  const weekdayStr = useMemo(
+    () => format(studyDate, 'EEEE', { locale: he }),
+    [studyDate],
+  );
+  const secularDateStr = useMemo(
+    () => (showSecularDate ? format(studyDate, 'dd/MM/yyyy') : null),
+    [studyDate, showSecularDate],
+  );
+  const gregorianDateStr = useMemo(
+    () => (secularDateStr ? `${weekdayStr} · ${secularDateStr}` : weekdayStr),
+    [weekdayStr, secularDateStr],
+  );
+  const paceLabel = useMemo(() => formatPersonalPaceLabel(config), [config]);
+
+  const remainingUnits = useMemo(
+    () => (masechet ? countRemainingPersonalUnits(masechet, config.unit, records) : null),
+    [masechet, config.unit, records],
+  );
+  const nearSiyumThreshold = PERSONAL_NEAR_SIYUM_THRESHOLDS[config.unit];
+  const showNextMasechetBanner =
+    plan?.kind === 'learn' && remainingUnits !== null && remainingUnits <= nearSiyumThreshold;
+  const bannerMasechetHe = masechet ? getMasechetHeByEn(masechet) : '';
+  const bannerRemainingLabel = formatRemainingStudyDaysLabel(remainingUnits ?? 0);
+  const queuedNextMasechetEn = config.queuedNextMasechet;
+  const queuedNextMasechetHe = queuedNextMasechetEn
+    ? getMasechetHeByEn(queuedNextMasechetEn)
+    : null;
+
+  useEffect(() => {
+    if (!queuedNextMasechetEn) return;
+    const currentFinished =
+      plan?.kind === 'siyum' ||
+      (masechet != null && remainingUnits === 0);
+    if (!currentFinished) return;
+    const completedToday = personalDailyGoals.some(
+      (goal) => goal.date === dateStr && goal.status === 'done',
+    );
+    if (completedToday) return;
+    useAppStore.getState().activateQueuedNextPersonalMasechet();
+  }, [plan?.kind, queuedNextMasechetEn, masechet, remainingUnits, personalDailyGoals, dateStr]);
+
+  const openReader = useCallback(
+    (target: ReaderTarget) => {
+      rootNavigation.navigate('TzuratHadaf', {
+        masechetEn: target.masechetEn,
+        masechetHe: getMasechetHeByEn(target.masechetEn),
+        dafNum: target.dafNum,
+        amud: target.amud,
+      });
+    },
+    [rootNavigation],
+  );
+
+  const handleOpenGoalReader = useCallback(() => {
+    if (plan?.kind !== 'learn') return;
+    openReader({
+      masechetEn: plan.goal.masechet,
+      dafNum: plan.goal.daf_num,
+      amud: plan.goal.amud ?? 'a',
+    });
+  }, [plan, openReader]);
+
+  const handleOpenOffDayReader = useCallback(() => {
+    if (plan?.kind !== 'offDay' || !plan.nextTarget) return;
+    openReader({
+      masechetEn: plan.masechet,
+      dafNum: plan.nextTarget.dafNum,
+      amud: plan.nextTarget.amud ?? 'a',
+    });
+  }, [plan, openReader]);
+
+  const handleOpenPersonalReader = useCallback(
+    (masechetEn: string, dafNum: number) => {
+      openReader({ masechetEn, dafNum, amud: 'a' });
+    },
+    [openReader],
+  );
+
+  const applyGoalMark = useCallback(() => {
+    if (plan?.kind !== 'learn') return;
+    const { goal } = plan;
+    const state = useAppStore.getState();
+    if (goal.amud) {
+      state.markPersonalAmudLearned(goal.masechet, goal.daf_num, goal.amud);
+      return;
+    }
+    state.setPersonalDafStudyStatus(goal.masechet, goal.daf_num, 'learned');
+  }, [plan]);
+
+  const applyGoalUnmark = useCallback(() => {
+    if (plan?.kind !== 'learn') return;
+    const { goal } = plan;
+    const state = useAppStore.getState();
+    if (goal.amud) {
+      state.unmarkPersonalAmud(goal.masechet, goal.daf_num, goal.amud);
+      return;
+    }
+    state.setPersonalDafStudyStatus(goal.masechet, goal.daf_num, 'none');
+  }, [plan]);
+
+  const handleToggleGoal = useCallback(() => {
+    if (plan?.kind !== 'learn') return;
+    void triggerSelection();
+    if (plan.goal.status !== 'done') {
+      if (useAppStore.getState().settings?.show_confetti === 1) {
+        setShowConfetti(true);
+      }
+      applyGoalMark();
+      return;
+    }
+    setShowUnmarkConfirm(true);
+  }, [plan, applyGoalMark]);
+
+  const handleConfirmUnmark = useCallback(() => {
+    applyGoalUnmark();
+    setShowUnmarkConfirm(false);
+  }, [applyGoalUnmark]);
+
+  const handleCancelUnmark = useCallback(() => {
+    setShowUnmarkConfirm(false);
+  }, []);
+
+  const handleSelectMasechet = useCallback(
+    (masechetEn: string | null) => {
+      const state = useAppStore.getState();
+      if (!masechetEn) {
+        state.clearActivePersonalMasechet();
+        return;
+      }
+      if (modals.personalPickerIntent === 'queueNext' && plan?.kind === 'learn') {
+        state.setQueuedNextPersonalMasechet(masechetEn);
+        return;
+      }
+      state.setQueuedNextPersonalMasechet(null);
+      state.promotePersonalMasechet(masechetEn);
+      modals.setDetailMasechetEn(masechetEn);
+    },
+    [modals, plan?.kind],
+  );
+
+  const handleToggleHomeActive = useCallback(() => {
+    const current = modals.detailMasechetEn || activeMasechetEn;
+    if (!current) return;
+    const state = useAppStore.getState();
+    if (pinnedMasechtot.includes(current)) {
+      state.unpinPersonalMasechet(current);
+    } else {
+      state.pinPersonalMasechet(current);
+    }
+  }, [modals.detailMasechetEn, activeMasechetEn, pinnedMasechtot]);
+
+  const handleOpenMasechetDetail = useCallback(
+    (masechetEn: string) => {
+      modals.openPersonalDetail(masechetEn);
+    },
+    [modals],
+  );
+
+  const handleOpenActiveMasechet = useCallback(() => {
+    if (masechet) modals.openPersonalDetail(masechet);
+  }, [masechet, modals]);
+
+  const handlePressPace = useCallback(() => {
+    navigation.navigate('Settings');
+  }, [navigation]);
+
+  const handlePressShas = useCallback(() => {
+    navigation.navigate('History');
+  }, [navigation]);
+
+  const handleSelectDay = useCallback(() => {
+    void triggerSelection();
+  }, []);
+
+  return {
+    modals,
+    isAppReady,
+    plan,
+    studyDate,
+    stats,
+    streak,
+    last7Days,
+    hebrewDateStr,
+    weekdayStr,
+    secularDateStr,
+    gregorianDateStr,
+    paceLabel,
+    pinnedMasechtot,
+    otherPinnedMasechtot: pinnedMasechtot.slice(1),
+    activeMasechetEn,
+    records,
+    shasProgress: {
+      learnedCount: shasLearnedCount,
+      totalPages: shasTotalPages,
+      percentage: shasPercentage,
+    },
+    showNextMasechetBanner,
+    bannerMasechetHe,
+    bannerRemainingLabel,
+    queuedNextMasechetEn,
+    queuedNextMasechetHe,
+    isBannerMasechetFinished: remainingUnits === 0,
+    handleOpenGoalReader,
+    handleOpenOffDayReader,
+    handleOpenPersonalReader,
+    handleToggleGoal,
+    showUnmarkConfirm,
+    handleConfirmUnmark,
+    handleCancelUnmark,
+    handleSelectMasechet,
+    handleToggleHomeActive,
+    handleOpenMasechetDetail,
+    handleOpenActiveMasechet,
+    handlePressPace,
+    handlePressShas,
+    handleSelectDay,
+    showConfetti,
+    handleConfettiEnd,
+  };
+}

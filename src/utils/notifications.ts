@@ -3,15 +3,14 @@ import { Platform } from 'react-native';
 import { getSettings } from '../db/database';
 import { getDafDayDate } from './dafDayBoundary';
 import { hasExactAlarmPermission, promptForExactAlarmPermission } from './exactAlarm';
-import { getStudyReminderCopy } from './notificationCopy';
 import {
   DEFAULT_SCHEDULES,
   type DaySchedule,
+  buildReminderContent,
   scheduleReminderWindow,
 } from './reminderSchedule';
 import { withReminderScheduleLock } from './reminderScheduleLock';
 import { isSnoozeReminderId } from './snoozeConstants';
-import { buildStudyReminderTarget } from './studyReminderTarget';
 import { captureException } from '../services/sentry';
 
 export { DEFAULT_SCHEDULES, type DaySchedule };
@@ -97,18 +96,19 @@ export async function sendTestNotification(sound = true) {
   try {
     await promptForExactAlarmPermission({ force: true });
 
-    const dafDate = getDafDayDate(new Date(), getSettings());
-    const copy = getStudyReminderCopy(dafDate);
+    const settings = getSettings();
+    const dafDate = getDafDayDate(new Date(), settings);
+    const { body, data } = buildReminderContent(settings, dafDate);
     const isAndroid = Platform.OS === 'android';
 
     await Notifications.scheduleNotificationAsync({
       content: {
         title: 'התראת בדיקה',
-        body: copy.body,
+        body,
         sound,
         priority: Notifications.AndroidNotificationPriority.MAX,
         categoryIdentifier: 'study-reminder',
-        data: buildStudyReminderTarget(dafDate),
+        data,
       },
       trigger: isAndroid
         ? {

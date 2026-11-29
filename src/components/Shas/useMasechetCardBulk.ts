@@ -9,6 +9,7 @@ import {
   buildMasechetUnmarkAllUpdates,
 } from '../../utils/masechetBulkMark';
 import { isPersonalTrackEnabled } from '../../utils/personalTrack';
+import { isPersonalOnlyMode } from '../../utils/studyFocusMode';
 import { getMasechetProgressFromCache } from '../../utils/progressCache';
 import { getMasechetDafim } from '../../utils/shas';
 import type { BulkConfirmVariant } from './BulkActionConfirmOverlay';
@@ -41,6 +42,7 @@ export function useMasechetCardBulk() {
   );
 
   const isPersonalEnabled = isPersonalTrackEnabled(settings);
+  const isPersonalOnly = isPersonalOnlyMode(settings);
 
   const dafimArray = useMemo(
     () => (menuMasechet ? getMasechetDafim(menuMasechet.he) : []),
@@ -164,8 +166,8 @@ export function useMasechetCardBulk() {
     isLoading,
     dafCount: dafimArray.length,
     isPersonalEnabled,
-    showMark: !isDafYomiFullyMarked,
-    showUnmark: trackProgress.dafYomiLearned > 0,
+    showMark: !isPersonalOnly && !isDafYomiFullyMarked,
+    showUnmark: !isPersonalOnly && trackProgress.dafYomiLearned > 0,
     showMarkPersonal: isPersonalEnabled && !isPersonalFullyMarked,
     showUnmarkPersonal: isPersonalEnabled && trackProgress.personalLearned > 0,
     handleLongPress,

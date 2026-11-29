@@ -48,6 +48,7 @@ export default function MasechetModal({
     setMode,
     effectiveMode,
     isPersonalEnabled,
+    showModeToggle,
     isHomeActive,
     handleToggleHomeActive,
     dafimArray,
@@ -153,7 +154,7 @@ export default function MasechetModal({
                   </View>
                 </View>
 
-                {isPersonalEnabled && (
+                {showModeToggle && (
                   <MasechetModalModeToggle
                     mode={mode}
                     onModeChange={setMode}

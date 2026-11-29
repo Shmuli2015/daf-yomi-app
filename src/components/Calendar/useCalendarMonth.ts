@@ -7,6 +7,14 @@ import { getDafDayDate } from '../../utils/dafDayBoundary';
 import { getDafByDate, getDateStr } from '../../utils/dafYomi';
 import { getHebrewDayEventInfo } from '../../utils/hebrewCalendarEvents';
 import { getMonthTractates, formatMonthTractatesSummary, formatMonthTractatesShort } from '../../utils/monthTractates';
+import type { PersonalDailyGoalRecord, PersonalTrackRecord } from '../../db/types';
+import type { PersonalPaceConfig } from '../../utils/personalPaceConfig';
+import {
+  projectPersonalSchedule,
+  resolvePersonalCalendarDayState,
+  type PersonalScheduleEntry,
+} from '../../utils/personalSchedule';
+import { differenceInCalendarDays } from 'date-fns';
 
 export interface DayData {
   hdate: HDate;
@@ -30,6 +38,12 @@ export function isSameDay(d1: HDate, d2: HDate | null): boolean {
 interface UseCalendarMonthProps {
   recordByDate: Map<string, any>;
   showCalendarDaf: boolean;
+  isPersonalOnly?: boolean;
+  personalMasechetEn?: string | null;
+  personalMasechetHe?: string | null;
+  personalConfig?: PersonalPaceConfig;
+  personalTrackRecords?: PersonalTrackRecord[];
+  personalDailyGoals?: PersonalDailyGoalRecord[];
 }
 
 const SLIDE_PX = 40;
@@ -40,7 +54,16 @@ function resolveDafTodayHDate() {
   return new HDate(getDafDayDate(new Date(), settings));
 }
 
-export function useCalendarMonth({ recordByDate, showCalendarDaf }: UseCalendarMonthProps) {
+export function useCalendarMonth({
+  recordByDate,
+  showCalendarDaf,
+  isPersonalOnly = false,
+  personalMasechetEn = null,
+  personalMasechetHe = null,
+  personalConfig,
+  personalTrackRecords = [],
+  personalDailyGoals = [],
+}: UseCalendarMonthProps) {
   const [currentHDate, setCurrentHDate] = useState(() => resolveDafTodayHDate());
   const [isGridTransitioning, setIsGridTransitioning] = useState(false);
   const dafDayStartMode = useAppStore((s) => s.settings?.daf_day_start_mode);
@@ -140,7 +163,7 @@ export function useCalendarMonth({ recordByDate, showCalendarDaf }: UseCalendarM
     const month = currentHDate.getMonth();
     const firstDayOfMonth = new HDate(1, month, year);
     const dayOfWeek = firstDayOfMonth.getDay();
-    const days: Omit<DayData, 'learned' | 'partial' | 'partialAmud'>[] = [];
+    const days: Omit<DayData, 'learned' | 'partial' | 'partialAmud' | 'dafLabel'>[] = [];
 
     const todayHd = resolveDafTodayHDate();
     const prevMonth = firstDayOfMonth.prev();
@@ -153,7 +176,6 @@ export function useCalendarMonth({ recordByDate, showCalendarDaf }: UseCalendarM
         isCurrentMonth: false,
         isToday: isSameDay(d, todayHd),
         dateKey: getDateStr(greg),
-        dafLabel: showCalendarDaf ? getDafByDate(greg).dafNumOnly || undefined : undefined,
         hasSpecialEvent: evt.isShabbat || evt.isRoshChodesh || evt.isHoliday,
         gematriya: d.renderGematriya().split(' ')[0],
         gregDay: greg.getDate(),
@@ -169,7 +191,6 @@ export function useCalendarMonth({ recordByDate, showCalendarDaf }: UseCalendarM
         isCurrentMonth: true,
         isToday: isSameDay(d, todayHd),
         dateKey: getDateStr(greg),
-        dafLabel: showCalendarDaf ? getDafByDate(greg).dafNumOnly || undefined : undefined,
         hasSpecialEvent: evt.isShabbat || evt.isRoshChodesh || evt.isHoliday,
         gematriya: d.renderGematriya().split(' ')[0],
         gregDay: greg.getDate(),
@@ -186,7 +207,6 @@ export function useCalendarMonth({ recordByDate, showCalendarDaf }: UseCalendarM
         isCurrentMonth: false,
         isToday: isSameDay(d, todayHd),
         dateKey: getDateStr(greg),
-        dafLabel: showCalendarDaf ? getDafByDate(greg).dafNumOnly || undefined : undefined,
         hasSpecialEvent: evt.isShabbat || evt.isRoshChodesh || evt.isHoliday,
         gematriya: d.renderGematriya().split(' ')[0],
         gregDay: greg.getDate(),
@@ -194,18 +214,71 @@ export function useCalendarMonth({ recordByDate, showCalendarDaf }: UseCalendarM
       d = d.next();
     }
     return days;
-  }, [currentHDate, showCalendarDaf, dafDayStartMode, dafDayStartHour, dafDayStartMinute, dafDayStartSchedules]);
+  }, [currentHDate, dafDayStartMode, dafDayStartHour, dafDayStartMinute, dafDayStartSchedules]);
+
+  const personalSchedule = useMemo(() => {
+    if (!isPersonalOnly || !personalMasechetEn || !personalConfig || monthScaffold.length === 0) {
+      return new Map<string, PersonalScheduleEntry>();
+    }
+    const today = resolveDafTodayHDate().greg();
+    const todayStr = getDateStr(today);
+    const firstGreg = monthScaffold[0].hdate.greg();
+    const lastGreg = monthScaffold[monthScaffold.length - 1].hdate.greg();
+    const fromDate = firstGreg < today ? firstGreg : today;
+    const endDate = lastGreg > today ? lastGreg : today;
+    const dayCount = Math.max(1, differenceInCalendarDays(endDate, fromDate) + 1);
+    return projectPersonalSchedule({
+      masechet: personalMasechetEn,
+      config: personalConfig,
+      records: personalTrackRecords,
+      goals: personalDailyGoals,
+      fromDate,
+      dayCount,
+      todayStr,
+    });
+  }, [
+    isPersonalOnly,
+    personalMasechetEn,
+    personalConfig,
+    personalTrackRecords,
+    personalDailyGoals,
+    monthScaffold,
+    dafDayStartMode,
+    dafDayStartHour,
+    dafDayStartMinute,
+    dafDayStartSchedules,
+  ]);
 
   const previousCalendarDataRef = useRef<DayData[]>([]);
 
   const calendarData = useMemo(() => {
     const previous = previousCalendarDataRef.current;
     const next = monthScaffold.map((day, index) => {
-      const record = recordByDate.get(day.dateKey);
-      const studyStatus = getStudyStatus(record);
-      const learned = studyStatus === 'learned';
-      const partial = studyStatus === 'partial';
-      const partialAmud = getPartialAmud(record);
+      let learned = false;
+      let partial = false;
+      let partialAmud: AmudSide | null = null;
+      let dafLabel: string | undefined;
+
+      if (isPersonalOnly) {
+        const state = resolvePersonalCalendarDayState(
+          personalSchedule.get(day.dateKey),
+          personalTrackRecords,
+        );
+        learned = state.learned;
+        partial = state.partial;
+        partialAmud = state.partialAmud;
+        dafLabel = showCalendarDaf ? state.dafLabel : undefined;
+      } else {
+        const record = recordByDate.get(day.dateKey);
+        const studyStatus = getStudyStatus(record);
+        learned = studyStatus === 'learned';
+        partial = studyStatus === 'partial';
+        partialAmud = getPartialAmud(record);
+        dafLabel = showCalendarDaf
+          ? getDafByDate(day.hdate.greg()).dafNumOnly || undefined
+          : undefined;
+      }
+
       const prevDay = previous[index];
       if (
         prevDay &&
@@ -213,7 +286,7 @@ export function useCalendarMonth({ recordByDate, showCalendarDaf }: UseCalendarM
         prevDay.hdate === day.hdate &&
         prevDay.isCurrentMonth === day.isCurrentMonth &&
         prevDay.isToday === day.isToday &&
-        prevDay.dafLabel === day.dafLabel &&
+        prevDay.dafLabel === dafLabel &&
         prevDay.hasSpecialEvent === day.hasSpecialEvent &&
         prevDay.gematriya === day.gematriya &&
         prevDay.gregDay === day.gregDay &&
@@ -228,11 +301,19 @@ export function useCalendarMonth({ recordByDate, showCalendarDaf }: UseCalendarM
         learned,
         partial,
         partialAmud,
+        dafLabel,
       };
     });
     previousCalendarDataRef.current = next;
     return next;
-  }, [monthScaffold, recordByDate]);
+  }, [
+    monthScaffold,
+    recordByDate,
+    isPersonalOnly,
+    personalSchedule,
+    personalTrackRecords,
+    showCalendarDaf,
+  ]);
 
   const monthName = useMemo(() => {
     return Locale.gettext(HDate.getMonthName(currentHDate.getMonth(), currentHDate.getFullYear()), 'he').replace(/[\u0591-\u05C7]/g, '');
@@ -251,27 +332,44 @@ export function useCalendarMonth({ recordByDate, showCalendarDaf }: UseCalendarM
 
   const monthlyStats = useMemo(() => {
     const currentMonthDays = calendarData.filter((d) => d.isCurrentMonth);
+    if (isPersonalOnly) {
+      const studyDays = currentMonthDays.filter((d) => {
+        const entry = personalSchedule.get(d.dateKey);
+        return entry?.kind === 'learn' || entry?.kind === 'done';
+      });
+      return {
+        totalCount: studyDays.length,
+        learnedCount: studyDays.filter((d) => d.learned).length,
+      };
+    }
     const totalCount = currentMonthDays.length;
     const learnedCount = currentMonthDays.filter((d) => d.learned).length;
     return { totalCount, learnedCount };
-  }, [calendarData]);
+  }, [calendarData, isPersonalOnly, personalSchedule]);
 
   const monthTractateSpans = useMemo(() => {
     return getMonthTractates(currentHDate.getMonth(), currentHDate.getFullYear());
   }, [currentHDate]);
 
   const monthTractateSummary = useMemo(() => {
+    if (isPersonalOnly) {
+      return personalMasechetHe ? `מסכת ${personalMasechetHe}` : 'לא נבחרה מסכת';
+    }
     return formatMonthTractatesSummary(monthTractateSpans);
-  }, [monthTractateSpans]);
+  }, [isPersonalOnly, personalMasechetHe, monthTractateSpans]);
 
   const monthTractateShort = useMemo(() => {
+    if (isPersonalOnly) {
+      return personalMasechetHe ?? 'לימוד אישי';
+    }
     return formatMonthTractatesShort(monthTractateSpans);
-  }, [monthTractateSpans]);
+  }, [isPersonalOnly, personalMasechetHe, monthTractateSpans]);
 
   return {
     currentHDate,
     setCurrentHDate,
     calendarData,
+    personalSchedule,
     monthlyStats,
     monthName,
     yearName,

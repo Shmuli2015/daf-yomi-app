@@ -14,7 +14,8 @@ export const createPersonalSederDropdownStyles = (theme: Theme) =>
     headerTouchable: {
       flexDirection: 'row',
       alignItems: 'center',
-      padding: 14,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
       gap: 12,
       direction: 'rtl',
     },
@@ -25,9 +26,9 @@ export const createPersonalSederDropdownStyles = (theme: Theme) =>
       color: theme.colors.accent,
     },
     content: {
-      paddingHorizontal: 14,
+      paddingHorizontal: 16,
+      paddingTop: 14,
       paddingBottom: 16,
-      paddingTop: 4,
       borderTopWidth: 1,
       borderTopColor: theme.colors.border,
     },
