@@ -174,10 +174,22 @@ function shouldInsertMatniLabel(html: string, stripped: string): boolean {
   return !EXISTING_SECTION_HEADING_RE.test(inner);
 }
 
+function protectSmallTagContent(html: string): string {
+  return html.replace(/<small(?:\s[^>]*)?>([\s\S]*?)<\/small>/gi, (_match, inner: string) => {
+    const stripped = String(inner).replace(/<[^>]+>/g, '').trim();
+    if (!stripped) return '';
+    if (/[\[\]()]/.test(stripped)) {
+      return stripped;
+    }
+    return `[${stripped}]`;
+  });
+}
+
 export function cleanCommentaryHtml(html: string): string {
   if (!html) return '';
 
-  const withMarkers = html.replace(
+  const withProtectedSmall = protectSmallTagContent(html);
+  const withMarkers = withProtectedSmall.replace(
     /<(b|strong|big)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi,
     (_match, _tag, inner: string) => {
       const stripped = String(inner).replace(/<[^>]+>/g, '');

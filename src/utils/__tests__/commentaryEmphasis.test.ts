@@ -195,6 +195,34 @@ describe('prepareCommentaryText', () => {
     ).toBe('**איכא נמי** [יש גם כן] ערך');
   });
 
+  it('wraps bare small-tag glosses in brackets for steinsaltz', () => {
+    expect(prepareCommentaryText('<b>מיתיבי</b> <small>מקשים</small> על הסוברים', 'steinsaltz')).toBe(
+      '**מיתיבי** [מקשים] על הסוברים',
+    );
+  });
+
+  it('does not double-wrap small tags that already use brackets', () => {
+    expect(prepareCommentaryText('<small>[מקשים]</small>', 'steinsaltz')).toBe('[מקשים]');
+    expect(prepareCommentaryText('<small>(ממתי)</small>', 'steinsaltz')).toBe('(ממתי)');
+  });
+
+  it('reassembles split-bracket small glosses without double wrapping', () => {
+    expect(
+      prepareCommentaryText('<b>והילכתא</b> <small>[וההלכה</small> היא<small>]</small>', 'steinsaltz'),
+    ).toBe('**והילכתא** [וההלכה היא]');
+  });
+
+  it('does not bold across parentheses when matching gemara lemmas', () => {
+    const gemara = ['מלוה על פה אינו גובה מן היורשין'];
+    expect(
+      prepareCommentaryText(
+        '<b>מיתיבי</b> שמילוה על פה (ובכלל זה חוב הכתוב בתורה) אינו נגבה',
+        'steinsaltz',
+        gemara,
+      ),
+    ).toBe('**מיתיבי** שמילוה על פה (ובכלל זה חוב הכתוב בתורה) אינו נגבה');
+  });
+
   it('does not apply steinsaltz digit fixes on rashi path', () => {
     expect(prepareCommentaryText('דיבור – יש גם כ8ן', 'rashi')).toBe('**דיבור** – יש גם כ8ן');
   });

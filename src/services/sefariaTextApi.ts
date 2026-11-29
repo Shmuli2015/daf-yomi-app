@@ -1,6 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { SHAS_MASECHTOT } from '../data/shas';
 import { prepareCommentaryText, prepareGemaraText } from '../utils/commentaryEmphasis';
+import { gemaraTextsAroundSegment } from '../utils/steinsaltzGemaraEmphasis';
 import { fetchWithTimeout } from '../utils/fetchWithTimeout';
 import {
   getChapterEventsForAmud,
@@ -64,7 +65,7 @@ export interface SefariaPageData {
 }
 
 const CACHE_DIR = `${FileSystem.documentDirectory ?? FileSystem.cacheDirectory ?? ''}sefaria-text/`;
-export const SEFARIA_TEXT_CACHE_VERSION = 22;
+export const SEFARIA_TEXT_CACHE_VERSION = 24;
 const MEMORY_CACHE_MAX = 24;
 const memoryCache = new Map<string, SefariaPageData>();
 const inFlight = new Map<string, Promise<SefariaLoadResult>>();
@@ -306,8 +307,12 @@ async function fetchFromNetwork(
       comm.key === 'steinsaltz' ? segments.map((segment) => segment.he) : undefined;
 
     commentarySegments.forEach(({ segIdx, texts }) => {
+      const scopedGemaraTexts =
+        comm.key === 'steinsaltz' && gemaraTexts
+          ? gemaraTextsAroundSegment(gemaraTexts, segIdx)
+          : gemaraTexts;
       const prepared = texts
-        .map((segText) => prepareCommentaryText(segText, comm.key, gemaraTexts))
+        .map((segText) => prepareCommentaryText(segText, comm.key, scopedGemaraTexts))
         .filter(Boolean);
       if (prepared.length === 0) return;
 

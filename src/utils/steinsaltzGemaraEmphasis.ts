@@ -1,6 +1,8 @@
 const NIKUD_RE = /[\u0591-\u05C7]/g;
 const HEBREW_WORD_RE = /[\u05D0-\u05EA][\u05D0-\u05EA\u0591-\u05C7\u05F3\u05F4']*/g;
 const MIN_MATCH_WORDS = 3;
+export const GEMARA_SEGMENT_BOUNDARY = '§';
+const DEFAULT_SEGMENT_WINDOW = 1;
 
 type WordSpan = {
   start: number;
@@ -49,23 +51,62 @@ function isProtected(index: number, ranges: ReadonlyArray<[number, number]>): bo
   return ranges.some(([start, end]) => index >= start && index < end);
 }
 
+function hasProtectedGapBetween(
+  leftEnd: number,
+  rightStart: number,
+  ranges: ReadonlyArray<[number, number]>,
+): boolean {
+  return ranges.some(([start, end]) => start >= leftEnd && end <= rightStart);
+}
+
+function splitIntoContiguousRuns(
+  words: WordSpan[],
+  protectedZones: ReadonlyArray<[number, number]>,
+): WordSpan[][] {
+  if (words.length === 0) return [];
+
+  const runs: WordSpan[][] = [];
+  let current: WordSpan[] = [words[0]];
+  for (let i = 1; i < words.length; i += 1) {
+    if (hasProtectedGapBetween(words[i - 1].end, words[i].start, protectedZones)) {
+      runs.push(current);
+      current = [words[i]];
+      continue;
+    }
+    current.push(words[i]);
+  }
+  runs.push(current);
+  return runs;
+}
+
+export function gemaraTextsAroundSegment(
+  gemaraTexts: ReadonlyArray<string>,
+  segmentIndex: number,
+  window = DEFAULT_SEGMENT_WINDOW,
+): string[] {
+  if (gemaraTexts.length === 0) return [];
+  const start = Math.max(0, segmentIndex - window);
+  const end = Math.min(gemaraTexts.length, segmentIndex + window + 1);
+  return gemaraTexts.slice(start, end);
+}
+
 export function buildGemaraMatchCorpus(gemaraTexts: ReadonlyArray<string>): string {
-  const words: string[] = [];
+  const segments: string[] = [];
   for (const text of gemaraTexts) {
     if (!text) continue;
+    const words: string[] = [];
     for (const span of tokenizeHebrewWords(text)) {
       words.push(span.norm);
     }
+    if (words.length > 0) {
+      segments.push(words.join(' '));
+    }
   }
-  if (words.length === 0) return '';
-  return ` ${words.join(' ')} `;
+  if (segments.length === 0) return '';
+  return ` ${segments.join(` ${GEMARA_SEGMENT_BOUNDARY} `)} `;
 }
 
-function findMatchRanges(text: string, corpus: string): Array<[number, number]> {
-  if (!text || !corpus) return [];
-
-  const protectedZones = protectedRanges(text);
-  const words = tokenizeHebrewWords(text).filter((word) => !isProtected(word.start, protectedZones));
+function findMatchRangesInRun(words: WordSpan[], corpus: string): Array<[number, number]> {
   if (words.length < MIN_MATCH_WORDS) return [];
 
   const ranges: Array<[number, number]> = [];
@@ -95,6 +136,20 @@ function findMatchRanges(text: string, corpus: string): Array<[number, number]> 
     index += 1;
   }
 
+  return ranges;
+}
+
+function findMatchRanges(text: string, corpus: string): Array<[number, number]> {
+  if (!text || !corpus) return [];
+
+  const protectedZones = protectedRanges(text);
+  const words = tokenizeHebrewWords(text).filter((word) => !isProtected(word.start, protectedZones));
+  if (words.length < MIN_MATCH_WORDS) return [];
+
+  const ranges: Array<[number, number]> = [];
+  for (const run of splitIntoContiguousRuns(words, protectedZones)) {
+    ranges.push(...findMatchRangesInRun(run, corpus));
+  }
   return ranges;
 }
 
