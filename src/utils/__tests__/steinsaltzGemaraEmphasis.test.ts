@@ -1,6 +1,8 @@
 import {
   buildGemaraMatchCorpus,
   emphasizeSteinsaltzFromGemara,
+  gemaraTextsAroundSegment,
+  GEMARA_SEGMENT_BOUNDARY,
   normalizeHebrewMatchToken,
 } from '../steinsaltzGemaraEmphasis';
 import { prepareSteinsaltzPlainText } from '../commentaryEmphasis';
@@ -10,6 +12,30 @@ describe('normalizeHebrewMatchToken', () => {
     expect(normalizeHebrewMatchToken('מֵאִיר')).toBe('מאיר');
     expect(normalizeHebrewMatchToken("ר'")).toBe('רבי');
     expect(normalizeHebrewMatchToken('ר׳')).toBe('רבי');
+  });
+});
+
+describe('gemaraTextsAroundSegment', () => {
+  const texts = ['א', 'ב', 'ג', 'ד', 'ה'];
+
+  it('returns the local segment plus neighbors', () => {
+    expect(gemaraTextsAroundSegment(texts, 2)).toEqual(['ב', 'ג', 'ד']);
+    expect(gemaraTextsAroundSegment(texts, 0)).toEqual(['א', 'ב']);
+    expect(gemaraTextsAroundSegment(texts, 4)).toEqual(['ד', 'ה']);
+  });
+
+  it('returns empty when corpus is empty', () => {
+    expect(gemaraTextsAroundSegment([], 0)).toEqual([]);
+  });
+});
+
+describe('buildGemaraMatchCorpus', () => {
+  it('separates segments with a boundary sentinel', () => {
+    const corpus = buildGemaraMatchCorpus(['שלוש ארבע', 'חמש שש']);
+    expect(corpus).toContain(GEMARA_SEGMENT_BOUNDARY);
+    expect(corpus).toContain(' שלוש ארבע ');
+    expect(corpus).toContain(' חמש שש ');
+    expect(corpus.includes(' ארבע חמש ')).toBe(false);
   });
 });
 
@@ -59,6 +85,28 @@ describe('emphasizeSteinsaltzFromGemara', () => {
   it('returns original text when gemara corpus is empty', () => {
     expect(emphasizeSteinsaltzFromGemara('אי אמינא לה למרה', [])).toBe('אי אמינא לה למרה');
     expect(buildGemaraMatchCorpus([])).toBe('');
+  });
+
+  it('does not bridge matches across parentheses like Arakhin 7a', () => {
+    const arakhinGemara = ['מלוה על פה אינו גובה מן היורשין'];
+    const input =
+      '**מיתיבי** [מקשים] על הסוברים שמילוה על פה (ובכלל זה חוב הכתוב בתורה) אינו נגבה מהיורשים, ממה ששנינו בברייתא: **החופר בור**';
+    const result = emphasizeSteinsaltzFromGemara(input, arakhinGemara);
+    expect(result).not.toContain('**על פה (ובכלל זה חוב הכתוב בתורה) אינו**');
+    expect(result).toContain('(ובכלל זה חוב הכתוב בתורה)');
+  });
+
+  it('does not bridge matches across square brackets', () => {
+    const arakhinGemara = ['מלוה על פה אינו גובה מן היורשין'];
+    const input = 'שמילוה על פה [תרגום קצר] אינו נגבה מהיורשים';
+    const result = emphasizeSteinsaltzFromGemara(input, arakhinGemara);
+    expect(result).not.toContain('**על פה [תרגום קצר] אינו**');
+  });
+
+  it('does not match phrases that only exist across segment boundaries', () => {
+    const splitGemara = ['שלוש ארבע', 'חמש שש שבע'];
+    const input = 'כאן כתוב ארבע חמש שש בפירוש';
+    expect(emphasizeSteinsaltzFromGemara(input, splitGemara)).toBe(input);
   });
 });
 

@@ -17,6 +17,7 @@ import { collectCommentariesWithIndex } from '../../utils/sefariaCommentators';
 import { useTheme } from '../../theme';
 import { mishnahSpanFlags } from '../../utils/commentaryEmphasis';
 import { mishnahJoinRoles } from '../../utils/mishnahJoin';
+import { gemaraTextsAroundSegment } from '../../utils/steinsaltzGemaraEmphasis';
 import type { ReaderTheme } from './ReaderToolbar';
 import { getReaderThemePalette } from '../../utils/readerTheme';
 import { useScrollProgress } from '../../hooks/useScrollProgress';
@@ -103,6 +104,13 @@ export default function SteinsaltzTextContainer({
     () => (data ? data.segments.map((segment) => segment.he) : []),
     [data],
   );
+  const segmentIndexByRef = useMemo(() => {
+    const map = new Map<string, number>();
+    paragraphs.forEach(({ index, item }) => {
+      map.set(item.ref, index);
+    });
+    return map;
+  }, [paragraphs]);
   const blocks = useMemo(
     () => insertChapterBoundaries(paragraphs, data?.chapterEvents ?? []),
     [paragraphs, data?.chapterEvents],
@@ -199,6 +207,8 @@ export default function SteinsaltzTextContainer({
       }
       const joinRole = mishnahJoins[index];
       const isActiveSearchMatch = activeSearchSegmentId === block.item.ref;
+      const segmentIndex = segmentIndexByRef.get(block.item.ref) ?? 0;
+      const scopedGemaraMatchTexts = gemaraTextsAroundSegment(gemaraMatchTexts, segmentIndex);
       const textStyle = [
         styles.paragraphText,
         {
@@ -225,7 +235,7 @@ export default function SteinsaltzTextContainer({
             accentColor={palette.accentColor}
             searchQuery={searchQuery}
             activeOccurrenceIndex={isActiveSearchMatch ? activeSearchOccurrenceIndex : null}
-            gemaraMatchTexts={gemaraMatchTexts}
+            gemaraMatchTexts={scopedGemaraMatchTexts}
           />
         </View>
       );
@@ -239,6 +249,7 @@ export default function SteinsaltzTextContainer({
       mishnahJoins,
       palette,
       searchQuery,
+      segmentIndexByRef,
       styles.paragraph,
       styles.paragraphText,
     ],
