@@ -1,5 +1,5 @@
-﻿import React, { useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import React, { useMemo } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Platform, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../../theme';
 import BottomSheetModal from '../../BottomSheetModal';
@@ -50,7 +50,13 @@ export default function SettingsChoiceModal<T extends string>({
         </TouchableOpacity>
       </View>
 
-      <View style={styles.optionsList}>
+      <ScrollView
+        style={styles.optionsScroll}
+        contentContainerStyle={styles.optionsList}
+        nestedScrollEnabled
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
         {options.map(opt => {
           const selected = value === opt.value;
           return (
@@ -82,7 +88,7 @@ export default function SettingsChoiceModal<T extends string>({
             </TouchableOpacity>
           );
         })}
-      </View>
+      </ScrollView>
     </BottomSheetModal>
   );
 }
@@ -122,8 +128,12 @@ const createStyles = (theme: ReturnType<typeof useTheme>) =>
       justifyContent: 'center',
       backgroundColor: theme.colors.background,
     },
+    optionsScroll: {
+      maxHeight: 300,
+    },
     optionsList: {
       gap: 8,
+      paddingBottom: 4,
     },
     row: {
       flexDirection: 'row',

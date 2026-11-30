@@ -19,6 +19,7 @@ export type StudyModeModal = 'mode' | 'unit' | 'days' | 'picker' | 'setup' | nul
 export type PersonalSetupResult = {
   masechetEn: string;
   config: PersonalPaceConfig;
+  startDaf?: number;
 };
 
 export function useStudyModeSettings() {
@@ -28,6 +29,7 @@ export function useStudyModeSettings() {
   const setStudyFocusMode = useAppStore((state) => state.setStudyFocusMode);
   const setPersonalPaceConfig = useAppStore((state) => state.setPersonalPaceConfig);
   const promotePersonalMasechet = useAppStore((state) => state.promotePersonalMasechet);
+  const batchMarkPersonalDafim = useAppStore((state) => state.batchMarkPersonalDafim);
   const [activeModal, setActiveModal] = useState<StudyModeModal>(null);
 
   const mode = getStudyFocusMode(settings);
@@ -45,15 +47,23 @@ export function useStudyModeSettings() {
 
   const handleSelectMode = useCallback(
     (next: StudyFocusMode) => {
-      if (next === mode) return;
+      if (next === mode) {
+        setActiveModal(null);
+        return;
+      }
       if (next === 'personalOnly') {
-        setActiveModal('setup');
+        if (primaryMasechetEn) {
+          setStudyFocusMode('personalOnly');
+          setActiveModal(null);
+        } else {
+          setActiveModal('setup');
+        }
         return;
       }
       setStudyFocusMode('dafYomi');
       setActiveModal(null);
     },
-    [mode, setStudyFocusMode],
+    [mode, primaryMasechetEn, setStudyFocusMode],
   );
 
   const handleSelectUnit = useCallback(
@@ -74,13 +84,17 @@ export function useStudyModeSettings() {
   );
 
   const handleConfirmSetup = useCallback(
-    ({ masechetEn, config: nextConfig }: PersonalSetupResult) => {
+    ({ masechetEn, config: nextConfig, startDaf }: PersonalSetupResult) => {
+      if (startDaf && startDaf > 2) {
+        const dafim = Array.from({ length: startDaf - 2 }, (_, i) => i + 2);
+        batchMarkPersonalDafim(masechetEn, dafim);
+      }
       setPersonalPaceConfig(nextConfig);
       promotePersonalMasechet(masechetEn);
       setStudyFocusMode('personalOnly');
       setActiveModal(null);
     },
-    [setPersonalPaceConfig, promotePersonalMasechet, setStudyFocusMode],
+    [batchMarkPersonalDafim, setPersonalPaceConfig, promotePersonalMasechet, setStudyFocusMode],
   );
 
   return {
