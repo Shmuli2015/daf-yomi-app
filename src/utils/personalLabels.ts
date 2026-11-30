@@ -1,12 +1,14 @@
 import { addDays } from 'date-fns';
 import { SHAS_MASECHTOT, numberToGematria } from '../data/shas';
+import { normalizeMasechetEn } from './dafNavigation';
 import type { PersonalGoalTarget } from './personalPace';
 import type { PersonalPaceConfig } from './personalPaceConfig';
 
 const WEEKDAY_NAMES_HE = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'] as const;
 
 export function getMasechetHeByEn(masechetEn: string): string {
-  return SHAS_MASECHTOT.find((m) => m.en === masechetEn)?.he ?? masechetEn;
+  const normalized = normalizeMasechetEn(masechetEn);
+  return SHAS_MASECHTOT.find((m) => m.en === masechetEn || m.en === normalized)?.he ?? masechetEn;
 }
 
 export function formatPersonalTargetLabel(target: PersonalGoalTarget): string {
