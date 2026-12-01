@@ -50,6 +50,7 @@ interface ChavrutaTextContainerProps {
   searchQuery?: string;
   activeSearchSegmentId?: string | null;
   activeSearchOccurrenceIndex?: number | null;
+  active?: boolean;
 }
 
 export default function ChavrutaTextContainer({
@@ -73,6 +74,7 @@ export default function ChavrutaTextContainer({
   searchQuery = '',
   activeSearchSegmentId = null,
   activeSearchOccurrenceIndex = null,
+  active = true,
 }: ChavrutaTextContainerProps) {
   const theme = useTheme();
   const palette = useMemo(
@@ -100,6 +102,7 @@ export default function ChavrutaTextContainer({
       autoScrollLevel,
       autoScrollPaused,
       onAutoScrollPause,
+      isActive: active,
     });
 
   const footnotesById = useMemo(

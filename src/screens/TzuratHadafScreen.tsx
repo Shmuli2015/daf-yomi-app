@@ -19,6 +19,7 @@ import SupportFormModal from '../components/SupportForm/SupportFormModal';
 import QuickJumpModal from '../components/QuickJump/QuickJumpModal';
 import ReaderToolbar, { type ReaderTheme } from '../components/SefariaReader/ReaderToolbar';
 import ReaderModePane from '../components/SefariaReader/ReaderModePane';
+import ReaderPersistentPanes from '../components/SefariaReader/ReaderPersistentPanes';
 import ReaderSearchBar from '../components/SefariaReader/ReaderSearchBar';
 import SefariaTextContainer from '../components/SefariaReader/SefariaTextContainer';
 import SteinsaltzTextContainer from '../components/SefariaReader/SteinsaltzTextContainer';
@@ -195,6 +196,7 @@ export default function TzuratHadafScreen() {
     [setOffset],
   );
   const readerSearchQuery = search.isSearchActive ? search.highlightQuery : '';
+  const activeMode = reader.viewMode;
   const confettiVisible = useAllowConfetti(showConfetti, setShowConfetti);
 
   const openReaderErrorSupport = useCallback(
@@ -309,81 +311,106 @@ export default function TzuratHadafScreen() {
         {...swipeHandlers}
       >
         <ReaderModePane
-          viewMode={reader.viewMode}
+          viewMode={activeMode}
           pageKey={reader.pageKey}
           navDirection={reader.navDirection}
         >
-          {reader.viewMode === 'classic' ? (
-            <SefariaTextContainer
-              data={reader.sefariaData}
-              loading={reader.sefariaLoading}
-              error={reader.sefariaError}
-              onRetry={retrySefaria}
-              onReportError={() => openReaderErrorSupport('הטקסט', reader.sefariaError)}
-              fontSize={reader.fontSize}
-              readerTheme={readerTheme}
-              accentColor={theme.colors.accent}
-              classicTabLabel={reader.classicTabLabel}
-              scrollProgress={scrollProgress}
-              initialScrollOffset={getOffset('classic')}
-              onScrollOffset={rememberClassicOffset}
-              positionKey={buildReaderPositionKey(reader.pageKey, 'classic')}
-              autoScrollActive={autoScrollActive}
-              autoScrollLevel={autoScrollLevel}
-              autoScrollPaused={autoScrollPaused}
-              onAutoScrollPause={pauseAutoScroll}
-              searchQuery={readerSearchQuery}
-              activeSearchSegmentId={search.activeMatch?.segmentId ?? null}
-              activeSearchOccurrenceIndex={search.activeMatch?.occurrenceIndex ?? null}
-            />
-          ) : reader.viewMode === 'steinsaltz' ? (
-            <SteinsaltzTextContainer
-              data={reader.sefariaData}
-              loading={reader.sefariaLoading}
-              error={reader.sefariaError}
-              onRetry={retrySefaria}
-              onReportError={() => openReaderErrorSupport('ביאור שטיינזלץ', reader.sefariaError)}
-              fontSize={reader.fontSize}
-              readerTheme={readerTheme}
-              accentColor={theme.colors.accent}
-              scrollProgress={scrollProgress}
-              initialScrollOffset={getOffset('steinsaltz')}
-              onScrollOffset={rememberSteinsaltzOffset}
-              positionKey={buildReaderPositionKey(reader.pageKey, 'steinsaltz')}
-              autoScrollActive={autoScrollActive}
-              autoScrollLevel={autoScrollLevel}
-              autoScrollPaused={autoScrollPaused}
-              onAutoScrollPause={pauseAutoScroll}
-              searchQuery={readerSearchQuery}
-              activeSearchSegmentId={search.activeMatch?.segmentId ?? null}
-              activeSearchOccurrenceIndex={search.activeMatch?.occurrenceIndex ?? null}
-            />
-          ) : !reader.chavrutaAvailable ? (
-            <ChavrutaUnavailableState readerTheme={readerTheme} accentColor={theme.colors.accent} />
-          ) : (
-            <ChavrutaTextContainer
-              data={reader.chavruta.data}
-              loading={reader.chavruta.loading}
-              error={reader.chavruta.error}
-              onRetry={reader.chavruta.reload}
-              onReportError={() => openReaderErrorSupport('ביאור חברותא', reader.chavruta.error)}
-              fontSize={reader.fontSize}
-              showNotes={reader.showChavrutaNotes}
-              readerTheme={readerTheme}
-              accentColor={theme.colors.accent}
-              scrollProgress={scrollProgress}
-              initialScrollOffset={getOffset('chavruta')}
-              onScrollOffset={rememberChavrutaOffset}
-              positionKey={buildReaderPositionKey(reader.pageKey, 'chavruta')}
-              autoScrollActive={autoScrollActive}
-              autoScrollLevel={autoScrollLevel}
-              autoScrollPaused={autoScrollPaused}
-              onAutoScrollPause={pauseAutoScroll}
-              searchQuery={readerSearchQuery}
-              activeSearchSegmentId={search.activeMatch?.segmentId ?? null}
-              activeSearchOccurrenceIndex={search.activeMatch?.occurrenceIndex ?? null}
-            />
-          )}
+          <ReaderPersistentPanes
+            viewMode={activeMode}
+            classic={
+              <SefariaTextContainer
+                data={reader.sefariaData}
+                loading={reader.sefariaLoading}
+                error={reader.sefariaError}
+                onRetry={retrySefaria}
+                onReportError={() => openReaderErrorSupport('הטקסט', reader.sefariaError)}
+                fontSize={reader.fontSize}
+                readerTheme={readerTheme}
+                accentColor={theme.colors.accent}
+                classicTabLabel={reader.classicTabLabel}
+                scrollProgress={scrollProgress}
+                initialScrollOffset={getOffset('classic')}
+                onScrollOffset={rememberClassicOffset}
+                positionKey={buildReaderPositionKey(reader.pageKey, 'classic')}
+                active={activeMode === 'classic'}
+                autoScrollActive={activeMode === 'classic' && autoScrollActive}
+                autoScrollLevel={autoScrollLevel}
+                autoScrollPaused={autoScrollPaused}
+                onAutoScrollPause={pauseAutoScroll}
+                searchQuery={activeMode === 'classic' ? readerSearchQuery : ''}
+                activeSearchSegmentId={
+                  activeMode === 'classic' ? (search.activeMatch?.segmentId ?? null) : null
+                }
+                activeSearchOccurrenceIndex={
+                  activeMode === 'classic' ? (search.activeMatch?.occurrenceIndex ?? null) : null
+                }
+              />
+            }
+            steinsaltz={
+              <SteinsaltzTextContainer
+                data={reader.sefariaData}
+                loading={reader.sefariaLoading}
+                error={reader.sefariaError}
+                onRetry={retrySefaria}
+                onReportError={() => openReaderErrorSupport('ביאור שטיינזלץ', reader.sefariaError)}
+                fontSize={reader.fontSize}
+                readerTheme={readerTheme}
+                accentColor={theme.colors.accent}
+                scrollProgress={scrollProgress}
+                initialScrollOffset={getOffset('steinsaltz')}
+                onScrollOffset={rememberSteinsaltzOffset}
+                positionKey={buildReaderPositionKey(reader.pageKey, 'steinsaltz')}
+                active={activeMode === 'steinsaltz'}
+                autoScrollActive={activeMode === 'steinsaltz' && autoScrollActive}
+                autoScrollLevel={autoScrollLevel}
+                autoScrollPaused={autoScrollPaused}
+                onAutoScrollPause={pauseAutoScroll}
+                searchQuery={activeMode === 'steinsaltz' ? readerSearchQuery : ''}
+                activeSearchSegmentId={
+                  activeMode === 'steinsaltz' ? (search.activeMatch?.segmentId ?? null) : null
+                }
+                activeSearchOccurrenceIndex={
+                  activeMode === 'steinsaltz' ? (search.activeMatch?.occurrenceIndex ?? null) : null
+                }
+              />
+            }
+            chavruta={
+              !reader.chavrutaAvailable ? (
+                <ChavrutaUnavailableState
+                  readerTheme={readerTheme}
+                  accentColor={theme.colors.accent}
+                />
+              ) : (
+                <ChavrutaTextContainer
+                  data={reader.chavruta.data}
+                  loading={reader.chavruta.loading}
+                  error={reader.chavruta.error}
+                  onRetry={reader.chavruta.reload}
+                  onReportError={() => openReaderErrorSupport('ביאור חברותא', reader.chavruta.error)}
+                  fontSize={reader.fontSize}
+                  showNotes={reader.showChavrutaNotes}
+                  readerTheme={readerTheme}
+                  accentColor={theme.colors.accent}
+                  scrollProgress={scrollProgress}
+                  initialScrollOffset={getOffset('chavruta')}
+                  onScrollOffset={rememberChavrutaOffset}
+                  positionKey={buildReaderPositionKey(reader.pageKey, 'chavruta')}
+                  active={activeMode === 'chavruta'}
+                  autoScrollActive={activeMode === 'chavruta' && autoScrollActive}
+                  autoScrollLevel={autoScrollLevel}
+                  autoScrollPaused={autoScrollPaused}
+                  onAutoScrollPause={pauseAutoScroll}
+                  searchQuery={activeMode === 'chavruta' ? readerSearchQuery : ''}
+                  activeSearchSegmentId={
+                    activeMode === 'chavruta' ? (search.activeMatch?.segmentId ?? null) : null
+                  }
+                  activeSearchOccurrenceIndex={
+                    activeMode === 'chavruta' ? (search.activeMatch?.occurrenceIndex ?? null) : null
+                  }
+                />
+              )
+            }
+          />
         </ReaderModePane>
       </View>
 

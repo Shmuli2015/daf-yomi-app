@@ -57,6 +57,7 @@ interface SefariaTextContainerProps {
   searchQuery?: string;
   activeSearchSegmentId?: string | null;
   activeSearchOccurrenceIndex?: number | null;
+  active?: boolean;
 }
 
 export default function SefariaTextContainer({
@@ -80,6 +81,7 @@ export default function SefariaTextContainer({
   searchQuery = '',
   activeSearchSegmentId = null,
   activeSearchOccurrenceIndex = null,
+  active = true,
 }: SefariaTextContainerProps) {
   const theme = useTheme();
   const styles = useMemo(() => createSefariaTextContainerStyles(theme), [theme]);
@@ -108,6 +110,7 @@ export default function SefariaTextContainer({
     autoScrollLevel,
     autoScrollPaused,
     onAutoScrollPause,
+    isActive: active,
   });
 
   useEffect(() => {
