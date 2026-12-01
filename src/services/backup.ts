@@ -71,6 +71,7 @@ function stripPersonalTrackId(record: PersonalTrackRecord): PersonalTrackRecord 
     status: rest.status,
     amud: rest.amud === 'a' || rest.amud === 'b' ? rest.amud : null,
     learnedAt: rest.learnedAt,
+    ...(typeof rest.stop_point === 'string' && rest.stop_point.trim() ? { stop_point: rest.stop_point.trim() } : {}),
   };
 }
 
@@ -243,12 +244,18 @@ function validatePersonalTrackRecord(raw: unknown): PersonalTrackRecord | null {
   if (r.status !== 'learned' && r.status !== 'partial') return null;
   if (typeof r.learnedAt !== 'string' || !r.learnedAt || r.learnedAt.length > 100) return null;
 
+  const stopPoint =
+    typeof r.stop_point === 'string' && r.stop_point.trim().length <= 500
+      ? r.stop_point.trim()
+      : null;
+
   return {
     masechet: r.masechet,
     daf_num: r.daf_num,
     status: r.status,
     amud: r.amud === 'a' || r.amud === 'b' ? r.amud : null,
     learnedAt: r.learnedAt,
+    ...(stopPoint ? { stop_point: stopPoint } : {}),
   };
 }
 

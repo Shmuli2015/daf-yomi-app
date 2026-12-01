@@ -156,4 +156,21 @@ describe('useStudyModeSettings', () => {
     expect(mockBatchMarkPersonalDafim).not.toHaveBeenCalled();
     expect(mockSetStudyFocusMode).toHaveBeenCalledWith('personalOnly');
   });
+
+  it('marks only valid tractate pages when startDaf is in a tractate not starting at daf 2', () => {
+    stateIndex = 0;
+    const hook = useStudyModeSettings();
+    hook.openModal('setup');
+
+    stateIndex = 0;
+    const openHook = useStudyModeSettings();
+    openHook.handleConfirmSetup({
+      masechetEn: 'Tamid',
+      config: { unit: 'daf', studyDays: 'everyDay', queuedNextMasechet: null },
+      startDaf: 28,
+    });
+
+    expect(mockBatchMarkPersonalDafim).toHaveBeenCalledWith('Tamid', [26, 27]);
+    expect(mockSetStudyFocusMode).toHaveBeenCalledWith('personalOnly');
+  });
 });

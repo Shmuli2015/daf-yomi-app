@@ -185,7 +185,10 @@ export function usePersonalOnlyHome(
         state.clearActivePersonalMasechet();
         return;
       }
-      if (modals.personalPickerIntent === 'queueNext' && plan?.kind === 'learn') {
+      if (
+        modals.personalPickerIntent === 'queueNext' &&
+        (plan?.kind === 'learn' || plan?.kind === 'siyum')
+      ) {
         state.setQueuedNextPersonalMasechet(masechetEn);
         return;
       }
@@ -230,6 +233,20 @@ export function usePersonalOnlyHome(
     void triggerSelection();
   }, []);
 
+  const otherPinnedMasechtot = useMemo(
+    () => pinnedMasechtot.slice(1),
+    [pinnedMasechtot],
+  );
+
+  const shasProgress = useMemo(
+    () => ({
+      learnedCount: shasLearnedCount,
+      totalPages: shasTotalPages,
+      percentage: shasPercentage,
+    }),
+    [shasLearnedCount, shasTotalPages, shasPercentage],
+  );
+
   return {
     modals,
     isAppReady,
@@ -244,14 +261,10 @@ export function usePersonalOnlyHome(
     gregorianDateStr,
     paceLabel,
     pinnedMasechtot,
-    otherPinnedMasechtot: pinnedMasechtot.slice(1),
+    otherPinnedMasechtot,
     activeMasechetEn,
     records,
-    shasProgress: {
-      learnedCount: shasLearnedCount,
-      totalPages: shasTotalPages,
-      percentage: shasPercentage,
-    },
+    shasProgress,
     showNextMasechetBanner,
     bannerMasechetHe,
     bannerRemainingLabel,

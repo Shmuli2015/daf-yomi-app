@@ -91,6 +91,14 @@ export function useMasechetModal({
     );
   }, [masechetPersonalRecords]);
 
+  const personalActiveSet = useMemo(() => {
+    return new Set(
+      masechetPersonalRecords
+        .filter((r) => r.status === 'learned' || r.status === 'partial')
+        .map((r) => r.daf_num)
+    );
+  }, [masechetPersonalRecords]);
+
   const personalPartialMap = useMemo(() => {
     const map = new Map<number, PersonalTrackRecord>();
     for (const r of masechetPersonalRecords) {
@@ -231,7 +239,7 @@ export function useMasechetModal({
 
   const handleUnmarkAll = useCallback(() => {
     if (effectiveMode === 'personal') {
-      const toUnmark = dafimArray.filter((dafNum) => personalLearnedSet.has(dafNum));
+      const toUnmark = dafimArray.filter((dafNum) => personalActiveSet.has(dafNum));
       if (toUnmark.length > 0) {
         batchUnmarkPersonalDafim(masechet.en, toUnmark);
       }
@@ -243,7 +251,7 @@ export function useMasechetModal({
     if (updates.length > 0) {
       batchUnmarkDafim(updates);
     }
-  }, [effectiveMode, masechet.en, masechet.he, dafimArray, personalLearnedSet, batchUnmarkPersonalDafim, recordByDate, batchUnmarkDafim]);
+  }, [effectiveMode, masechet.en, masechet.he, dafimArray, personalActiveSet, batchUnmarkPersonalDafim, recordByDate, batchUnmarkDafim]);
 
   const handleMarkAllPress = useCallback(() => setPendingAction('markAll'), []);
   const handleUnmarkAllPress = useCallback(() => setPendingAction('unmarkAll'), []);

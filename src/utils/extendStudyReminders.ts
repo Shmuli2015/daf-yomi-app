@@ -5,6 +5,7 @@ import { isReminderDayAllowed } from './personalReminders';
 import {
   REMINDER_WINDOW_DAYS,
   getScheduledForFromContentData,
+  preparePersonalScheduleForWindow,
   reminderModeFromSettings,
   resolveReminderTime,
   scheduleReminderWindow,
@@ -60,6 +61,7 @@ async function runExtension(now: Date): Promise<number> {
     return scheduleReminderWindow(now, config, settings, sound);
   }
 
+  const precomputedSchedule = preparePersonalScheduleForWindow(settings, now, REMINDER_WINDOW_DAYS + 14);
   const horizon = now.getTime() + REMINDER_WINDOW_DAYS * DAY_MS;
 
   const day = new Date(Math.max(...upcomingTimes));
@@ -78,7 +80,7 @@ async function runExtension(now: Date): Promise<number> {
     if (!isReminderDayAllowed(settings, getDafDayDate(reminderTime, settings))) {
       continue;
     }
-    await scheduleStudyReminderAt(reminderTime, settings, sound);
+    await scheduleStudyReminderAt(reminderTime, settings, sound, precomputedSchedule);
     scheduledTimes.add(reminderTime.getTime());
     added += 1;
   }

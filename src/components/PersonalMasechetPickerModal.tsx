@@ -6,6 +6,7 @@ import { useTheme } from '../theme';
 import { SHAS_MASECHTOT, SEDARIM, Seder } from '../data/shas';
 import { PersonalTrackRecord } from '../db/database';
 import PersonalSederDropdown from './PersonalTrack/PersonalSederDropdown';
+import { createPersonalMasechetPickerModalStyles } from './PersonalMasechetPickerModal.styles';
 
 interface PersonalMasechetPickerModalProps {
   visible: boolean;
@@ -25,7 +26,7 @@ export default function PersonalMasechetPickerModal({
   onClose,
 }: PersonalMasechetPickerModalProps) {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const styles = useMemo(() => createPersonalMasechetPickerModalStyles(theme), [theme]);
   const [expandedSedarim, setExpandedSedarim] = useState<Set<Seder>>(new Set());
 
   useEffect(() => {
@@ -47,20 +48,18 @@ export default function PersonalMasechetPickerModal({
   }, []);
 
   const progressMap = useMemo(() => {
-    const learnedByMasechet = new Map<string, Set<number>>();
+    const progressByMasechet = new Map<string, number>();
     for (let i = 0; i < personalTrackRecords.length; i += 1) {
       const record = personalTrackRecords[i];
-      if (record.status !== 'learned') continue;
-      let dafim = learnedByMasechet.get(record.masechet);
-      if (!dafim) {
-        dafim = new Set();
-        learnedByMasechet.set(record.masechet, dafim);
+      const weight = record.status === 'learned' ? 1 : record.status === 'partial' ? 0.5 : 0;
+      if (weight > 0) {
+        const current = progressByMasechet.get(record.masechet) ?? 0;
+        progressByMasechet.set(record.masechet, current + weight);
       }
-      dafim.add(record.daf_num);
     }
     const map = new Map<string, { learned: number; total: number; pct: number }>();
     for (const masechet of SHAS_MASECHTOT) {
-      const learned = learnedByMasechet.get(masechet.en)?.size ?? 0;
+      const learned = progressByMasechet.get(masechet.en) ?? 0;
       const total = masechet.pages;
       const pct = total > 0 ? Math.round((learned / total) * 100) : 0;
       map.set(masechet.en, { learned, total, pct });
@@ -233,214 +232,3 @@ export default function PersonalMasechetPickerModal({
     </Modal>
   );
 }
-
-const createStyles = (theme: ReturnType<typeof useTheme>) =>
-  StyleSheet.create({
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.6)',
-      justifyContent: 'flex-end',
-    },
-    container: {
-      backgroundColor: theme.colors.background,
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
-      maxHeight: '90%',
-      minHeight: '60%',
-    },
-    header: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingHorizontal: 20,
-      paddingTop: 20,
-      paddingBottom: 8,
-    },
-    title: {
-      fontSize: 20,
-      fontWeight: '800',
-      color: theme.colors.textPrimary,
-    },
-    closeButton: {
-      padding: 4,
-    },
-    subtitle: {
-      fontSize: 13,
-      color: theme.colors.textSecondary,
-      paddingHorizontal: 20,
-      marginBottom: 16,
-      lineHeight: 18,
-    },
-    scroll: {
-      flex: 1,
-    },
-    scrollContent: {
-      paddingHorizontal: 20,
-      paddingBottom: 40,
-    },
-    cancelBannerCard: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-      marginBottom: 16,
-      backgroundColor: theme.colors.surface,
-      borderRadius: 16,
-      padding: 14,
-      borderWidth: 1.5,
-      borderColor: theme.colors.danger + '60',
-    },
-    cancelIconCircle: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      backgroundColor: theme.colors.danger + '15',
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    cancelTitle: {
-      fontSize: 14,
-      fontWeight: '800',
-      color: theme.colors.danger,
-    },
-    cancelSubtitle: {
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      marginTop: 2,
-    },
-    activeSection: {
-      marginBottom: 24,
-      backgroundColor: theme.colors.surface,
-      borderRadius: 18,
-      padding: 16,
-      borderWidth: 1,
-      borderColor: theme.colors.accentBorder,
-    },
-    sectionHeaderRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-      marginBottom: 12,
-    },
-    sectionTitle: {
-      fontSize: 15,
-      fontWeight: '800',
-      color: theme.colors.accent,
-    },
-    activeMasechetCard: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      backgroundColor: theme.colors.background,
-      borderRadius: 14,
-      padding: 12,
-      marginBottom: 8,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-    },
-    activeMasechetCardSelected: {
-      borderColor: theme.colors.accent,
-      backgroundColor: theme.colors.accentLight + '30',
-    },
-    activeCardLeft: {
-      flex: 1,
-    },
-    activeMasechetName: {
-      fontSize: 15,
-      fontWeight: '800',
-      color: theme.colors.textPrimary,
-    },
-    activeProgressText: {
-      fontSize: 12,
-      color: theme.colors.accent,
-      fontWeight: '600',
-      marginTop: 2,
-    },
-    activeCardRight: {
-      marginLeft: 10,
-    },
-    selectedBadge: {
-      backgroundColor: theme.colors.accent,
-      paddingVertical: 4,
-      paddingHorizontal: 10,
-      borderRadius: 10,
-    },
-    selectedBadgeText: {
-      color: '#FFF',
-      fontSize: 12,
-      fontWeight: '700',
-    },
-    completedBadge: {
-      backgroundColor: theme.colors.successLight || '#E8F5E9',
-      paddingVertical: 4,
-      paddingHorizontal: 10,
-      borderRadius: 10,
-    },
-    completedBadgeText: {
-      color: theme.colors.success || '#2E7D32',
-      fontSize: 12,
-      fontWeight: '700',
-    },
-    selectBtn: {
-      backgroundColor: theme.colors.surface,
-      paddingVertical: 4,
-      paddingHorizontal: 10,
-      borderRadius: 10,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-    },
-    selectBtnText: {
-      fontSize: 12,
-      fontWeight: '700',
-      color: theme.colors.textSecondary,
-    },
-    grid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 10,
-    },
-    masechetCard: {
-      width: '48%',
-      backgroundColor: theme.colors.background,
-      borderRadius: 16,
-      paddingHorizontal: 14,
-      paddingVertical: 12,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      gap: 6,
-    },
-    masechetCardFull: {
-      width: '100%',
-    },
-    masechetCardSelected: {
-      borderColor: theme.colors.accent,
-      backgroundColor: theme.colors.accentLight,
-    },
-    masechetCardHasProgress: {
-      borderColor: theme.colors.accentBorder,
-    },
-    masechetCardTop: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      gap: 8,
-      alignSelf: 'stretch',
-    },
-    masechetName: {
-      fontSize: 16,
-      fontWeight: '700',
-      color: theme.colors.textPrimary,
-      flex: 1,
-    },
-    masechetNameSelected: {
-      color: theme.colors.accent,
-    },
-    pageCount: {
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-    },
-    hasProgressText: {
-      fontSize: 12,
-      color: theme.colors.accent,
-      fontWeight: '700',
-    },
-  });

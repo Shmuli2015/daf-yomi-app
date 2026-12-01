@@ -235,7 +235,7 @@ const createStyles = (theme: ReturnType<typeof useTheme>) =>
       gap: 8,
     },
     primaryActionText: {
-      color: '#FFF',
+      color: theme.colors.white,
       fontSize: 13,
       fontWeight: '700',
     },

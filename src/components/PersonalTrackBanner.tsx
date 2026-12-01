@@ -41,6 +41,7 @@ export default function PersonalTrackBanner({
 }: PersonalTrackBannerProps) {
   const theme = useTheme();
   const styles = useMemo(() => createPersonalTrackBannerStyles(theme), [theme]);
+  const markPersonalDafLearned = useAppStore((s) => s.markPersonalDafLearned);
   const markPersonalPartialAmud = useAppStore((s) => s.markPersonalPartialAmud);
   const setPersonalDafStudyStatus = useAppStore((s) => s.setPersonalDafStudyStatus);
   const setPersonalDafStopPoint = useAppStore((s) => s.setPersonalDafStopPoint);
@@ -250,7 +251,9 @@ export default function PersonalTrackBanner({
           }}
           showUnmark={isNextDafPartial}
           onSelectFull={() => {
-            onToggleDafLearned(masechet.en, nextDafNum);
+            if (nextDafNum) {
+              markPersonalDafLearned(masechet.en, nextDafNum);
+            }
             setShowMarkModal(false);
           }}
           onSelectHalfA={() => {

@@ -13,6 +13,7 @@ import {
   PERSONAL_STUDY_DAYS_LABELS_HE,
   getMasechetHeByEn,
 } from '../utils/personalLabels';
+import { getMasechetDafim } from '../utils/shas';
 
 export type StudyModeModal = 'mode' | 'unit' | 'days' | 'picker' | 'setup' | null;
 
@@ -85,9 +86,12 @@ export function useStudyModeSettings() {
 
   const handleConfirmSetup = useCallback(
     ({ masechetEn, config: nextConfig, startDaf }: PersonalSetupResult) => {
-      if (startDaf && startDaf > 2) {
-        const dafim = Array.from({ length: startDaf - 2 }, (_, i) => i + 2);
-        batchMarkPersonalDafim(masechetEn, dafim);
+      if (startDaf) {
+        const masechetDafim = getMasechetDafim(masechetEn);
+        const dafim = masechetDafim.filter((d) => d < startDaf);
+        if (dafim.length > 0) {
+          batchMarkPersonalDafim(masechetEn, dafim);
+        }
       }
       setPersonalPaceConfig(nextConfig);
       promotePersonalMasechet(masechetEn);

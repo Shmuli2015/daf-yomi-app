@@ -8,6 +8,7 @@ import { parsePersonalPaceConfig } from './personalPaceConfig';
 import {
   formatPersonalStudyDayLabel,
   projectPersonalSchedule,
+  type PersonalScheduleEntry,
 } from './personalSchedule';
 import { isPersonalStudyDay } from './personalStudyDays';
 import { parsePinnedPersonalMasechtot } from './pinnedPersonalMasechtot';
@@ -54,6 +55,7 @@ export function buildPersonalReminderContent(
   records: PersonalTrackRecord[] = [],
   goals: PersonalDailyGoalRecord[] = [],
   now: Date = new Date(),
+  precomputedSchedule?: Map<string, PersonalScheduleEntry>,
 ) {
   const masechetEn = getPrimaryPersonalMasechet(settings);
   const masechetHe = masechetEn ? getMasechetHeByEn(masechetEn) : null;
@@ -67,18 +69,21 @@ export function buildPersonalReminderContent(
   let amud: Amud = 'a';
 
   if (masechetEn) {
-    const fromDate = dateStr < todayStr ? studyDate : today;
-    const dayCount = Math.max(1, differenceInCalendarDays(studyDate, fromDate) + 1);
-    const schedule = projectPersonalSchedule({
-      masechet: masechetEn,
-      config,
-      records,
-      goals,
-      fromDate,
-      dayCount,
-      todayStr,
-    });
-    const entry = schedule.get(dateStr);
+    let entry = precomputedSchedule ? precomputedSchedule.get(dateStr) : undefined;
+    if (!entry && !precomputedSchedule) {
+      const fromDate = dateStr < todayStr ? studyDate : today;
+      const dayCount = Math.max(1, differenceInCalendarDays(studyDate, fromDate) + 1);
+      const schedule = projectPersonalSchedule({
+        masechet: masechetEn,
+        config,
+        records,
+        goals,
+        fromDate,
+        dayCount,
+        todayStr,
+      });
+      entry = schedule.get(dateStr);
+    }
     if (entry?.kind === 'learn') {
       dayLabel = formatPersonalStudyDayLabel(masechetHe ?? masechetEn, entry.target);
       dafNum = entry.target.dafNum;

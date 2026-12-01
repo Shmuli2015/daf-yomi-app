@@ -28,15 +28,12 @@ export async function handleStudyReminderResponse(params: {
   if (actionIdentifier === 'finish-daf') {
     try {
       if (track === 'personal' || isPersonalOnlyMode(getSettings())) {
-        if (track === 'personal') {
-          useAppStore.getState().loadInitialData();
-          const changed = finishPersonalGoalFromReminder();
-          const { progressCache, refreshPersonalTrack, refreshPersonalDailyGoals } =
-            useAppStore.getState();
-          if (changed && progressCache) {
-            refreshPersonalTrack();
-            refreshPersonalDailyGoals();
-          }
+        useAppStore.getState().loadInitialData();
+        const changed = finishPersonalGoalFromReminder();
+        const { refreshPersonalTrack, refreshPersonalDailyGoals } = useAppStore.getState();
+        if (changed) {
+          refreshPersonalTrack();
+          refreshPersonalDailyGoals();
         }
         await dismissReminderFromTray(notificationId);
         return;

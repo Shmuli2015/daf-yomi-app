@@ -2,22 +2,32 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { getPersonalDailyGoals, getPersonalTrackRecords } from '../db/database';
 import { getDafDayDate } from './dafDayBoundary';
+import { getDateStr } from './dafYomi';
 import { getStudyReminderCopy } from './notificationCopy';
 import {
   buildPersonalReminderContent,
+  getPrimaryPersonalMasechet,
   isReminderDayAllowed,
   type ReminderSettings,
 } from './personalReminders';
+import { parsePersonalPaceConfig } from './personalPaceConfig';
+import { projectPersonalSchedule, type PersonalScheduleEntry } from './personalSchedule';
 import { isPersonalOnlyMode } from './studyFocusMode';
 import { buildStudyReminderTarget } from './studyReminderTarget';
 
-export function buildReminderContent(settings: ReminderSettings, dafDate: Date) {
+export function buildReminderContent(
+  settings: ReminderSettings,
+  dafDate: Date,
+  precomputedSchedule?: Map<string, PersonalScheduleEntry>,
+) {
   if (isPersonalOnlyMode(settings)) {
     return buildPersonalReminderContent(
       settings,
       dafDate,
-      getPersonalTrackRecords(),
-      getPersonalDailyGoals(),
+      precomputedSchedule ? [] : getPersonalTrackRecords(),
+      precomputedSchedule ? [] : getPersonalDailyGoals(),
+      new Date(),
+      precomputedSchedule,
     );
   }
   const copy = getStudyReminderCopy(dafDate);
@@ -95,6 +105,32 @@ export function getScheduledForFromContentData(data: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
+export function preparePersonalScheduleForWindow(
+  dafDaySettings: ReminderSettings,
+  now: Date,
+  windowDays: number = REMINDER_WINDOW_DAYS,
+): Map<string, PersonalScheduleEntry> | undefined {
+  if (!isPersonalOnlyMode(dafDaySettings)) return undefined;
+  const masechetEn = getPrimaryPersonalMasechet(dafDaySettings);
+  if (!masechetEn) return undefined;
+
+  const records = getPersonalTrackRecords();
+  const goals = getPersonalDailyGoals();
+  const config = parsePersonalPaceConfig(dafDaySettings.personal_pace_config);
+  const today = getDafDayDate(now, dafDaySettings);
+  const todayStr = getDateStr(today);
+
+  return projectPersonalSchedule({
+    masechet: masechetEn,
+    config,
+    records,
+    goals,
+    fromDate: today,
+    dayCount: windowDays,
+    todayStr,
+  });
+}
+
 export async function scheduleReminderWindow(
   now: Date,
   config: ReminderConfig,
@@ -102,6 +138,7 @@ export async function scheduleReminderWindow(
   sound: boolean,
 ): Promise<number> {
   const notificationPromises: Promise<string>[] = [];
+  const precomputedSchedule = preparePersonalScheduleForWindow(dafDaySettings, now, REMINDER_WINDOW_DAYS);
 
   for (let dayOffset = 0; dayOffset < REMINDER_WINDOW_DAYS; dayOffset++) {
     const day = new Date(now);
@@ -113,7 +150,9 @@ export async function scheduleReminderWindow(
     if (!isReminderDayAllowed(dafDaySettings, getDafDayDate(reminderTime, dafDaySettings))) {
       continue;
     }
-    notificationPromises.push(scheduleStudyReminderAt(reminderTime, dafDaySettings, sound));
+    notificationPromises.push(
+      scheduleStudyReminderAt(reminderTime, dafDaySettings, sound, precomputedSchedule),
+    );
   }
 
   const scheduledIds = await Promise.all(notificationPromises);
@@ -124,9 +163,10 @@ export async function scheduleStudyReminderAt(
   reminderTime: Date,
   dafDaySettings: ReminderSettings,
   sound: boolean,
+  precomputedSchedule?: Map<string, PersonalScheduleEntry>,
 ): Promise<string> {
   const dafDate = getDafDayDate(reminderTime, dafDaySettings);
-  const { title, body, data } = buildReminderContent(dafDaySettings, dafDate);
+  const { title, body, data } = buildReminderContent(dafDaySettings, dafDate, precomputedSchedule);
   return Notifications.scheduleNotificationAsync({
     content: {
       title,

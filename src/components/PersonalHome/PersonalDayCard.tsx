@@ -6,6 +6,7 @@ import PersonalSiyumCard from './PersonalSiyumCard';
 import { formatNextStudyDayLabel, formatPersonalTargetLabel, getMasechetHeByEn } from '../../utils/personalLabels';
 import { formatProgressCount } from '../../utils/dafStatus';
 import type { PersonalDayPlan } from '../../utils/personalPace';
+import type { PersonalPickerIntent } from '../../hooks/useHomeScreenModals';
 
 type MasechetStats = {
   learnedCount: number;
@@ -23,7 +24,7 @@ interface PersonalDayCardProps {
   onOpenOffDayReader: () => void;
   onToggleDone: () => void;
   onOpenMasechet: () => void;
-  onOpenPicker: () => void;
+  onOpenPicker: (intent?: PersonalPickerIntent) => void;
 }
 
 export default function PersonalDayCard({
@@ -53,7 +54,7 @@ export default function PersonalDayCard({
       <PersonalSiyumCard
         masechetHe={getMasechetHeByEn(plan.masechet)}
         queuedNextMasechetHe={queuedNextMasechetHe}
-        onPressChoose={onOpenPicker}
+        onPressChoose={() => onOpenPicker('queueNext')}
       />
     );
   }
