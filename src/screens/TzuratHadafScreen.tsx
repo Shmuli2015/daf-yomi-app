@@ -211,6 +211,19 @@ export default function TzuratHadafScreen() {
     [headerMasechetHe, reader.location.amud, reader.location.dafNum],
   );
 
+  const handleReportClassicError = useCallback(
+    () => openReaderErrorSupport('הטקסט', reader.sefariaError),
+    [openReaderErrorSupport, reader.sefariaError],
+  );
+  const handleReportSteinsaltzError = useCallback(
+    () => openReaderErrorSupport('ביאור שטיינזלץ', reader.sefariaError),
+    [openReaderErrorSupport, reader.sefariaError],
+  );
+  const handleReportChavrutaError = useCallback(
+    () => openReaderErrorSupport('ביאור חברותא', reader.chavruta.error),
+    [openReaderErrorSupport, reader.chavruta.error],
+  );
+
   const swipeHandlers = useDafSwipeGesture({
     canSwipeNext: reader.canNextAmud || reader.canNextDaf,
     canSwipePrev: reader.canPrevAmud || reader.canPrevDaf,
@@ -323,7 +336,7 @@ export default function TzuratHadafScreen() {
                 loading={reader.sefariaLoading}
                 error={reader.sefariaError}
                 onRetry={retrySefaria}
-                onReportError={() => openReaderErrorSupport('הטקסט', reader.sefariaError)}
+                onReportError={handleReportClassicError}
                 fontSize={reader.fontSize}
                 readerTheme={readerTheme}
                 accentColor={theme.colors.accent}
@@ -352,7 +365,7 @@ export default function TzuratHadafScreen() {
                 loading={reader.sefariaLoading}
                 error={reader.sefariaError}
                 onRetry={retrySefaria}
-                onReportError={() => openReaderErrorSupport('ביאור שטיינזלץ', reader.sefariaError)}
+                onReportError={handleReportSteinsaltzError}
                 fontSize={reader.fontSize}
                 readerTheme={readerTheme}
                 accentColor={theme.colors.accent}
@@ -386,7 +399,7 @@ export default function TzuratHadafScreen() {
                   loading={reader.chavruta.loading}
                   error={reader.chavruta.error}
                   onRetry={reader.chavruta.reload}
-                  onReportError={() => openReaderErrorSupport('ביאור חברותא', reader.chavruta.error)}
+                  onReportError={handleReportChavrutaError}
                   fontSize={reader.fontSize}
                   showNotes={reader.showChavrutaNotes}
                   readerTheme={readerTheme}

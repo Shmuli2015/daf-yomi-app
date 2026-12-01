@@ -2,6 +2,10 @@ import { HDate } from '@hebcal/core';
 import { DafYomiEvent } from '@hebcal/learning';
 
 const NIKUD_REGEX = /[\u0591-\u05C7]/g;
+const monthTractatesCache = new Map<string, MonthTractateSpan[]>();
+const yearMonthsTractatesCache = new Map<number, Map<number, string>>();
+const MONTH_CACHE_MAX = 60;
+const YEAR_CACHE_MAX = 12;
 
 export interface MonthTractateSpan {
   masechet: string;
@@ -13,6 +17,10 @@ export interface MonthTractateSpan {
 }
 
 export function getMonthTractates(month: number, year: number): MonthTractateSpan[] {
+  const cacheKey = `${year}-${month}`;
+  const cached = monthTractatesCache.get(cacheKey);
+  if (cached) return cached;
+
   const daysInMonth = HDate.daysInMonth(month, year);
   const spans: MonthTractateSpan[] = [];
   let current: MonthTractateSpan | null = null;
@@ -46,6 +54,12 @@ export function getMonthTractates(month: number, year: number): MonthTractateSpa
 
   if (current) {
     spans.push(current);
+  }
+
+  monthTractatesCache.set(cacheKey, spans);
+  if (monthTractatesCache.size > MONTH_CACHE_MAX) {
+    const oldest = monthTractatesCache.keys().next().value;
+    if (oldest !== undefined) monthTractatesCache.delete(oldest);
   }
 
   return spans;
@@ -86,6 +100,9 @@ export function formatMonthTractatesShort(spans: MonthTractateSpan[]): string {
 }
 
 export function getYearMonthsTractates(year: number): Map<number, string> {
+  const cached = yearMonthsTractatesCache.get(year);
+  if (cached) return cached;
+
   const isLeap = HDate.isLeapYear(year);
   const monthOrder = isLeap
     ? [7, 8, 9, 10, 11, 12, 13, 1, 2, 3, 4, 5, 6]
@@ -97,6 +114,12 @@ export function getYearMonthsTractates(year: number): Map<number, string> {
     const spans = getMonthTractates(month, year);
     const text = spans.map((s) => s.masechet).join(', ');
     result.set(month, text);
+  }
+
+  yearMonthsTractatesCache.set(year, result);
+  if (yearMonthsTractatesCache.size > YEAR_CACHE_MAX) {
+    const oldest = yearMonthsTractatesCache.keys().next().value;
+    if (oldest !== undefined) yearMonthsTractatesCache.delete(oldest);
   }
 
   return result;

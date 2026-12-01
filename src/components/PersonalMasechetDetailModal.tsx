@@ -3,13 +3,18 @@ import { View, Text, Modal, StyleSheet, TouchableOpacity, FlatList, Pressable, u
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme';
-import { SHAS_MASECHTOT, numberToGematria } from '../data/shas';
+import { SHAS_MASECHTOT } from '../data/shas';
 import { getMasechetDafim } from '../utils/shas';
 import { formatProgressCount } from '../utils/dafStatus';
 import { useAppStore } from '../store/useAppStore';
 import DafMarkMenuModal from './DafMarkMenuModal';
+import PersonalDafCell from './PersonalDafCell';
 import { PersonalTrackRecord } from '../db/database';
 import { createPersonalMasechetDetailModalStyles } from './PersonalMasechetDetailModal.styles';
+
+function extractPersonalDafKey(dafNum: number): string {
+  return String(dafNum);
+}
 
 interface PersonalMasechetDetailModalProps {
   visible: boolean;
@@ -86,50 +91,33 @@ export default function PersonalMasechetDetailModal({
   const rowHeight = cellSize + 8;
   const masechetEnKey = masechet?.en ?? '';
 
+  const handleLongPressDaf = useCallback((dafNum: number) => {
+    setSelectedDafForMenu(dafNum);
+  }, []);
+
   const renderDafItem = useCallback(
     ({ item: dafNum }: { item: number }) => {
       if (!masechetEnKey) return null;
       const isLearned = learnedSet.has(dafNum);
       const partialRec = partialMap.get(dafNum);
       const isPartial = partialRec != null;
-      const dafHe = numberToGematria(dafNum);
       const amudText = partialRec?.amud === 'a' ? 'א׳' : partialRec?.amud === 'b' ? 'ב׳' : '';
 
-      const cellStyle = isLearned
-        ? styles.dafCellLearned
-        : isPartial
-          ? styles.dafCellPartial
-          : styles.dafCellDefault;
-
-      const textStyle = isLearned
-        ? styles.dafTextLearned
-        : isPartial
-          ? styles.dafTextPartial
-          : styles.dafTextDefault;
-
       return (
-        <TouchableOpacity
-          style={[
-            styles.dafCell,
-            { width: cellSize, height: cellSize },
-            cellStyle,
-          ]}
-          onPress={() => onToggleDafLearned(masechetEnKey, dafNum)}
-          onLongPress={() => setSelectedDafForMenu(dafNum)}
-          activeOpacity={0.7}
-        >
-          {isPartial && amudText ? (
-            <View style={styles.dafCornerBadge}>
-              <Text style={styles.dafCornerBadgeText}>{amudText}</Text>
-            </View>
-          ) : null}
-          <Text style={[styles.dafText, textStyle]}>
-            {dafHe}
-          </Text>
-        </TouchableOpacity>
+        <PersonalDafCell
+          masechetEnKey={masechetEnKey}
+          dafNum={dafNum}
+          cellSize={cellSize}
+          isLearned={isLearned}
+          isPartial={isPartial}
+          amudText={amudText}
+          styles={styles}
+          onToggleDafLearned={onToggleDafLearned}
+          onLongPressDaf={handleLongPressDaf}
+        />
       );
     },
-    [cellSize, learnedSet, masechetEnKey, onToggleDafLearned, partialMap, styles],
+    [cellSize, handleLongPressDaf, learnedSet, masechetEnKey, onToggleDafLearned, partialMap, styles],
   );
 
   const getItemLayout = useCallback(
@@ -141,7 +129,9 @@ export default function PersonalMasechetDetailModal({
     [rowHeight],
   );
 
-  if (!masechet) return null;
+  const listFooter = useMemo(() => <View style={styles.listFooter} />, [styles.listFooter]);
+
+  if (!visible || !masechet) return null;
 
   const totalCount = masechet.pages;
   const pct = totalCount > 0 ? Math.round((learnedCount / totalCount) * 100) : 0;
@@ -221,7 +211,7 @@ export default function PersonalMasechetDetailModal({
 
           <FlatList
             data={dafimArray}
-            keyExtractor={(dafNum) => String(dafNum)}
+            keyExtractor={extractPersonalDafKey}
             numColumns={numColumns}
             key={`personal-daf-grid-${numColumns}`}
             style={styles.scroll}
@@ -234,7 +224,7 @@ export default function PersonalMasechetDetailModal({
             removeClippedSubviews={Platform.OS === 'android'}
             showsVerticalScrollIndicator
             renderItem={renderDafItem}
-            ListFooterComponent={<View style={styles.listFooter} />}
+            ListFooterComponent={listFooter}
           />
         </SafeAreaView>
       </View>

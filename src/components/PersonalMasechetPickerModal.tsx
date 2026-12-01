@@ -48,6 +48,8 @@ export default function PersonalMasechetPickerModal({
   }, []);
 
   const progressMap = useMemo(() => {
+    const map = new Map<string, { learned: number; total: number; pct: number }>();
+    if (!visible) return map;
     const progressByMasechet = new Map<string, number>();
     for (let i = 0; i < personalTrackRecords.length; i += 1) {
       const record = personalTrackRecords[i];
@@ -57,7 +59,6 @@ export default function PersonalMasechetPickerModal({
         progressByMasechet.set(record.masechet, current + weight);
       }
     }
-    const map = new Map<string, { learned: number; total: number; pct: number }>();
     for (const masechet of SHAS_MASECHTOT) {
       const learned = progressByMasechet.get(masechet.en) ?? 0;
       const total = masechet.pages;
@@ -65,14 +66,17 @@ export default function PersonalMasechetPickerModal({
       map.set(masechet.en, { learned, total, pct });
     }
     return map;
-  }, [personalTrackRecords]);
+  }, [personalTrackRecords, visible]);
 
   const activeProgressMasechtot = useMemo(() => {
+    if (!visible) return [];
     return SHAS_MASECHTOT.filter((m) => {
       const info = progressMap.get(m.en);
       return info && info.learned > 0;
     });
-  }, [progressMap]);
+  }, [progressMap, visible]);
+
+  if (!visible) return null;
 
   const handleSelect = (masechetEn: string | null) => {
     onSelectMasechet(masechetEn);

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
 import { I18nManager } from 'react-native';
 import RootNavigator from './src/navigation/RootNavigator';
@@ -60,7 +60,17 @@ function App() {
   useNotificationsSetup();
 
   const isDark = resolveThemeScheme(themeMode, systemScheme) === 'dark';
-  const navigationTheme = isDark ? DarkTheme : DefaultTheme;
+  const resolvedNavigationTheme = useMemo(() => {
+    const baseTheme = isDark ? DarkTheme : DefaultTheme;
+    return {
+      ...baseTheme,
+      dark: isDark,
+      colors: {
+        ...baseTheme.colors,
+        ...getNavigationThemeColors(themeMode, systemScheme),
+      },
+    };
+  }, [isDark, systemScheme, themeMode]);
 
   return (
     <SafeAreaProvider>
@@ -68,17 +78,7 @@ function App() {
         <AppErrorBoundary>
           <SystemChromeThemeSync themeMode={themeMode} />
           <AppUpdateProvider>
-            <NavigationContainer
-              ref={navigationRef}
-              theme={{
-                ...navigationTheme,
-                dark: isDark,
-                colors: {
-                  ...navigationTheme.colors,
-                  ...getNavigationThemeColors(themeMode, systemScheme),
-                },
-              }}
-            >
+            <NavigationContainer ref={navigationRef} theme={resolvedNavigationTheme}>
               <RootNavigator />
             </NavigationContainer>
             {showSplash && (

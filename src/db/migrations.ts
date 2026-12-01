@@ -1,5 +1,13 @@
 import { db } from './connection';
 
+let readerFontSizeChecked = false;
+let readerThemeChecked = false;
+
+export function resetMigrationColumnChecks() {
+  readerFontSizeChecked = false;
+  readerThemeChecked = false;
+}
+
 export function migrateDailyDafColumns() {
   const dailyDafInfo: { name: string }[] = db.getAllSync('PRAGMA table_info(daily_daf);');
   const dailyDafColumns = dailyDafInfo.map(c => c.name);
@@ -36,7 +44,17 @@ export function getSettingsColumnNames(): string[] {
 }
 
 export function ensureReaderFontSizeColumn() {
+  if (readerFontSizeChecked) return;
   if (!getSettingsColumnNames().includes('reader_font_size')) {
     db.execSync('ALTER TABLE settings ADD COLUMN reader_font_size INTEGER DEFAULT 18;');
   }
+  readerFontSizeChecked = true;
+}
+
+export function ensureReaderThemeColumn() {
+  if (readerThemeChecked) return;
+  if (!getSettingsColumnNames().includes('reader_theme')) {
+    db.execSync("ALTER TABLE settings ADD COLUMN reader_theme TEXT DEFAULT 'system';");
+  }
+  readerThemeChecked = true;
 }

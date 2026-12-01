@@ -36,6 +36,16 @@ function normalizeEventName(raw: string): string {
 
 const hebrewDayEventCache = new Map<string, HebrewDayEventInfo>();
 const HEBREW_DAY_EVENT_CACHE_MAX = 120;
+const sedraCache = new Map<number, Sedra>();
+
+function getSedraForYear(year: number): Sedra {
+  let sedra = sedraCache.get(year);
+  if (!sedra) {
+    sedra = new Sedra(year, true);
+    sedraCache.set(year, sedra);
+  }
+  return sedra;
+}
 
 export function getHebrewDayEventInfo(hdate: HDate): HebrewDayEventInfo {
   const cacheKey = `${hdate.getFullYear()}-${hdate.getMonth()}-${hdate.getDate()}`;
@@ -77,7 +87,7 @@ export function getHebrewDayEventInfo(hdate: HDate): HebrewDayEventInfo {
 
   let parshaName: string | undefined;
   if (isShabbat) {
-    const sedra = new Sedra(hdate.getFullYear(), true);
+    const sedra = getSedraForYear(hdate.getFullYear());
     const lookup = sedra.lookup(hdate);
     if (lookup?.parsha && !lookup.chag) {
       parshaName = lookup.parsha

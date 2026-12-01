@@ -125,7 +125,8 @@ function calculateStreak(recordsOrMap: DailyRecord[] | Map<string, DailyRecord>)
 
 export function buildProgressCache(
   history: DailyRecord[],
-  personalRecords: PersonalTrackRecord[] = []
+  personalRecords: PersonalTrackRecord[] = [],
+  existingHistoryByDate?: Map<string, DailyRecord>,
 ): ProgressCache {
   const historyHash = generateHistoryHash(history, personalRecords);
   
@@ -133,9 +134,11 @@ export function buildProgressCache(
     return cachedResult;
   }
 
-  const historyByDate = new Map<string, DailyRecord>();
-  for (const r of history) {
-    historyByDate.set(r.date, r);
+  const historyByDate = existingHistoryByDate ?? new Map<string, DailyRecord>();
+  if (!existingHistoryByDate) {
+    for (const r of history) {
+      historyByDate.set(r.date, r);
+    }
   }
 
   const personalByKey = new Map<string, PersonalTrackRecord>();
@@ -228,7 +231,7 @@ export function buildProgressCache(
     personalCount: totalPersonalCount,
   };
 
-  const streak = calculateStreak(history);
+  const streak = calculateStreak(historyByDate);
 
   cachedResult = {
     historyHash,
@@ -269,20 +272,23 @@ export function updateMasechetProgressInCache(
   cache: ProgressCache | null,
   masechetIdentifier: string,
   history: DailyRecord[],
-  personalRecords: PersonalTrackRecord[] = []
+  personalRecords: PersonalTrackRecord[] = [],
+  existingHistoryByDate?: Map<string, DailyRecord>,
 ): ProgressCache {
   if (!cache) {
-    return buildProgressCache(history, personalRecords);
+    return buildProgressCache(history, personalRecords, existingHistoryByDate);
   }
 
   const masechet = findShasMasechet(masechetIdentifier);
   if (!masechet) {
-    return buildProgressCache(history, personalRecords);
+    return buildProgressCache(history, personalRecords, existingHistoryByDate);
   }
 
-  const historyByDate = new Map<string, DailyRecord>();
-  for (const r of history) {
-    historyByDate.set(r.date, r);
+  const historyByDate = existingHistoryByDate ?? new Map<string, DailyRecord>();
+  if (!existingHistoryByDate) {
+    for (const r of history) {
+      historyByDate.set(r.date, r);
+    }
   }
 
   const personalByKey = new Map<string, PersonalTrackRecord>();

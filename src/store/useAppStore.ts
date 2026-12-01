@@ -51,20 +51,6 @@ function derivePinnedState(settings: SettingsRecord | null | undefined) {
   };
 }
 
-function upsertHistoryRecord(history: DailyRecord[], record: DailyRecord): DailyRecord[] {
-  const idx = history.findIndex((r) => r.date === record.date);
-  if (idx >= 0) {
-    const next = history.slice();
-    next[idx] = record;
-    return next;
-  }
-  const next = history.slice();
-  let insertAt = next.findIndex((r) => r.date < record.date);
-  if (insertAt === -1) insertAt = next.length;
-  next.splice(insertAt, 0, record);
-  return next;
-}
-
 function historySlice(history: DailyRecord[]) {
   const recordByDate = new Map<string, DailyRecord>();
   for (let i = 0; i < history.length; i += 1) {
@@ -82,20 +68,20 @@ function patchHistoryState(
   recordByDate: Map<string, DailyRecord>,
   dates: string[],
 ) {
-  let nextHistory = history;
   const nextRecordByDate = new Map(recordByDate);
+  let hasChanged = false;
   for (const dateStr of dates) {
     const record = getDailyRecord(dateStr);
     if (record) {
-      nextHistory = upsertHistoryRecord(nextHistory, record);
       nextRecordByDate.set(dateStr, record);
-    } else {
-      if (nextRecordByDate.has(dateStr) || nextHistory.some((r) => r.date === dateStr)) {
-        nextHistory = nextHistory.filter((r) => r.date !== dateStr);
-        nextRecordByDate.delete(dateStr);
-      }
+      hasChanged = true;
+    } else if (nextRecordByDate.delete(dateStr)) {
+      hasChanged = true;
     }
   }
+  const nextHistory = hasChanged
+    ? Array.from(nextRecordByDate.values()).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+    : history;
   return {
     history: nextHistory,
     recentHistoryKey: buildRecentHistoryKey(nextHistory),
@@ -270,16 +256,18 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     const { currentDate, settings } = get();
     const history = getAllRecords();
+    const sliced = historySlice(history);
     const personalTrackRecords = getPersonalTrackRecords();
     const cache = buildProgressCache(
       history,
       isPersonalTrackEnabled(settings) ? personalTrackRecords : [],
+      sliced.recordByDate,
     );
     const dateStr = getDateStr(currentDate);
-    const record = history.find((r) => r.date === dateStr) || get().todayRecord;
+    const record = sliced.recordByDate.get(dateStr) || get().todayRecord;
 
     set({
-      ...historySlice(history),
+      ...sliced,
       personalTrackRecords,
       progressCache: cache,
       streak: cache.streak,
@@ -334,8 +322,9 @@ export const useAppStore = create<AppState>((set, get) => ({
           masechetIdentifier,
           historyState.history,
           personalRecords,
+          historyState.recordByDate,
         )
-      : buildProgressCache(historyState.history, personalRecords);
+      : buildProgressCache(historyState.history, personalRecords, historyState.recordByDate);
     const dateStr = getDateStr(currentDate);
     const record = historyState.recordByDate.get(dateStr) || null;
 
@@ -361,6 +350,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const cache = buildProgressCache(
         get().history,
         nextEnabled ? get().personalTrackRecords : [],
+        get().recordByDate,
       );
       patch.progressCache = cache;
       patch.streak = cache.streak;
@@ -372,9 +362,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   refreshPersonalTrack: (masechetIdentifier?: string) => {
     const personalTrackRecords = getPersonalTrackRecords();
     const personalRecords = isPersonalTrackEnabled(get().settings) ? personalTrackRecords : [];
-    const cache = masechetIdentifier && get().progressCache
-      ? updateMasechetProgressInCache(get().progressCache, masechetIdentifier, get().history, personalRecords)
-      : buildProgressCache(get().history, personalRecords);
+    const { history, recordByDate, progressCache } = get();
+    const cache = masechetIdentifier && progressCache
+      ? updateMasechetProgressInCache(progressCache, masechetIdentifier, history, personalRecords, recordByDate)
+      : buildProgressCache(history, personalRecords, recordByDate);
     set({ personalTrackRecords, progressCache: cache });
     if (masechetIdentifier) {
       rescheduleRemindersIfPersonalOnly(get().settings);
@@ -662,6 +653,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const current = get().settings;
     if (current) {
       set({ settings: { ...current, reader_font_size: size } });
+      return;
     }
     get().refreshSettings();
   },
@@ -671,6 +663,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const current = get().settings;
     if (current) {
       set({ settings: { ...current, reader_theme: theme } });
+      return;
     }
     get().refreshSettings();
   },

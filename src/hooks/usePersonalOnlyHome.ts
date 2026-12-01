@@ -196,7 +196,7 @@ export function usePersonalOnlyHome(
       state.promotePersonalMasechet(masechetEn);
       modals.setDetailMasechetEn(masechetEn);
     },
-    [modals, plan?.kind],
+    [modals.personalPickerIntent, modals.setDetailMasechetEn, plan?.kind],
   );
 
   const handleToggleHomeActive = useCallback(() => {
@@ -214,12 +214,12 @@ export function usePersonalOnlyHome(
     (masechetEn: string) => {
       modals.openPersonalDetail(masechetEn);
     },
-    [modals],
+    [modals.openPersonalDetail],
   );
 
   const handleOpenActiveMasechet = useCallback(() => {
     if (masechet) modals.openPersonalDetail(masechet);
-  }, [masechet, modals]);
+  }, [masechet, modals.openPersonalDetail]);
 
   const handlePressPace = useCallback(() => {
     navigation.navigate('Settings');
@@ -231,7 +231,8 @@ export function usePersonalOnlyHome(
 
   const handleSelectDay = useCallback(() => {
     void triggerSelection();
-  }, []);
+    navigation.navigate('Calendar');
+  }, [navigation]);
 
   const otherPinnedMasechtot = useMemo(
     () => pinnedMasechtot.slice(1),

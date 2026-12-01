@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
-import { ScrollView, View } from 'react-native';
+import React, { useMemo, useRef } from 'react';
+import { ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { useScrollToTop } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import HomeHeader from '../components/HomeHeader';
@@ -26,6 +27,8 @@ type DafYomiHomeScreenProps = {
 };
 
 export default function DafYomiHomeScreen({ navigation }: DafYomiHomeScreenProps) {
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  useScrollToTop(scrollRef as never);
   const theme = useTheme();
   const styles = useMemo(() => createHomeScreenStyles(theme), [theme]);
 
@@ -157,6 +160,7 @@ export default function DafYomiHomeScreen({ navigation }: DafYomiHomeScreenProps
       <ScreenTopGradient />
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <ScrollView
+          ref={scrollRef}
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}

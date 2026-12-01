@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
+  Platform,
   Text,
   TouchableOpacity,
   View,
@@ -7,8 +8,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { type SharedValue } from 'react-native-reanimated';
-import ChapterBoundaryMarker from '../ChapterBoundaryMarker';
-import CommentaryBodyText from './CommentaryBodyText';
+import SteinsaltzBlockItem, { type SteinsaltzBlock } from './SteinsaltzBlockItem';
 import ReaderSkeleton from './ReaderSkeleton';
 import ScrollToTopFab from './ScrollToTopFab';
 import type { SefariaPageData } from '../../services/sefariaTextApi';
@@ -53,7 +53,13 @@ interface SteinsaltzTextContainerProps {
   active?: boolean;
 }
 
-export default function SteinsaltzTextContainer({
+const EMPTY_GEMARA_TEXTS: ReadonlyArray<string> = [];
+
+function extractSteinsaltzKey(block: SteinsaltzBlock, index: number): string {
+  return block.kind === 'paragraph' ? block.item.ref : `${block.kind}-${index}`;
+}
+
+const SteinsaltzTextContainer = React.memo(function SteinsaltzTextContainer({
   data,
   loading,
   error,
@@ -107,13 +113,13 @@ export default function SteinsaltzTextContainer({
     () => (data ? data.segments.map((segment) => segment.he) : []),
     [data],
   );
-  const segmentIndexByRef = useMemo(() => {
-    const map = new Map<string, number>();
+  const scopedGemaraByRef = useMemo(() => {
+    const map = new Map<string, ReadonlyArray<string>>();
     paragraphs.forEach(({ index, item }) => {
-      map.set(item.ref, index);
+      map.set(item.ref, gemaraTextsAroundSegment(gemaraMatchTexts, index));
     });
     return map;
-  }, [paragraphs]);
+  }, [gemaraMatchTexts, paragraphs]);
   const blocks = useMemo(
     () => insertChapterBoundaries(paragraphs, data?.chapterEvents ?? []),
     [paragraphs, data?.chapterEvents],
@@ -185,74 +191,40 @@ export default function SteinsaltzTextContainer({
     [data?.titleHe, palette.accentColor, palette.borderColor, styles.headerBox, styles.titleHe],
   );
 
-  const renderItem = useCallback<ListRenderItem<(typeof blocks)[number]>>(
+  const renderItem = useCallback<ListRenderItem<SteinsaltzBlock>>(
     ({ item: block, index }) => {
-      if (block.kind === 'chapterStart') {
-        return (
-          <ChapterBoundaryMarker
-            kind="start"
-            titleHe={block.titleHe}
-            chapterNumber={block.chapterNumber}
-            palette={palette}
-          />
-        );
-      }
-      if (block.kind === 'chapterEnd') {
-        return (
-          <ChapterBoundaryMarker
-            kind="end"
-            titleHe={block.titleHe}
-            isMasechetEnd={block.isMasechetEnd}
-            masechetHe={block.masechetHe}
-            palette={palette}
-          />
-        );
-      }
-      const joinRole = mishnahJoins[index];
-      const isActiveSearchMatch = activeSearchSegmentId === block.item.ref;
-      const segmentIndex = segmentIndexByRef.get(block.item.ref) ?? 0;
-      const scopedGemaraMatchTexts = gemaraTextsAroundSegment(gemaraMatchTexts, segmentIndex);
-      const textStyle = [
-        styles.paragraphText,
-        {
-          color: palette.textColor,
-          fontSize,
-          lineHeight: Math.round(fontSize * 1.7),
-        },
-      ];
+      const joinRole = mishnahJoins[index] ?? null;
+      const isParagraph = block.kind === 'paragraph';
+      const isActiveSearchMatch = isParagraph && activeSearchSegmentId === block.item.ref;
+      const scopedGemaraMatchTexts = isParagraph
+        ? scopedGemaraByRef.get(block.item.ref) ?? EMPTY_GEMARA_TEXTS
+        : EMPTY_GEMARA_TEXTS;
+
       return (
-        <View
-          style={[
-            styles.paragraph,
-            joinRole && [
-              mishnahJoinStyles[joinRole],
-              { backgroundColor: palette.mishnahSurfaceColor },
-            ],
-            isActiveSearchMatch && { backgroundColor: palette.accentLight },
-          ]}
-        >
-          <CommentaryBodyText
-            text={block.item.he}
-            commentator="steinsaltz"
-            baseStyle={textStyle}
-            accentColor={palette.accentColor}
-            searchQuery={searchQuery}
-            activeOccurrenceIndex={isActiveSearchMatch ? activeSearchOccurrenceIndex : null}
-            gemaraMatchTexts={scopedGemaraMatchTexts}
-          />
-        </View>
+        <SteinsaltzBlockItem
+          block={block}
+          fontSize={fontSize}
+          palette={palette}
+          joinRole={joinRole}
+          mishnahJoinStyle={joinRole ? mishnahJoinStyles[joinRole] : null}
+          paragraphStyle={styles.paragraph}
+          paragraphTextStyle={styles.paragraphText}
+          isActiveSearchMatch={isActiveSearchMatch}
+          searchQuery={searchQuery}
+          activeSearchOccurrenceIndex={isActiveSearchMatch ? activeSearchOccurrenceIndex : null}
+          gemaraMatchTexts={scopedGemaraMatchTexts}
+        />
       );
     },
     [
       activeSearchOccurrenceIndex,
       activeSearchSegmentId,
       fontSize,
-      gemaraMatchTexts,
       mishnahJoinStyles,
       mishnahJoins,
       palette,
+      scopedGemaraByRef,
       searchQuery,
-      segmentIndexByRef,
       styles.paragraph,
       styles.paragraphText,
     ],
@@ -311,9 +283,7 @@ export default function SteinsaltzTextContainer({
       <Animated.FlatList
         ref={scrollViewRef as never}
         data={blocks}
-        keyExtractor={(block, index) =>
-          block.kind === 'paragraph' ? block.item.ref : `${block.kind}-${index}`
-        }
+        keyExtractor={extractSteinsaltzKey}
         renderItem={renderItem}
         ListHeaderComponent={listHeader}
         style={styles.scrollView}
@@ -323,9 +293,11 @@ export default function SteinsaltzTextContainer({
         onScrollBeginDrag={handleScrollBeginDrag}
         onContentSizeChange={handleContentSizeChange}
         scrollEventThrottle={16}
-        windowSize={7}
+        windowSize={5}
         initialNumToRender={8}
-        maxToRenderPerBatch={8}
+        maxToRenderPerBatch={6}
+        updateCellsBatchingPeriod={40}
+        removeClippedSubviews={Platform.OS === 'android'}
         viewabilityConfig={viewabilityConfig}
         onViewableItemsChanged={onViewableItemsChanged as never}
         onScrollToIndexFailed={handleScrollToIndexFailed}
@@ -338,4 +310,6 @@ export default function SteinsaltzTextContainer({
       />
     </View>
   );
-}
+});
+
+export default SteinsaltzTextContainer;

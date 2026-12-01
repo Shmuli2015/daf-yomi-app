@@ -43,12 +43,27 @@ interface FetchChavrutaAmudOptions {
 }
 
 const CACHE_DIR = `${FileSystem.documentDirectory ?? FileSystem.cacheDirectory ?? ''}chavruta/`;
+const CHAVRUTA_MEMORY_CACHE_MAX = 4;
+const WRITE_BATCH_SIZE = 12;
+let cacheDirReady = false;
 const memoryCache = new Map<string, ChavrutaMasechetMemory>();
 const rawHtml = new Map<string, string>();
 const htmlInFlight = new Map<string, Promise<string>>();
 const fullParseInFlight = new Map<string, Promise<void>>();
 const parseTokens = new Map<string, { cancelled: boolean }>();
 const writeChain = new Map<string, Promise<void>>();
+
+function setMemoryCacheEntry(masechetEn: string, entry: ChavrutaMasechetMemory): void {
+  if (memoryCache.has(masechetEn)) {
+    memoryCache.delete(masechetEn);
+  }
+  memoryCache.set(masechetEn, entry);
+  while (memoryCache.size > CHAVRUTA_MEMORY_CACHE_MAX) {
+    const oldest = memoryCache.keys().next().value;
+    if (oldest === undefined) break;
+    memoryCache.delete(oldest);
+  }
+}
 
 function cancelParseToken(masechetEn?: string): void {
   if (masechetEn) {
@@ -80,10 +95,12 @@ function enqueueMasechetWrite(masechetEn: string, work: () => Promise<void>): Pr
 }
 
 async function ensureCacheDir(): Promise<string> {
+  if (cacheDirReady) return CACHE_DIR;
   const info = await FileSystem.getInfoAsync(CACHE_DIR);
   if (!info.exists) {
     await FileSystem.makeDirectoryAsync(CACHE_DIR, { intermediates: true });
   }
+  cacheDirReady = true;
   return CACHE_DIR;
 }
 
@@ -195,13 +212,16 @@ async function writeCachedMasechet(masechetEn: string, amudim: ChavrutaAmud[]): 
     await ensureCacheDir();
     const directory = masechetDir(masechetEn);
     await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
-    const keys: string[] = [];
-    for (const page of amudim) {
-      const key = amudStorageKey(page.dafNum, page.amud);
-      keys.push(key);
-      await FileSystem.writeAsStringAsync(
-        amudFilePath(masechetEn, page.dafNum, page.amud),
-        JSON.stringify(page),
+    const keys: string[] = amudim.map((page) => amudStorageKey(page.dafNum, page.amud));
+    for (let i = 0; i < amudim.length; i += WRITE_BATCH_SIZE) {
+      const batch = amudim.slice(i, i + WRITE_BATCH_SIZE);
+      await Promise.all(
+        batch.map((page) =>
+          FileSystem.writeAsStringAsync(
+            amudFilePath(masechetEn, page.dafNum, page.amud),
+            JSON.stringify(page),
+          ),
+        ),
       );
     }
     const manifest: ChavrutaManifest = {
@@ -277,7 +297,7 @@ function startFullParse(masechetEn: string, html: string): Promise<void> {
   parseTokens.set(masechetEn, token);
 
   const promise = (async () => {
-    await Promise.resolve();
+    await new Promise<void>((resolve) => setTimeout(resolve, 60));
     if (token.cancelled) {
       return;
     }
@@ -297,7 +317,7 @@ function startFullParse(masechetEn: string, html: string): Promise<void> {
         }
         return;
       }
-      memoryCache.set(masechetEn, {
+      setMemoryCacheEntry(masechetEn, {
         complete: true,
         amudim: new Map(amudim.map((page) => [amudMapKey(page.dafNum, page.amud), page])),
       });
@@ -377,6 +397,7 @@ export async function fetchChavrutaAmud(
 }
 
 export async function clearChavrutaCache(): Promise<void> {
+  cacheDirReady = false;
   invalidateChavrutaMemoryCache();
   try {
     const info = await FileSystem.getInfoAsync(CACHE_DIR);

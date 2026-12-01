@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Platform,
   Text,
   TouchableOpacity,
   View,
@@ -7,7 +8,6 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { type SharedValue } from 'react-native-reanimated';
-import ChapterBoundaryMarker from '../ChapterBoundaryMarker';
 import ReaderSkeleton from '../SefariaReader/ReaderSkeleton';
 import ScrollToTopFab from '../SefariaReader/ScrollToTopFab';
 import type { ReaderTheme } from '../SefariaReader/ReaderToolbar';
@@ -16,9 +16,8 @@ import { useTheme } from '../../theme';
 import type { ChavrutaBlock, ChavrutaFootnote, ChavrutaPageData } from '../../services/chavrutaApi';
 import { mishnahJoinRoles } from '../../utils/mishnahJoin';
 import { chavrutaMishnahFlags } from '../../utils/parseChavrutaHtml';
-import ChavrutaBodyText from './ChavrutaBodyText';
+import ChavrutaBlockItem from './ChavrutaBlockItem';
 import ChavrutaFootnoteSheet from './ChavrutaFootnoteSheet';
-import ChavrutaSectionHeader from './ChavrutaSectionHeader';
 import { useScrollProgress } from '../../hooks/useScrollProgress';
 import { scrollReaderTo } from '../../utils/readerScroll';
 import { useReaderPosition } from '../../hooks/useReaderPosition';
@@ -53,7 +52,11 @@ interface ChavrutaTextContainerProps {
   active?: boolean;
 }
 
-export default function ChavrutaTextContainer({
+function extractChavrutaKey(block: ChavrutaBlock, index: number): string {
+  return block.kind === 'paragraph' ? `p-${index}` : `${block.kind}-${index}`;
+}
+
+const ChavrutaTextContainer = React.memo(function ChavrutaTextContainer({
   data,
   loading,
   error,
@@ -180,64 +183,26 @@ export default function ChavrutaTextContainer({
 
   const renderItem = useCallback<ListRenderItem<ChavrutaBlock>>(
     ({ item: block, index }) => {
-      if (block.kind === 'chapterStart') {
-        return (
-          <ChapterBoundaryMarker
-            kind="start"
-            titleHe={block.titleHe}
-            chapterNumber={block.chapterNumber}
-            palette={palette}
-          />
-        );
-      }
-      if (block.kind === 'chapterEnd') {
-        return (
-          <ChapterBoundaryMarker
-            kind="end"
-            titleHe={block.titleHe}
-            isMasechetEnd={block.isMasechetEnd}
-            masechetHe={block.masechetHe}
-            palette={palette}
-          />
-        );
-      }
-      if (block.kind === 'sectionHeader') {
-        return <ChavrutaSectionHeader titleHe={block.titleHe} palette={palette} />;
-      }
-      const joinRole = mishnahJoins[index];
+      const joinRole = mishnahJoins[index] ?? null;
       const segmentId = `p-${index}`;
-      const isActiveSearchMatch = activeSearchSegmentId === segmentId;
-      const textStyle = [
-        styles.paragraphText,
-        {
-          color: palette.textColor,
-          fontSize,
-          lineHeight: Math.round(fontSize * 1.7),
-        },
-      ];
+      const isActiveSearchMatch = block.kind === 'paragraph' && activeSearchSegmentId === segmentId;
+
       return (
-        <View
-          style={[
-            styles.paragraph,
-            joinRole && [
-              mishnahJoinStyles[joinRole],
-              { backgroundColor: palette.mishnahSurfaceColor },
-            ],
-            isActiveSearchMatch && { backgroundColor: palette.accentLight },
-          ]}
-        >
-          <ChavrutaBodyText
-            text={block.text}
-            baseStyle={textStyle}
-            fontSize={fontSize}
-            accentColor={palette.accentColor}
-            showNotes={showNotes}
-            footnotesById={footnotesById}
-            onPressFootnote={openFootnote}
-            searchQuery={searchQuery}
-            activeOccurrenceIndex={isActiveSearchMatch ? activeSearchOccurrenceIndex : null}
-          />
-        </View>
+        <ChavrutaBlockItem
+          block={block}
+          fontSize={fontSize}
+          palette={palette}
+          joinRole={joinRole}
+          mishnahJoinStyle={joinRole ? mishnahJoinStyles[joinRole] : null}
+          paragraphStyle={styles.paragraph}
+          paragraphTextStyle={styles.paragraphText}
+          showNotes={showNotes}
+          footnotesById={footnotesById}
+          onPressFootnote={openFootnote}
+          isActiveSearchMatch={isActiveSearchMatch}
+          searchQuery={searchQuery}
+          activeSearchOccurrenceIndex={isActiveSearchMatch ? activeSearchOccurrenceIndex : null}
+        />
       );
     },
     [
@@ -303,9 +268,7 @@ export default function ChavrutaTextContainer({
       <Animated.FlatList
         ref={scrollViewRef as never}
         data={renderBlocks}
-        keyExtractor={(block, index) =>
-          block.kind === 'paragraph' ? `p-${index}` : `${block.kind}-${index}`
-        }
+        keyExtractor={extractChavrutaKey}
         renderItem={renderItem}
         ListHeaderComponent={listHeader}
         style={styles.scrollView}
@@ -315,9 +278,11 @@ export default function ChavrutaTextContainer({
         onScrollBeginDrag={handleScrollBeginDrag}
         onContentSizeChange={handleContentSizeChange}
         scrollEventThrottle={16}
-        windowSize={7}
+        windowSize={5}
         initialNumToRender={8}
-        maxToRenderPerBatch={8}
+        maxToRenderPerBatch={6}
+        updateCellsBatchingPeriod={40}
+        removeClippedSubviews={Platform.OS === 'android'}
         viewabilityConfig={viewabilityConfig}
         onViewableItemsChanged={onViewableItemsChanged as never}
         onScrollToIndexFailed={handleScrollToIndexFailed}
@@ -337,4 +302,6 @@ export default function ChavrutaTextContainer({
       />
     </View>
   );
-}
+});
+
+export default ChavrutaTextContainer;

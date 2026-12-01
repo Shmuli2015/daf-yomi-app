@@ -4,9 +4,34 @@ import {
   getSettingsColumnNames,
   migrateDailyDafColumns,
   migratePersonalTrackColumns,
+  resetMigrationColumnChecks,
 } from './migrations';
 
+const CURRENT_SCHEMA_VERSION = 2;
+let walConfigured = false;
+
+function readUserVersion(): number {
+  const pragma = db.getFirstSync('PRAGMA user_version') as { user_version?: number } | number | null;
+  return typeof pragma === 'number' ? pragma : pragma?.user_version ?? 0;
+}
+
+function ensureWalMode() {
+  if (walConfigured) return;
+  try {
+    db.execSync('PRAGMA journal_mode = WAL;');
+  } catch {
+  }
+  walConfigured = true;
+}
+
 export function initDB() {
+  ensureWalMode();
+
+  const currentVersion = readUserVersion();
+  if (currentVersion >= CURRENT_SCHEMA_VERSION) {
+    return;
+  }
+
   db.execSync(`
     CREATE TABLE IF NOT EXISTS daily_daf (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -48,6 +73,7 @@ export function initDB() {
     );
     CREATE INDEX IF NOT EXISTS idx_daily_daf_status ON daily_daf(status);
     CREATE INDEX IF NOT EXISTS idx_personal_track_status ON personal_track_daf(status);
+    CREATE INDEX IF NOT EXISTS idx_reader_position_updated_at ON reader_position(updated_at DESC);
   `);
 
   migrateDailyDafColumns();
@@ -187,22 +213,22 @@ export function initDB() {
     VALUES (1, 7, 30);
   `);
 
-  enableAutoUpdatePromptByDefault();
+  enableAutoUpdatePromptByDefault(currentVersion);
+  db.execSync(`PRAGMA user_version = ${CURRENT_SCHEMA_VERSION}`);
 }
 
-function enableAutoUpdatePromptByDefault() {
-  const pragma = db.getFirstSync('PRAGMA user_version') as { user_version?: number } | number | null;
-  const version = typeof pragma === 'number' ? pragma : pragma?.user_version ?? 0;
+function enableAutoUpdatePromptByDefault(version: number) {
   if (version >= 1) return;
   db.execSync('UPDATE settings SET update_auto_prompt_enabled = 1 WHERE id = 1');
-  db.execSync('PRAGMA user_version = 1');
 }
 
 export function resetDB() {
+  resetMigrationColumnChecks();
   db.execSync('DROP TABLE IF EXISTS daily_daf;');
   db.execSync('DROP TABLE IF EXISTS personal_track_daf;');
   db.execSync('DROP TABLE IF EXISTS personal_daily_goal;');
   db.execSync('DROP TABLE IF EXISTS reader_position;');
   db.execSync('DROP TABLE IF EXISTS settings;');
+  db.execSync('PRAGMA user_version = 0;');
   initDB();
 }

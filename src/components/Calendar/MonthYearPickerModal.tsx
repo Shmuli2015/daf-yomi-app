@@ -59,8 +59,9 @@ export default function MonthYearPickerModal({
   }, [selectedYear, isLeapYear]);
 
   const yearTractates = useMemo(() => {
+    if (!visible) return new Map<number, string>();
     return getYearMonthsTractates(selectedYear);
-  }, [selectedYear]);
+  }, [selectedYear, visible]);
 
   const handlePrevYear = () => {
     setSelectedYear((y) => y - 1);

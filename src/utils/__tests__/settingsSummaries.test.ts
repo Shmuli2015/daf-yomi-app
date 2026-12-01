@@ -40,8 +40,8 @@ describe('settingsSummaries', () => {
     expect(buildOfflineSummary(null)).toBe('הורדת ימים ומסכתות');
     expect(buildOfflineSummary('חלקי')).toBe('הורדה חלקית');
     expect(buildOfflineSummary('הורד')).toBe('7 ימים מוכנים');
-    expect(buildOfflineSummary(null, '12 MB')).toBe('הורדת ימים ומסכתות • 12 MB');
-    expect(buildOfflineSummary('הורד', '3 MB')).toBe('7 ימים מוכנים • 3 MB');
+    expect(buildOfflineSummary(null, '12 MB')).toBe('הורדת ימים ומסכתות • \u200E12 MB\u200E');
+    expect(buildOfflineSummary('הורד', '3 MB')).toBe('7 ימים מוכנים • \u200E3 MB\u200E');
   });
 
   it('builds help summary with optional version', () => {

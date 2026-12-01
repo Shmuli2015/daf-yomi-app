@@ -3,7 +3,7 @@ import {
   normalizeDafDayStartMode,
   parseDafDayStartSchedules,
 } from '../utils/dafDayBoundary';
-import { schedulesForReminderSettings } from '../utils/reminderSchedule';
+import { schedulesForReminderSettings } from '../utils/reminderScheduleParse';
 import {
   addPinnedPersonalMasechet,
   parsePinnedPersonalMasechtot,

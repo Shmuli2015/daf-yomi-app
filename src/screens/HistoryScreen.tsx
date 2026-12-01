@@ -1,8 +1,8 @@
-import React, { useMemo as useReactMemo, useState, useCallback } from "react";
-import { ScrollView, View, Text, StyleSheet } from "react-native";
+import React, { useMemo as useReactMemo, useState, useCallback, useRef } from "react";
+import { ScrollView, View, Text, StyleSheet, type ScrollViewInstance } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
+import { useNavigation, useRoute, useScrollToTop, type RouteProp } from "@react-navigation/native";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import MasechetGrid from "../components/Shas/MasechetGrid";
@@ -18,6 +18,8 @@ import type { MainTabParamList, RootStackParamList } from "../navigation/types";
 import type { ShasShareData } from "../utils/shareProgressImage";
 
 export default function HistoryScreen() {
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  useScrollToTop(scrollRef as never);
   const navigation = useNavigation<BottomTabNavigationProp<MainTabParamList, "History">>();
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<MainTabParamList, "History">>();
@@ -85,9 +87,12 @@ export default function HistoryScreen() {
       <ScreenTopGradient />
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
         <ScrollView
+          ref={scrollRef}
           style={styles.scroll}
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
         >
           <Animated.View entering={FadeIn.duration(450)}>
           <View style={styles.pageHeader}>
