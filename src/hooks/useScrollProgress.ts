@@ -14,6 +14,7 @@ interface UseScrollProgressOptions {
   autoScrollLevel?: AutoScrollSpeedLevel;
   autoScrollPaused?: boolean;
   onAutoScrollPause?: () => void;
+  isActive?: boolean;
 }
 
 export function useScrollProgress({
@@ -26,6 +27,7 @@ export function useScrollProgress({
   autoScrollLevel = 3,
   autoScrollPaused = false,
   onAutoScrollPause,
+  isActive = true,
 }: UseScrollProgressOptions = {}) {
   const [showFab, setShowFab] = useState(false);
   const scrollViewRef = useAnimatedRef<ScrollViewInstance>();
@@ -39,10 +41,12 @@ export function useScrollProgress({
   const initialOffsetRef = useRef(initialOffset);
   const onOffsetChangeRef = useRef(onOffsetChange);
   const onAutoScrollPauseRef = useRef(onAutoScrollPause);
+  const isActiveRef = useRef(isActive);
   progressSharedRef.current = progressShared;
   initialOffsetRef.current = initialOffset;
   onOffsetChangeRef.current = onOffsetChange;
   onAutoScrollPauseRef.current = onAutoScrollPause;
+  isActiveRef.current = isActive;
 
   useAutoScroll({
     scrollViewRef,
@@ -67,10 +71,27 @@ export function useScrollProgress({
     isScrollingToTopRef.current = false;
     applyOffset(offset);
     setShowFab(false);
-    if (progressSharedRef.current && offset <= 1) {
+    if (isActiveRef.current && progressSharedRef.current && offset <= 1) {
       progressSharedRef.current.value = 0;
     }
   }, [resetKey, applyOffset]);
+
+  useEffect(() => {
+    if (!isActive) return;
+    const scrollY = scrollYRef.current;
+    if (scrollY > 1) {
+      applyOffset(scrollY);
+    }
+    if (!progressSharedRef.current) return;
+    const maxScroll = maxScrollRef.current;
+    if (maxScroll > 0) {
+      progressSharedRef.current.value = Math.min(1, Math.max(0, scrollY / maxScroll));
+      return;
+    }
+    if (scrollY <= 1) {
+      progressSharedRef.current.value = 0;
+    }
+  }, [applyOffset, isActive]);
 
   const handleContentSizeChange = useCallback((_width: number, height: number) => {
     if (!pendingRestoreRef.current) return;
@@ -82,6 +103,7 @@ export function useScrollProgress({
 
   const handleScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (!isActiveRef.current) return;
       const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
       const scrollY = contentOffset.y;
       if (pendingRestoreRef.current && scrollY < 1 && restoredOffsetRef.current > 1) {
@@ -96,7 +118,7 @@ export function useScrollProgress({
 
       maxScrollRef.current = maxScroll;
 
-      if (progressSharedRef.current) {
+      if (isActiveRef.current && progressSharedRef.current) {
         if (maxScroll > 0) {
           progressSharedRef.current.value = Math.min(1, Math.max(0, scrollY / maxScroll));
         } else {

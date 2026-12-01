@@ -50,6 +50,7 @@ interface SteinsaltzTextContainerProps {
   searchQuery?: string;
   activeSearchSegmentId?: string | null;
   activeSearchOccurrenceIndex?: number | null;
+  active?: boolean;
 }
 
 export default function SteinsaltzTextContainer({
@@ -72,6 +73,7 @@ export default function SteinsaltzTextContainer({
   searchQuery = '',
   activeSearchSegmentId = null,
   activeSearchOccurrenceIndex = null,
+  active = true,
 }: SteinsaltzTextContainerProps) {
   const theme = useTheme();
   const styles = useMemo(() => createSteinsaltzTextContainerStyles(theme), [theme]);
@@ -90,6 +92,7 @@ export default function SteinsaltzTextContainer({
       autoScrollLevel,
       autoScrollPaused,
       onAutoScrollPause,
+      isActive: active,
     });
 
   const palette = useMemo(
