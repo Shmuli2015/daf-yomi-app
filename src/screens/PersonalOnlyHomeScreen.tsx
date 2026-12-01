@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
-import { ScrollView, View } from 'react-native';
+import React, { useMemo, useRef } from 'react';
+import { ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { useScrollToTop } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import HomeContent from '../components/HomeContent';
@@ -21,6 +22,8 @@ type PersonalOnlyHomeScreenProps = {
 };
 
 export default function PersonalOnlyHomeScreen({ navigation }: PersonalOnlyHomeScreenProps) {
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  useScrollToTop(scrollRef as never);
   const theme = useTheme();
   const styles = useMemo(() => createHomeScreenStyles(theme), [theme]);
   const togglePersonalDafLearned = useAppStore((state) => state.togglePersonalDafLearned);
@@ -36,6 +39,7 @@ export default function PersonalOnlyHomeScreen({ navigation }: PersonalOnlyHomeS
       <ScreenTopGradient />
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <ScrollView
+          ref={scrollRef}
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}

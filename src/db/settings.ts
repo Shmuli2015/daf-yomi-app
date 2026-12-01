@@ -19,7 +19,7 @@ import { DEFAULT_STUDY_FOCUS_MODE, normalizeStudyFocusMode, type StudyFocusMode 
 import { clampReaderFontSize, READER_FONT_SIZE_DEFAULT } from '../utils/readerFontSize';
 import { clampReaderViewMode, READER_VIEW_MODE_DEFAULT } from '../utils/readerViewMode';
 import { db } from './connection';
-import { ensureReaderFontSizeColumn, getSettingsColumnNames } from './migrations';
+import { ensureReaderFontSizeColumn, ensureReaderThemeColumn } from './migrations';
 import type { SettingsRecord } from './types';
 
 export function getSettings(): SettingsRecord {
@@ -164,9 +164,7 @@ export function updateReaderFontSize(size: number) {
 }
 
 export function updateReaderTheme(theme: string) {
-  if (!getSettingsColumnNames().includes('reader_theme')) {
-    db.execSync("ALTER TABLE settings ADD COLUMN reader_theme TEXT DEFAULT 'system';");
-  }
+  ensureReaderThemeColumn();
   db.runSync('UPDATE settings SET reader_theme = ? WHERE id = 1', [theme]);
 }
 

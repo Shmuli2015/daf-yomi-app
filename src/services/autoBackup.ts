@@ -289,6 +289,14 @@ async function performAutoBackup(): Promise<AutoBackupRunResult> {
   const previousUri = settings.auto_backup_previous_file_uri;
   const issue = normalizeAutoBackupIssue(settings.auto_backup_issue);
 
+  if (
+    !issue &&
+    (directoryUri || currentUri) &&
+    !isAutoBackupDue(settings.last_backup_at, settings.auto_backup_interval)
+  ) {
+    return 'skipped';
+  }
+
   if (directoryUri) {
     try {
       const directory = new Directory(directoryUri);

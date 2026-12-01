@@ -104,11 +104,15 @@ export function invalidateSefariaTextMemoryCache(): void {
   inFlight.clear();
 }
 
+let cacheDirReady = false;
+
 async function ensureCacheDir(): Promise<string> {
+  if (cacheDirReady) return CACHE_DIR;
   const info = await FileSystem.getInfoAsync(CACHE_DIR);
   if (!info.exists) {
     await FileSystem.makeDirectoryAsync(CACHE_DIR, { intermediates: true });
   }
+  cacheDirReady = true;
   return CACHE_DIR;
 }
 
@@ -516,6 +520,17 @@ async function loadSefariaPage(
   return { data, savedToDisk };
 }
 
+export function getCachedSefariaPageText(
+  masechetEn: string,
+  dafNum: number,
+  amud: Amud,
+  gemaraNikud = true,
+): SefariaPageData | null {
+  const identity = resolveSefariaCacheIdentity(masechetEn, dafNum, amud, gemaraNikud);
+  if (!identity) return null;
+  return readMemoryCache(memoryCacheKey(identity.tref, identity.plainGemara));
+}
+
 export async function fetchSefariaPageText(
   masechetEn: string,
   dafNum: number,
@@ -561,6 +576,7 @@ export async function fetchSefariaPageText(
 }
 
 export async function clearSefariaTextCache(): Promise<void> {
+  cacheDirReady = false;
   invalidateSefariaChaptersMemoryCache();
   invalidateSefariaTextMemoryCache();
   try {

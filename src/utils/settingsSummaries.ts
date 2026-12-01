@@ -68,7 +68,7 @@ export function buildOfflineSummary(
       : statusLabel === 'חלקי'
         ? 'הורדה חלקית'
         : 'הורדת ימים ומסכתות';
-  if (storageSizeFormatted) return `${base} • ${storageSizeFormatted}`;
+  if (storageSizeFormatted) return `${base} • \u200E${storageSizeFormatted}\u200E`;
   return base;
 }
 

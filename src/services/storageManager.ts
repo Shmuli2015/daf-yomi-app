@@ -52,6 +52,8 @@ export function formatStorageBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+const STAT_BATCH_SIZE = 16;
+
 async function calculateDirectoryBytes(dirPath: string): Promise<number> {
   try {
     const dirInfo = await FileSystem.getInfoAsync(dirPath);
@@ -60,17 +62,29 @@ async function calculateDirectoryBytes(dirPath: string): Promise<number> {
     }
 
     const fileNames = await FileSystem.readDirectoryAsync(dirPath);
-    const sizePromises = fileNames.map(async (fileName) => {
-      try {
-        const fileInfo = await FileSystem.getInfoAsync(`${dirPath}${fileName}`);
-        return fileInfo.exists ? fileInfo.size ?? 0 : 0;
-      } catch {
-        return 0;
+    let total = 0;
+    for (let i = 0; i < fileNames.length; i += STAT_BATCH_SIZE) {
+      const batch = fileNames.slice(i, i + STAT_BATCH_SIZE);
+      const sizes = await Promise.all(
+        batch.map(async (fileName) => {
+          try {
+            const entryPath = `${dirPath}${fileName}`;
+            const fileInfo = await FileSystem.getInfoAsync(entryPath);
+            if (!fileInfo.exists) return 0;
+            if (fileInfo.isDirectory) {
+              return calculateDirectoryBytes(`${entryPath}/`);
+            }
+            return fileInfo.size ?? 0;
+          } catch {
+            return 0;
+          }
+        }),
+      );
+      for (const size of sizes) {
+        total += size;
       }
-    });
-
-    const sizes = await Promise.all(sizePromises);
-    return sizes.reduce((acc, curr) => acc + curr, 0);
+    }
+    return total;
   } catch {
     return 0;
   }

@@ -1,9 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
+import { useScrollToTop } from '@react-navigation/native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useTheme } from '../../theme';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { SettingsSearchBar } from './SettingsSearchBar';
 import { SettingsFooter } from './SettingsFooter';
 import SettingsOverviewCard from './SettingsOverviewCard';
@@ -125,13 +127,15 @@ export default function SettingsScrollContent({
     showDevSection: dev.showDevSection,
   };
 
-  const hasAnyMatch = hasVisibleSettingsMatch(searchQuery, searchContext);
-  const resultCount = countVisibleSettingsMatches(searchQuery, searchContext);
-  const isSearching = searchQuery.trim().length > 0;
+  const debouncedQuery = useDebouncedValue(searchQuery, 150);
+  const hasAnyMatch = hasVisibleSettingsMatch(debouncedQuery, searchContext);
+  const resultCount = countVisibleSettingsMatches(debouncedQuery, searchContext);
+  const isSearching = debouncedQuery.trim().length > 0;
   const { scrollRef, onScroll, collapseScroll, prepareSectionChange } = useSettingsSectionScroll({
     isSearching,
     offlineStaysOpen: offline.isPrefetching,
   });
+  useScrollToTop(scrollRef);
 
   useEffect(() => {
     if (!requestedSection) {
@@ -184,13 +188,13 @@ export default function SettingsScrollContent({
   const isCardExpanded = (key: SettingsSectionKey) =>
     isSearching || openSection === key || (key === 'offline' && offline.isPrefetching);
   const shouldShowSection = (key: VisibleSettingsSearchSection) =>
-    !isSearching || hasVisibleSectionMatch(searchQuery, key, searchContext);
+    !isSearching || hasVisibleSectionMatch(debouncedQuery, key, searchContext);
   const hasVisibleUpdates =
-    (searchContext.hasAutoUpdate && matchesSetting(searchQuery, AUTO_UPDATE_ITEM)) ||
-    (searchContext.hasCheckUpdate && matchesSetting(searchQuery, CHECK_UPDATE_ITEM)) ||
-    (searchContext.hasWhatsNew && matchesSetting(searchQuery, WHATS_NEW_ITEM)) ||
-    (searchContext.hasShareDownload && matchesSetting(searchQuery, SHARE_APP_ITEM)) ||
-    (searchContext.hasStoreMigration && matchesSetting(searchQuery, STORE_MIGRATION_ITEM));
+    (searchContext.hasAutoUpdate && matchesSetting(debouncedQuery, AUTO_UPDATE_ITEM)) ||
+    (searchContext.hasCheckUpdate && matchesSetting(debouncedQuery, CHECK_UPDATE_ITEM)) ||
+    (searchContext.hasWhatsNew && matchesSetting(debouncedQuery, WHATS_NEW_ITEM)) ||
+    (searchContext.hasShareDownload && matchesSetting(debouncedQuery, SHARE_APP_ITEM)) ||
+    (searchContext.hasStoreMigration && matchesSetting(debouncedQuery, STORE_MIGRATION_ITEM));
 
   return (
     <>
@@ -199,6 +203,8 @@ export default function SettingsScrollContent({
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         onScroll={onScroll}
         scrollEventThrottle={16}
       >

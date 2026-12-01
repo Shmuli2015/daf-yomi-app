@@ -44,7 +44,7 @@ export default function ReaderModePane({
 
   return (
     <View style={styles.pane}>
-      <Animated.View key={pageKey || 'default'} style={[styles.pane, animatedStyle]}>
+      <Animated.View style={[styles.pane, animatedStyle]}>
         {children}
       </Animated.View>
     </View>

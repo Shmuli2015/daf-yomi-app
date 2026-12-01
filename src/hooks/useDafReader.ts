@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { fetchSefariaPageText, type SefariaPageData } from '../services/sefariaTextApi';
+import {
+  fetchSefariaPageText,
+  getCachedSefariaPageText,
+  type SefariaPageData,
+} from '../services/sefariaTextApi';
 import { useChavrutaPage } from './useChavrutaPage';
 import { hasChavrutaSource } from '../data/chavrutaSources';
 import type { ViewMode } from '../components/SefariaReader/ReaderToolbar';
@@ -69,10 +73,17 @@ export function useDafReader(initialLocation: DafLocation) {
 
   const loadSefariaText = useCallback(async (loc: DafLocation) => {
     sefariaAbortRef.current?.abort();
-    const controller = new AbortController();
-    sefariaAbortRef.current = controller;
     const requestKey = locationRequestKey(loc, gemaraNikud);
     loadRequestKeyRef.current = requestKey;
+    const cached = getCachedSefariaPageText(loc.masechetEn, loc.dafNum, loc.amud, gemaraNikud);
+    if (cached) {
+      setSefariaError(null);
+      setSefariaData(cached);
+      setSefariaLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    sefariaAbortRef.current = controller;
     setSefariaLoading(true);
     setSefariaError(null);
     try {

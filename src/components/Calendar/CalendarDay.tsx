@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withSequence } from 'react-native-reanimated';
 import { HDate } from '@hebcal/core';
 import { useTheme } from '../../theme';
@@ -41,8 +41,11 @@ const CalendarDay = React.memo(
     onPress,
   }: CalendarDayProps) => {
     const theme = useTheme();
-    const fallbackStyles = useMemo(() => createCalendarDayStyles(theme), [theme]);
-    const styles = propStyles ?? fallbackStyles;
+    const fallbackStyles = useMemo(
+      () => (propStyles ? null : createCalendarDayStyles(theme)),
+      [propStyles, theme],
+    );
+    const styles = propStyles ?? fallbackStyles!;
 
     const gematriya = propGematriya ?? hdate.renderGematriya().split(' ')[0];
     const gregDay = propGregDay ?? hdate.greg().getDate();
@@ -162,9 +165,9 @@ const CalendarDay = React.memo(
 
             <View style={styles.topRow}>
               {showSecularDate ? (
-                <Animated.Text style={[styles.gregText, { color: gregColor }]}>
+                <Text style={[styles.gregText, { color: gregColor }]}>
                   {gregDay}
-                </Animated.Text>
+                </Text>
               ) : (
                 <View style={styles.topPlaceholder} />
               )}
@@ -175,26 +178,22 @@ const CalendarDay = React.memo(
               )}
             </View>
 
-            <Animated.Text
+            <Text
               numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
               style={[styles.dayText, { color: textColor }]}
             >
               {gematriya}
-            </Animated.Text>
+            </Text>
 
             {dafLabel ? (
               <View style={[styles.dafChip, { backgroundColor: dafChipBackground }]}>
-                <Animated.Text
+                <Text
                   numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.7}
                   style={[styles.dafChipText, { color: dafTextColor }]}
                 >
                   {dafLabel}
                   {partial && !learned ? (partialAmud === 'b' ? ' ע"ב' : ' ע"א') : ''}
-                </Animated.Text>
+                </Text>
               </View>
             ) : (
               <View style={styles.dafPlaceholder} />

@@ -60,7 +60,7 @@ interface SefariaTextContainerProps {
   active?: boolean;
 }
 
-export default function SefariaTextContainer({
+const SefariaTextContainer = React.memo(function SefariaTextContainer({
   data,
   loading,
   error,
@@ -457,4 +457,6 @@ export default function SefariaTextContainer({
       />
     </View>
   );
-}
+});
+
+export default SefariaTextContainer;

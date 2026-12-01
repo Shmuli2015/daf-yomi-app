@@ -90,7 +90,14 @@ export function gemaraTextsAroundSegment(
   return gemaraTexts.slice(start, end);
 }
 
+const CORPUS_CACHE_MAX = 48;
+const corpusCache = new Map<string, string>();
+
 export function buildGemaraMatchCorpus(gemaraTexts: ReadonlyArray<string>): string {
+  const cacheKey = gemaraTexts.join('\0');
+  const cached = corpusCache.get(cacheKey);
+  if (cached !== undefined) return cached;
+
   const segments: string[] = [];
   for (const text of gemaraTexts) {
     if (!text) continue;
@@ -102,8 +109,13 @@ export function buildGemaraMatchCorpus(gemaraTexts: ReadonlyArray<string>): stri
       segments.push(words.join(' '));
     }
   }
-  if (segments.length === 0) return '';
-  return ` ${segments.join(` ${GEMARA_SEGMENT_BOUNDARY} `)} `;
+  const result = segments.length === 0 ? '' : ` ${segments.join(` ${GEMARA_SEGMENT_BOUNDARY} `)} `;
+  corpusCache.set(cacheKey, result);
+  if (corpusCache.size > CORPUS_CACHE_MAX) {
+    const oldest = corpusCache.keys().next().value;
+    if (oldest !== undefined) corpusCache.delete(oldest);
+  }
+  return result;
 }
 
 function findMatchRangesInRun(words: WordSpan[], corpus: string): Array<[number, number]> {
@@ -111,29 +123,28 @@ function findMatchRangesInRun(words: WordSpan[], corpus: string): Array<[number,
 
   const ranges: Array<[number, number]> = [];
   let index = 0;
-  while (index < words.length) {
-    let matchedLength = 0;
-    const maxLength = words.length - index;
-    for (let length = maxLength; length >= MIN_MATCH_WORDS; length -= 1) {
-      const phrase = words
-        .slice(index, index + length)
-        .map((word) => word.norm)
-        .join(' ');
-      if (corpus.includes(` ${phrase} `)) {
-        matchedLength = length;
-        break;
-      }
-    }
-
-    if (matchedLength > 0) {
-      const start = words[index].start;
-      const end = words[index + matchedLength - 1].end;
-      ranges.push([start, end]);
-      index += matchedLength;
+  const limit = words.length - MIN_MATCH_WORDS;
+  while (index <= limit) {
+    let phrase = `${words[index].norm} ${words[index + 1].norm} ${words[index + 2].norm}`;
+    if (!corpus.includes(` ${phrase} `)) {
+      index += 1;
       continue;
     }
 
-    index += 1;
+    let matchedLength = MIN_MATCH_WORDS;
+    while (index + matchedLength < words.length) {
+      const nextPhrase = `${phrase} ${words[index + matchedLength].norm}`;
+      if (!corpus.includes(` ${nextPhrase} `)) {
+        break;
+      }
+      phrase = nextPhrase;
+      matchedLength += 1;
+    }
+
+    const start = words[index].start;
+    const end = words[index + matchedLength - 1].end;
+    ranges.push([start, end]);
+    index += matchedLength;
   }
 
   return ranges;
