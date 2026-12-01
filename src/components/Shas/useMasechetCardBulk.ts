@@ -75,6 +75,15 @@ export function useMasechetCardBulk() {
     );
   }, [menuMasechet, personalTrackRecords]);
 
+  const personalActiveSet = useMemo(() => {
+    if (!menuMasechet) return new Set<number>();
+    return new Set(
+      personalTrackRecords
+        .filter((r) => r.masechet === menuMasechet.en && (r.status === 'learned' || r.status === 'partial'))
+        .map((r) => r.daf_num),
+    );
+  }, [menuMasechet, personalTrackRecords]);
+
   const isDafYomiFullyMarked =
     trackProgress.total > 0 && trackProgress.dafYomiLearned >= trackProgress.total;
   const isPersonalFullyMarked =
@@ -119,6 +128,7 @@ export function useMasechetCardBulk() {
     const masechetEn = menuMasechet.en;
     const dafim = dafimArray;
     const learnedSet = personalLearnedSet;
+    const activeSet = personalActiveSet;
     setIsLoading(true);
     setPendingAction(null);
     setMenuMasechet(null);
@@ -139,7 +149,7 @@ export function useMasechetCardBulk() {
             batchMarkPersonalDafim(masechetEn, toMark);
           }
         } else if (action === 'unmarkAllPersonal') {
-          const toUnmark = dafim.filter((dafNum) => learnedSet.has(dafNum));
+          const toUnmark = dafim.filter((dafNum) => activeSet.has(dafNum));
           if (toUnmark.length > 0) {
             batchUnmarkPersonalDafim(masechetEn, toUnmark);
           }
@@ -153,6 +163,7 @@ export function useMasechetCardBulk() {
     pendingAction,
     dafimArray,
     personalLearnedSet,
+    personalActiveSet,
     storeRecordByDate,
     batchMarkDafim,
     batchUnmarkDafim,

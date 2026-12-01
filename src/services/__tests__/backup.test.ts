@@ -136,6 +136,32 @@ describe('backup security and validation', () => {
     }
   });
 
+  it('preserves stop_point in personalTrackRecords during backup parse', () => {
+    const backupWithStopPointBase = {
+      ...validBackupBase,
+      personalTrackRecords: [
+        {
+          masechet: 'Berakhot',
+          daf_num: 2,
+          status: 'partial' as const,
+          amud: 'a' as const,
+          stop_point: 'עד תחילת הפרק',
+          learnedAt: '2026-09-24T12:30:00.000Z',
+        },
+      ],
+    };
+    const backupWithStopPoint = {
+      ...backupWithStopPointBase,
+      checksum: computeBackupDocumentChecksum(backupWithStopPointBase),
+    };
+    const json = JSON.stringify(backupWithStopPoint);
+    const result = parseBackupJson(json);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.personalTrackRecords?.[0].stop_point).toBe('עד תחילת הפרק');
+    }
+  });
+
   it('drops device auto backup paths from parsed settings', () => {
     const settingsWithDevicePaths = {
       ...validBackup.settings,

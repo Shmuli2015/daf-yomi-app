@@ -59,7 +59,7 @@ export function useOfflinePrefetch({
       daf_day_start_minute: state.settings?.daf_day_start_minute,
       daf_day_start_schedules: state.settings?.daf_day_start_schedules,
       gemaraNikud: state.settings?.gemara_nikud !== 0,
-      activePersonalMasechet: state.settings?.active_personal_masechet,
+      activePersonalMasechet: state.activePersonalMasechet ?? state.settings?.active_personal_masechet,
     })),
   );
   const [isPrefetching, setIsPrefetching] = useState(false);

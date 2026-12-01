@@ -72,7 +72,7 @@ export default function TzuratHadafScreen() {
   const [autoScrollPaused, setAutoScrollPaused] = useState(false);
   const [stopPointToastDismissed, setStopPointToastDismissed] = useState(false);
   const scrollProgress = useSharedValue(0);
-  const isSystemDark = theme.colors.background === '#121212';
+  const isSystemDark = theme.isDark;
   const { readerTheme, setReaderTheme } = useReaderTheme(isSystemDark);
   const readerPalette = useMemo(
     () => getReaderThemePalette(readerTheme, theme.colors.accent),

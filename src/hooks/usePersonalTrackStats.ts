@@ -1,6 +1,7 @@
 import { useMemo, useEffect } from 'react';
 import { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { SHAS_MASECHTOT } from '../data/shas';
+import { getMasechetDafim } from '../utils/shas';
 import type { PersonalTrackRecord } from '../db/database';
 
 export function usePersonalTrackStats(
@@ -50,8 +51,9 @@ export function usePersonalTrackStats(
     const total = masechet.pages;
     const pct = total > 0 ? Math.round((count / total) * 100) : 0;
 
+    const dafim = getMasechetDafim(masechet.he);
     let next: number | null = null;
-    for (let d = 2; d < 2 + total; d++) {
+    for (const d of dafim) {
       if (!learnedSet.has(d)) {
         next = d;
         break;

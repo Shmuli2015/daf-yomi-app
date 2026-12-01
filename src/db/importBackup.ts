@@ -130,8 +130,8 @@ export function importFullBackupTransaction(data: FullBackupInput, mode: 'replac
       const now = new Date().toISOString();
       for (const r of data.personalTrackRecords ?? []) {
         db.runSync(
-          'INSERT INTO personal_track_daf (masechet, daf_num, status, amud, learnedAt) VALUES (?, ?, ?, ?, ?)',
-          [r.masechet, r.daf_num, r.status, r.amud ?? null, r.learnedAt || now]
+          'INSERT INTO personal_track_daf (masechet, daf_num, status, amud, learnedAt, stop_point) VALUES (?, ?, ?, ?, ?, ?)',
+          [r.masechet, r.daf_num, r.status, r.amud ?? null, r.learnedAt || now, r.stop_point ?? null]
         );
       }
       applyReplacePersonalDailyGoals(data.personalDailyGoals ?? []);
@@ -195,8 +195,8 @@ export function importFullBackupTransaction(data: FullBackupInput, mode: 'replac
           const existing = existingPersonal.get(key);
           if (!existing) {
             db.runSync(
-              'INSERT INTO personal_track_daf (masechet, daf_num, status, amud, learnedAt) VALUES (?, ?, ?, ?, ?)',
-              [r.masechet, r.daf_num, r.status, r.amud ?? null, r.learnedAt || now]
+              'INSERT INTO personal_track_daf (masechet, daf_num, status, amud, learnedAt, stop_point) VALUES (?, ?, ?, ?, ?, ?)',
+              [r.masechet, r.daf_num, r.status, r.amud ?? null, r.learnedAt || now, r.stop_point ?? null]
             );
             existingPersonal.set(key, {
               id: -1,
@@ -205,6 +205,7 @@ export function importFullBackupTransaction(data: FullBackupInput, mode: 'replac
               status: r.status,
               amud: r.amud ?? null,
               learnedAt: r.learnedAt || now,
+              stop_point: r.stop_point ?? null,
             });
           } else {
             const existingTime = Date.parse(existing.learnedAt);
@@ -213,15 +214,17 @@ export function importFullBackupTransaction(data: FullBackupInput, mode: 'replac
               Number.isFinite(incomingTime) &&
               (!Number.isFinite(existingTime) || incomingTime >= existingTime);
             if (incomingWins) {
+              const mergedStopPoint = r.stop_point ?? existing.stop_point ?? null;
               db.runSync(
-                'UPDATE personal_track_daf SET status = ?, amud = ?, learnedAt = ? WHERE masechet = ? AND daf_num = ?',
-                [r.status, r.amud ?? null, r.learnedAt || now, r.masechet, r.daf_num]
+                'UPDATE personal_track_daf SET status = ?, amud = ?, learnedAt = ?, stop_point = ? WHERE masechet = ? AND daf_num = ?',
+                [r.status, r.amud ?? null, r.learnedAt || now, mergedStopPoint, r.masechet, r.daf_num]
               );
               existingPersonal.set(key, {
                 ...existing,
                 status: r.status,
                 amud: r.amud ?? null,
                 learnedAt: r.learnedAt || now,
+                stop_point: mergedStopPoint,
               });
             }
           }

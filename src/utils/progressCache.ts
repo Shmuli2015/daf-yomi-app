@@ -75,9 +75,16 @@ function generateHistoryHash(history: DailyRecord[], personalRecords: PersonalTr
   const progressSum = history.reduce((sum, r) => sum + getRecordProgress(r), 0);
   const personalLearnedCount = personalRecords.filter(r => r.status === 'learned').length;
   const personalPartialCount = personalRecords.filter(r => r.status === 'partial').length;
+  let personalFingerprint = 0;
+  for (let i = 0; i < personalRecords.length; i += 1) {
+    const r = personalRecords[i];
+    const statusWeight = r.status === 'learned' ? 3 : r.status === 'partial' ? 1 : 0;
+    const amudWeight = r.amud === 'a' ? 7 : r.amud === 'b' ? 11 : 1;
+    personalFingerprint = (personalFingerprint + r.daf_num * statusWeight * amudWeight + r.masechet.length) % 1000000007;
+  }
   const firstDate = history[0]?.date || '';
   const lastDate = history[history.length - 1]?.date || '';
-  return `${history.length}-${progressSum.toFixed(2)}-${firstDate}-${lastDate}-${personalRecords.length}-${personalLearnedCount}-${personalPartialCount}`;
+  return `${history.length}-${progressSum.toFixed(2)}-${firstDate}-${lastDate}-${personalRecords.length}-${personalLearnedCount}-${personalPartialCount}-${personalFingerprint}`;
 }
 
 function calculateStreak(recordsOrMap: DailyRecord[] | Map<string, DailyRecord>): number {
