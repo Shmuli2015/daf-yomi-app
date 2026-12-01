@@ -47,6 +47,21 @@ describe('apkInstall security validation', () => {
     expect(isTrustedApkDownloadUrl('http://github.com/Shmuli2015/daf-yomi-app/releases/download/v1.2.4/a.apk')).toBe(false);
     expect(isTrustedApkDownloadUrl('https://evil.com/releases/download/v1.2.4/masa-daf.apk')).toBe(false);
     expect(isTrustedApkDownloadUrl('https://github.com/OtherOwner/other-repo/releases/download/v1.0/a.apk')).toBe(false);
+    expect(
+      isTrustedApkDownloadUrl(
+        'https://github.com/Shmuli2015/daf-yomi-app/releases/download/../../../OtherOwner/repo/a.apk',
+      ),
+    ).toBe(false);
+    expect(
+      isTrustedApkDownloadUrl(
+        'https://github.com/Shmuli2015/daf-yomi-app/releases/download/v1.2.4/masa-daf-1.2.4.apk?redirect=https://evil.com',
+      ),
+    ).toBe(false);
+    expect(
+      isTrustedApkDownloadUrl(
+        'https://github.com/Shmuli2015/daf-yomi-app/releases/download/v1.2.4/masa-daf-1.2.4.exe',
+      ),
+    ).toBe(false);
   });
 
   it('rejects non-string values', () => {

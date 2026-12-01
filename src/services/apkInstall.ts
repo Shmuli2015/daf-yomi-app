@@ -27,13 +27,26 @@ export class ApkInstallError extends Error {
   }
 }
 
-const TRUSTED_RELEASE_DOWNLOAD_PREFIX = 'https://github.com/Shmuli2015/daf-yomi-app/releases/download/';
+const TRUSTED_RELEASE_HOST = 'github.com';
+const TRUSTED_RELEASE_PATH_REGEX =
+  /^\/Shmuli2015\/daf-yomi-app\/releases\/download\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\.apk$/;
 const MINIMUM_VALID_APK_SIZE_BYTES = 5 * 1024 * 1024;
 const SAFE_APK_FILE_NAME = /^[A-Za-z0-9._-]+\.apk$/;
 
 export function isTrustedApkDownloadUrl(url: string): boolean {
-  if (typeof url !== 'string') return false;
-  return url.startsWith(TRUSTED_RELEASE_DOWNLOAD_PREFIX);
+  if (typeof url !== 'string' || url.includes('..')) return false;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' || parsed.hostname !== TRUSTED_RELEASE_HOST) {
+      return false;
+    }
+    if (parsed.port || parsed.username || parsed.password || parsed.search || parsed.hash) {
+      return false;
+    }
+    return TRUSTED_RELEASE_PATH_REGEX.test(parsed.pathname);
+  } catch {
+    return false;
+  }
 }
 
 export function sanitizeApkFileName(fileName: string): string | null {
@@ -116,6 +129,10 @@ export async function downloadApk(
   const resumable = FileSystem.createDownloadResumable(url, localUri, {}, callback);
   const result = await resumable.downloadAsync();
   if (!result?.uri) {
+    throw new ApkInstallError('download_failed', 'ההורדה נכשלה. נסו שוב או הורידו מהדפדפן.');
+  }
+  if (typeof result.status === 'number' && result.status !== 200) {
+    await FileSystem.deleteAsync(result.uri, { idempotent: true });
     throw new ApkInstallError('download_failed', 'ההורדה נכשלה. נסו שוב או הורידו מהדפדפן.');
   }
 

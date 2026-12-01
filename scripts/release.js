@@ -42,7 +42,14 @@ if (currentBranch !== 'master') {
   console.warn(`\x1b[33m⚠️  Warning: Currently on branch '${currentBranch}'. Releases are recommended from 'master'.\x1b[0m`);
 }
 
+const ALLOWED_RELEASE_TYPES = ['patch', 'minor', 'major'];
 const releaseType = process.argv[2] || 'patch';
+if (!ALLOWED_RELEASE_TYPES.includes(releaseType)) {
+  console.error(
+    `\x1b[31m❌ Error: Invalid release type "${releaseType}". Use one of: ${ALLOWED_RELEASE_TYPES.join(', ')}\x1b[0m`,
+  );
+  process.exit(1);
+}
 const currentVersion = readVersion();
 const nextVersion = nextSemver(currentVersion, releaseType);
 if (!hasWhatsNewEntry(nextVersion)) {

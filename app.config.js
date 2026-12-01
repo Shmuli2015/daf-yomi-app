@@ -32,6 +32,7 @@ module.exports = {
       permissions: isSideloadBuild
         ? ['SCHEDULE_EXACT_ALARM', 'REQUEST_INSTALL_PACKAGES']
         : ['SCHEDULE_EXACT_ALARM'],
+      blockedPermissions: isDebugBuild ? [] : ['android.permission.SYSTEM_ALERT_WINDOW'],
     },
     web: {
       favicon: './assets/favicon.png',

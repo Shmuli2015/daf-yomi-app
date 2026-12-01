@@ -53,14 +53,29 @@ export function getSupportFormErrorMessage(error: SupportFormSubmitError): strin
   return SUPPORT_FORM_ERROR_MESSAGES[error];
 }
 
+function isValidHttpsUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:' && parsed.hostname.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export function resolveSupportFormUrl(): string | undefined {
   const fromExtra = Constants.expoConfig?.extra?.supportFormUrl;
-  if (typeof fromExtra === 'string' && fromExtra.trim().length > 0) {
-    return fromExtra.trim();
+  if (typeof fromExtra === 'string') {
+    const trimmed = fromExtra.trim();
+    if (trimmed.length > 0 && isValidHttpsUrl(trimmed)) {
+      return trimmed;
+    }
   }
   const fromEnv = process.env.EXPO_PUBLIC_SUPPORT_FORM_URL;
-  if (typeof fromEnv === 'string' && fromEnv.trim().length > 0) {
-    return fromEnv.trim();
+  if (typeof fromEnv === 'string') {
+    const trimmed = fromEnv.trim();
+    if (trimmed.length > 0 && isValidHttpsUrl(trimmed)) {
+      return trimmed;
+    }
   }
   return undefined;
 }

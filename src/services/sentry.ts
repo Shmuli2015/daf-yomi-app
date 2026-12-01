@@ -39,12 +39,30 @@ function resolveSentryRelease(): string | undefined {
 }
 
 type SentryBeforeSendEvent = Parameters<NonNullable<Sentry.ReactNativeOptions['beforeSend']>>[0];
+type SentryBreadcrumb = Parameters<NonNullable<Sentry.ReactNativeOptions['beforeBreadcrumb']>>[0];
+
+function sanitizeUrl(url: string): string {
+  if (url.startsWith('content://') || url.startsWith('file://')) {
+    return '[redacted-local-uri]';
+  }
+  return url.split('?')[0];
+}
 
 function sanitizeSentryEvent(event: SentryBeforeSendEvent): SentryBeforeSendEvent {
   if (event.request?.url) {
-    event.request.url = event.request.url.split('?')[0];
+    event.request.url = sanitizeUrl(event.request.url);
   }
   return event;
+}
+
+function sanitizeSentryBreadcrumb(breadcrumb: SentryBreadcrumb): SentryBreadcrumb {
+  if (breadcrumb.data && typeof breadcrumb.data.url === 'string') {
+    breadcrumb.data = {
+      ...breadcrumb.data,
+      url: sanitizeUrl(breadcrumb.data.url),
+    };
+  }
+  return breadcrumb;
 }
 
 export function initSentry(): boolean {
@@ -62,6 +80,7 @@ export function initSentry(): boolean {
     sendDefaultPii: false,
     tracesSampleRate: 0,
     beforeSend: sanitizeSentryEvent,
+    beforeBreadcrumb: sanitizeSentryBreadcrumb,
   });
   sentryReady = true;
   return true;

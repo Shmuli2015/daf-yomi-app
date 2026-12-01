@@ -55,6 +55,11 @@ jobs:
         id: check
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TARGET: ${{ github.event.inputs.target }}
+          INPUT_PLAY_TRACK: ${{ github.event.inputs.play_track }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         shell: bash
         run: |
           set -euo pipefail
@@ -62,17 +67,17 @@ jobs:
           TAG="v${VER}"
           BASE=$(node -p "require('./app.config.js').expo.extra.releaseApkBasename")
 
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TARGET="${{ github.event.inputs.target }}"
-            PLAY_TRACK="${{ github.event.inputs.play_track }}"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TARGET="$INPUT_TARGET"
+            PLAY_TRACK="$INPUT_PLAY_TRACK"
           else
             TARGET="both"
             PLAY_TRACK="alpha"
           fi
 
-          if [ "${{ github.ref_type }}" = "tag" ]; then
-            if [ "${{ github.ref_name }}" != "$TAG" ]; then
-              echo "::error::Tag ${{ github.ref_name }} does not match package.json version $TAG"
+          if [ "$REF_TYPE" = "tag" ]; then
+            if [ "$REF_NAME" != "$TAG" ]; then
+              echo "::error::Tag ${REF_NAME} does not match package.json version $TAG"
               exit 1
             fi
           fi
@@ -92,7 +97,7 @@ jobs:
           echo "apk_filename=${BASE}-${VER}.apk" >> "$GITHUB_OUTPUT"
           echo "aab_filename=${BASE}-${VER}.aab" >> "$GITHUB_OUTPUT"
 
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             echo "Triggered manually via workflow_dispatch: building."
             echo "should_build=true" >> "$GITHUB_OUTPUT"
             exit 0
@@ -156,10 +161,11 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
       - name: Rename APK
+        env:
+          DEST: ${{ needs.gate.outputs.apk_filename }}
         shell: bash
         run: |
           set -euo pipefail
-          DEST="${{ needs.gate.outputs.apk_filename }}"
           shopt -s nullglob
           files=(./*.apk)
           if [ ${#files[@]} -ne 1 ]; then
@@ -225,10 +231,11 @@ jobs:
           EAS_LOCAL_BUILD_SKIP_CLEANUP: '1'
 
       - name: Rename AAB
+        env:
+          DEST: ${{ needs.gate.outputs.aab_filename }}
         shell: bash
         run: |
           set -euo pipefail
-          DEST="${{ needs.gate.outputs.aab_filename }}"
           shopt -s nullglob
           files=(./*.aab)
           if [ ${#files[@]} -ne 1 ]; then
@@ -334,14 +341,18 @@ jobs:
 
       - name: Collect release asset paths
         id: release_files
+        env:
+          APK_FILENAME: ${{ needs.gate.outputs.apk_filename }}
+          AAB_FILENAME: ${{ needs.gate.outputs.aab_filename }}
+          NEEDS_AAB: ${{ needs.gate.outputs.needs_aab }}
         shell: bash
         run: |
           set -euo pipefail
           {
             echo 'paths<<EOF'
-            echo '${{ needs.gate.outputs.apk_filename }}'
-            if [ '${{ needs.gate.outputs.needs_aab }}' = 'true' ]; then
-              echo '${{ needs.gate.outputs.aab_filename }}'
+            printf '%s\n' "$APK_FILENAME"
+            if [ "$NEEDS_AAB" = 'true' ]; then
+              printf '%s\n' "$AAB_FILENAME"
             fi
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
@@ -379,17 +390,25 @@ jobs:
           done < <(gh release list --limit 100 --json tagName --jq '.[].tagName')
 
       - name: Write publish summary (GitHub ok)
+        env:
+          VERSION: ${{ needs.gate.outputs.version }}
+          TAG: ${{ needs.gate.outputs.tag }}
+          TARGET: ${{ needs.gate.outputs.target }}
+          PLAY_TRACK: ${{ needs.gate.outputs.play_track }}
+          APK_FILENAME: ${{ needs.gate.outputs.apk_filename }}
+          AAB_FILENAME: ${{ needs.gate.outputs.aab_filename }}
+          NEEDS_AAB: ${{ needs.gate.outputs.needs_aab }}
         shell: bash
         run: |
           {
             echo "## Publish result"
-            echo "- Version: \`${{ needs.gate.outputs.version }}\`"
-            echo "- Tag: \`${{ needs.gate.outputs.tag }}\`"
-            echo "- Target: \`${{ needs.gate.outputs.target }}\`"
-            echo "- Play track: \`${{ needs.gate.outputs.play_track }}\`"
-            echo "- APK: \`${{ needs.gate.outputs.apk_filename }}\`"
-            if [ "${{ needs.gate.outputs.needs_aab }}" = "true" ]; then
-              echo "- AAB: \`${{ needs.gate.outputs.aab_filename }}\`"
+            echo "- Version: \`${VERSION}\`"
+            echo "- Tag: \`${TAG}\`"
+            echo "- Target: \`${TARGET}\`"
+            echo "- Play track: \`${PLAY_TRACK}\`"
+            echo "- APK: \`${APK_FILENAME}\`"
+            if [ "$NEEDS_AAB" = "true" ]; then
+              echo "- AAB: \`${AAB_FILENAME}\`"
             fi
             echo "- GitHub Release: success"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -411,12 +430,14 @@ jobs:
 
       - name: Report Play outcome
         if: needs.gate.outputs.needs_aab == 'true' && needs.gate.outputs.play_track != 'none'
+        env:
+          TRACK: ${{ needs.gate.outputs.play_track }}
+          TAG: ${{ needs.gate.outputs.tag }}
+          PLAY_OUTCOME: ${{ steps.play.outcome }}
         shell: bash
         run: |
           set -euo pipefail
-          TRACK="${{ needs.gate.outputs.play_track }}"
-          TAG="${{ needs.gate.outputs.tag }}"
-          if [ "${{ steps.play.outcome }}" = "success" ]; then
+          if [ "$PLAY_OUTCOME" = "success" ]; then
             echo "- Google Play (\`${TRACK}\`): success" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
