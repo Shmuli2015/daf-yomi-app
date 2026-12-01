@@ -5,6 +5,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme';
 import AccordionSlideContent from '../AccordionSlideContent';
 import GuideItemText from './GuideItemText';
+import GuideScreenshotPreview from './GuideScreenshotPreview';
+import GuideStudyModesCard from './GuideStudyModesCard';
+import type { GuideScreenshotId } from './guideMedia';
 import { useGuideSectionAnimation } from './useGuideSectionAnimation';
 import { triggerImpact } from '../../utils/haptics';
 import { createGuideFaqItemStyles } from './GuideFaqItem.styles';
@@ -14,6 +17,9 @@ interface GuideFaqItemProps {
   icon: keyof typeof Ionicons.glyphMap;
   question: string;
   answer: string;
+  screenshotId?: GuideScreenshotId;
+  showStudyModesComparison?: boolean;
+  onOpenScreenshot?: (screenshotId: GuideScreenshotId) => void;
   isExpanded: boolean;
   onToggle: (id: string) => void;
   highlightRegex?: RegExp | null;
@@ -25,6 +31,9 @@ export const GuideFaqItem = React.memo(function GuideFaqItem({
   icon,
   question,
   answer,
+  screenshotId,
+  showStudyModesComparison,
+  onOpenScreenshot,
   isExpanded,
   onToggle,
   highlightRegex,
@@ -33,6 +42,7 @@ export const GuideFaqItem = React.memo(function GuideFaqItem({
   const theme = useTheme();
   const styles = useMemo(() => createGuideFaqItemStyles(theme), [theme]);
   const { animatedChevronStyle } = useGuideSectionAnimation(isExpanded);
+  const showVisualExtras = !highlightRegex;
 
   const handlePress = useCallback(() => {
     triggerImpact('light');
@@ -84,6 +94,10 @@ export const GuideFaqItem = React.memo(function GuideFaqItem({
             theme={theme}
             highlightRegex={highlightRegex}
           />
+          {showVisualExtras && showStudyModesComparison && <GuideStudyModesCard />}
+          {showVisualExtras && screenshotId && onOpenScreenshot && (
+            <GuideScreenshotPreview screenshotId={screenshotId} onPress={onOpenScreenshot} />
+          )}
         </View>
       </AccordionSlideContent>
     </View>

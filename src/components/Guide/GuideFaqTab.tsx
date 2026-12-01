@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, type LayoutChangeEvent } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme';
 import type { GuideFaqItemData } from './guideFaqData';
+import type { GuideScreenshotId } from './guideMedia';
 import { getGuideCategory, type GuideCategoryId } from './guideCategories';
 import type { GuideCategoryCounts } from './guideFilters';
 import GuidePopularTopics from './GuidePopularTopics';
@@ -30,6 +31,7 @@ interface GuideFaqTabProps {
   onCollapseAll: () => void;
   allExpanded: boolean;
   noneExpanded: boolean;
+  onOpenScreenshot: (screenshotId: GuideScreenshotId) => void;
   highlightRegex?: RegExp | null;
   onRegisterAnchor?: (id: string, event: LayoutChangeEvent) => void;
 }
@@ -53,6 +55,7 @@ export function GuideFaqTab({
   onCollapseAll,
   allExpanded,
   noneExpanded,
+  onOpenScreenshot,
   highlightRegex,
   onRegisterAnchor,
 }: GuideFaqTabProps) {
@@ -111,6 +114,7 @@ export function GuideFaqTab({
         onCollapseAll={onCollapseAll}
         allExpanded={allExpanded}
         noneExpanded={noneExpanded}
+        onOpenScreenshot={onOpenScreenshot}
         highlightRegex={highlightRegex}
         onRegisterAnchor={onRegisterAnchor}
       />

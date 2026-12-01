@@ -6,6 +6,10 @@ import { useTheme } from '../../theme';
 import AccordionSlideContent from '../AccordionSlideContent';
 import { useGuideSectionAnimation } from './useGuideSectionAnimation';
 import GuideSectionItem from './GuideSectionItem';
+import GuideScreenshotPreview from './GuideScreenshotPreview';
+import GuideReaderLegendCard from './GuideReaderLegendCard';
+import GuideStudyModesCard from './GuideStudyModesCard';
+import type { GuideScreenshotId } from './guideMedia';
 import { createGuideSectionStyles } from './GuideSection.styles';
 
 interface GuideSectionProps {
@@ -14,6 +18,10 @@ interface GuideSectionProps {
   title: string;
   subtitle?: string;
   items: string[];
+  screenshotId?: GuideScreenshotId;
+  showReaderLegend?: boolean;
+  showStudyModesComparison?: boolean;
+  onOpenScreenshot?: (screenshotId: GuideScreenshotId) => void;
   isExpanded: boolean;
   onToggle: (id: string) => void;
   highlightRegex?: RegExp | null;
@@ -26,6 +34,10 @@ export const GuideSection = React.memo(function GuideSection({
   title,
   subtitle,
   items,
+  screenshotId,
+  showReaderLegend,
+  showStudyModesComparison,
+  onOpenScreenshot,
   isExpanded,
   onToggle,
   highlightRegex,
@@ -34,6 +46,7 @@ export const GuideSection = React.memo(function GuideSection({
   const theme = useTheme();
   const styles = useMemo(() => createGuideSectionStyles(theme), [theme]);
   const { animatedChevronStyle } = useGuideSectionAnimation(isExpanded);
+  const showVisualExtras = !highlightRegex;
 
   const handlePress = useCallback(() => {
     onToggle(id);
@@ -66,6 +79,11 @@ export const GuideSection = React.memo(function GuideSection({
 
       <AccordionSlideContent isExpanded={isExpanded}>
         <View style={styles.itemsList}>
+          {showVisualExtras && screenshotId && onOpenScreenshot && (
+            <GuideScreenshotPreview screenshotId={screenshotId} onPress={onOpenScreenshot} />
+          )}
+          {showVisualExtras && showReaderLegend && <GuideReaderLegendCard />}
+          {showVisualExtras && showStudyModesComparison && <GuideStudyModesCard />}
           {items.map((item, index) => (
             <GuideSectionItem
               key={index}

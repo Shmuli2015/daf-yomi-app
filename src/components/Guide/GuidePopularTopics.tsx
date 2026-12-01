@@ -49,7 +49,7 @@ export function GuidePopularTopics({ onSelectTopic }: GuidePopularTopicsProps) {
               <Text style={styles.label} numberOfLines={1}>
                 {topic.label}
               </Text>
-              <Text style={styles.hint} numberOfLines={1}>
+              <Text style={styles.hint} numberOfLines={2}>
                 {topic.hint}
               </Text>
             </View>

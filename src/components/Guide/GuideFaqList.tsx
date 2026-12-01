@@ -3,6 +3,7 @@ import { View, Text, type LayoutChangeEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme';
 import type { GuideFaqItemData } from './guideFaqData';
+import type { GuideScreenshotId } from './guideMedia';
 import { getGuideCategory } from './guideCategories';
 import { groupFaqItemsByCategory } from './guideFilters';
 import GuideFaqItem from './GuideFaqItem';
@@ -24,6 +25,7 @@ interface GuideFaqListProps {
   onCollapseAll: () => void;
   allExpanded: boolean;
   noneExpanded: boolean;
+  onOpenScreenshot: (screenshotId: GuideScreenshotId) => void;
   highlightRegex?: RegExp | null;
   onRegisterAnchor?: (id: string, event: LayoutChangeEvent) => void;
 }
@@ -42,6 +44,7 @@ export function GuideFaqList({
   onCollapseAll,
   allExpanded,
   noneExpanded,
+  onOpenScreenshot,
   highlightRegex,
   onRegisterAnchor,
 }: GuideFaqListProps) {
@@ -93,6 +96,9 @@ export function GuideFaqList({
                 icon={item.icon}
                 question={item.question}
                 answer={item.answer}
+                screenshotId={item.screenshotId}
+                showStudyModesComparison={item.showStudyModesComparison}
+                onOpenScreenshot={onOpenScreenshot}
                 isExpanded={isItemExpanded(item.id)}
                 onToggle={onToggleItem}
                 highlightRegex={highlightRegex}

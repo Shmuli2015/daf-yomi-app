@@ -13,9 +13,9 @@ export const GUIDE_GESTURES: GuideGesture[] = [
     id: 'half-daf-press',
     icon: 'hand-left-outline',
     title: 'לחיצה ארוכה על סימון',
-    badge: 'חצי דף',
+    badge: 'חצי דף ועצירה',
     description:
-      'פותחת תפריט לבחירת עמוד א׳ או עמוד ב׳ (במסך הבית, בקורא, בלוח השנה וברשת הדפים).',
+      'פותחת תפריט לבחירת עמוד א׳, עמוד ב׳ או נקודת עצירה (בבית, בקורא, בלוח השנה וברשת הדפים).',
   },
   {
     id: 'reader-commentary-tap',

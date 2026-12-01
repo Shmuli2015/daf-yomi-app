@@ -38,7 +38,8 @@ export const GuideItemText = React.memo(function GuideItemText({
 
   const highlightStyle = useMemo(
     () => ({
-      color: theme.colors.accent,
+      backgroundColor: theme.colors.accentLight,
+      color: theme.colors.primary,
       fontWeight: '900' as const,
     }),
     [theme],

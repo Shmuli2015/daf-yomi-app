@@ -23,6 +23,7 @@ import GuideFaqTab from './GuideFaqTab';
 import GuideDetailedTab from './GuideDetailedTab';
 import GuideContactCard from './GuideContactCard';
 import GuideScrollTopButton from './GuideScrollTopButton';
+import GuideScreenshotLightbox from './GuideScreenshotLightbox';
 import SupportFormModal from '../SupportForm/SupportFormModal';
 import { useGuideSearch } from './useGuideSearch';
 import { useSupportContact } from './useSupportContact';
@@ -30,6 +31,8 @@ import { useGuideExpandState } from './useGuideExpandState';
 import { useGuideFaqState } from './useGuideFaqState';
 import { useGuideScrollAnchors } from './useGuideScrollAnchors';
 import { GUIDE_CATEGORIES, type GuideCategoryId } from './guideCategories';
+import { GUIDE_SECTIONS } from './guideData';
+import type { GuideScreenshotId } from './guideMedia';
 import { createGuideModalStyles } from './GuideModal.styles';
 
 export interface GuideModalProps {
@@ -57,6 +60,7 @@ export function GuideModal({
     useSheetDismissGesture({ visible, onClose });
 
   const [activeTab, setActiveTab] = useState<GuideTabType>(initialTab);
+  const [activeScreenshotId, setActiveScreenshotId] = useState<GuideScreenshotId | null>(null);
   const contentScrollRef = useRef<ScrollViewInstance>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
 
@@ -115,9 +119,21 @@ export function GuideModal({
       if (initialTab) {
         setActiveTab(initialTab);
       }
+      setActiveScreenshotId(null);
+      setShowScrollTop(false);
       contentScrollRef.current?.scrollTo({ y: 0, animated: false });
     }
   }, [visible, initialTab]);
+
+  const handleSelectTab = useCallback((tab: GuideTabType) => {
+    setActiveTab(tab);
+    setShowScrollTop(false);
+    contentScrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
+
+  const handleCloseScreenshot = useCallback(() => {
+    setActiveScreenshotId(null);
+  }, []);
 
   const handleSelectPopularTopic = useCallback(
     (categoryId: GuideCategoryId, faqId: string) => {
@@ -176,8 +192,10 @@ export function GuideModal({
 
                 <GuideHeader
                   onClose={dismiss}
+                  activeTab={activeTab}
                   faqCount={searchedFaqCount}
                   categoryCount={GUIDE_CATEGORIES.length}
+                  sectionCount={GUIDE_SECTIONS.length}
                 />
 
                 <View style={styles.stickyHeader}>
@@ -189,7 +207,7 @@ export function GuideModal({
 
                   <GuideTabToggle
                     activeTab={activeTab}
-                    onSelectTab={setActiveTab}
+                    onSelectTab={handleSelectTab}
                     faqCount={searchedFaqCount}
                     guideCount={guideResultCount}
                     hasSearch={hasSearch}
@@ -234,7 +252,7 @@ export function GuideModal({
                         searchQuery={searchQuery}
                         onClearSearch={clearSearch}
                         guideResultCount={guideResultCount}
-                        onSwitchToGuide={() => setActiveTab('guide')}
+                        onSwitchToGuide={() => handleSelectTab('guide')}
                         onAskSupport={openSupportForm}
                         isItemExpanded={isFaqExpanded}
                         onToggleItem={toggleFaq}
@@ -242,6 +260,7 @@ export function GuideModal({
                         onCollapseAll={handleCollapseAllFaq}
                         allExpanded={allFaqExpanded}
                         noneExpanded={noneFaqExpanded}
+                        onOpenScreenshot={setActiveScreenshotId}
                         highlightRegex={highlightRegex}
                         onRegisterAnchor={registerAnchor}
                       />
@@ -252,7 +271,7 @@ export function GuideModal({
                         searchQuery={searchQuery}
                         onClearSearch={clearSearch}
                         faqResultCount={searchedFaqCount}
-                        onSwitchToFaq={() => setActiveTab('faq')}
+                        onSwitchToFaq={() => handleSelectTab('faq')}
                         onAskSupport={openSupportForm}
                         isSectionExpanded={isSectionExpanded}
                         onToggleSection={toggleSection}
@@ -261,6 +280,7 @@ export function GuideModal({
                         allExpanded={allSectionsExpanded}
                         noneExpanded={noneSectionsExpanded}
                         onSelectQuickNav={handleSelectQuickNav}
+                        onOpenScreenshot={setActiveScreenshotId}
                         highlightRegex={highlightRegex}
                         onRegisterAnchor={registerAnchor}
                       />
@@ -287,6 +307,11 @@ export function GuideModal({
           </View>
         </View>
       </Modal>
+
+      <GuideScreenshotLightbox
+        screenshotId={activeScreenshotId}
+        onClose={handleCloseScreenshot}
+      />
 
       <SupportFormModal
         visible={supportFormVisible}

@@ -1,6 +1,8 @@
 import React from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import type { GuideSectionData } from './guideData';
+import type { GuideScreenshotId } from './guideMedia';
+import GuideQuickStartCard from './GuideQuickStartCard';
 import GuideQuickNav from './GuideQuickNav';
 import GuideExpandControls from './GuideExpandControls';
 import GuideSection from './GuideSection';
@@ -21,6 +23,7 @@ interface GuideDetailedTabProps {
   allExpanded: boolean;
   noneExpanded: boolean;
   onSelectQuickNav: (sectionId: string) => void;
+  onOpenScreenshot: (screenshotId: GuideScreenshotId) => void;
   highlightRegex?: RegExp | null;
   onRegisterAnchor?: (id: string, event: LayoutChangeEvent) => void;
 }
@@ -40,6 +43,7 @@ export function GuideDetailedTab({
   allExpanded,
   noneExpanded,
   onSelectQuickNav,
+  onOpenScreenshot,
   highlightRegex,
   onRegisterAnchor,
 }: GuideDetailedTabProps) {
@@ -58,6 +62,8 @@ export function GuideDetailedTab({
 
   return (
     <View style={{ width: '100%', direction: 'rtl' }}>
+      {!hasSearch && <GuideQuickStartCard />}
+
       {!hasSearch && <GuideQuickNav onSelectSection={onSelectQuickNav} />}
 
       {!hasSearch && (
@@ -77,6 +83,10 @@ export function GuideDetailedTab({
           title={section.title}
           subtitle={section.subtitle}
           items={section.items}
+          screenshotId={section.screenshotId}
+          showReaderLegend={section.showReaderLegend}
+          showStudyModesComparison={section.showStudyModesComparison}
+          onOpenScreenshot={onOpenScreenshot}
           isExpanded={isSectionExpanded(section.id)}
           onToggle={onToggleSection}
           highlightRegex={highlightRegex}
