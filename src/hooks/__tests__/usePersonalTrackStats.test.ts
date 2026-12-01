@@ -31,11 +31,11 @@ describe('usePersonalTrackStats', () => {
   it('determines next daf correctly for tractates starting at daf 26 in dafDates like Tamid', () => {
     const records: PersonalTrackRecord[] = [
       {
-        id: '1',
+        id: 1,
         masechet: 'Tamid',
         daf_num: 26,
         status: 'learned',
-        learned_at: '2026-01-01',
+        learnedAt: '2026-01-01',
       },
     ];
 
@@ -49,20 +49,20 @@ describe('usePersonalTrackStats', () => {
   it('detects partial status and stop point on the next daf', () => {
     const records: PersonalTrackRecord[] = [
       {
-        id: '1',
+        id: 1,
         masechet: 'Tamid',
         daf_num: 26,
         status: 'learned',
-        learned_at: '2026-01-01',
+        learnedAt: '2026-01-01',
       },
       {
-        id: '2',
+        id: 2,
         masechet: 'Tamid',
         daf_num: 27,
         status: 'partial',
         amud: 'a',
         stop_point: 'במשנה',
-        learned_at: '2026-01-02',
+        learnedAt: '2026-01-02',
       },
     ];
 
