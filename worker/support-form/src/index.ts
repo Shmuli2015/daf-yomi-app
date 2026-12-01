@@ -4,6 +4,8 @@ import {
   decodeBase64,
   detectImageType,
   getClientIp,
+  hasDisallowedOrigin,
+  hasJsonContentType,
   isValidReplyEmail,
   readLimitedJson,
   resolveGuideTopic,
@@ -41,6 +43,7 @@ type Env = {
   SUPPORT_TO_EMAIL: string;
   SUPPORT_FROM_EMAIL: string;
   SUPPORT_RATE_LIMITER?: RateLimiter;
+  SUPPORT_GLOBAL_RATE_LIMITER?: RateLimiter;
 };
 
 const MESSAGE_MAX_LENGTH = 4000;
@@ -49,6 +52,7 @@ const ATTACHMENT_MAX_BASE64_LENGTH = Math.ceil((ATTACHMENT_MAX_BYTES * 4) / 3) +
 const ATTACHMENT_MAX_COUNT = 3;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX = 5;
+const RATE_LIMIT_MAP_MAX_ENTRIES = 500;
 
 const CATEGORY_LABELS: Record<SupportFormCategory, string> = {
   bug: 'באג',
@@ -112,8 +116,20 @@ function isValidIsraeliPhone(raw: string): boolean {
   return /^0(?:2|3|4|8|9)\d{7}$/.test(digits);
 }
 
+function pruneExpiredRateLimits(now: number): void {
+  if (rateLimitByIp.size < RATE_LIMIT_MAP_MAX_ENTRIES) {
+    return;
+  }
+  for (const [key, entry] of rateLimitByIp.entries()) {
+    if (entry.resetAt <= now) {
+      rateLimitByIp.delete(key);
+    }
+  }
+}
+
 function isMemoryRateLimited(ip: string): boolean {
   const now = Date.now();
+  pruneExpiredRateLimits(now);
   const existing = rateLimitByIp.get(ip);
   if (!existing || existing.resetAt <= now) {
     rateLimitByIp.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
@@ -128,6 +144,12 @@ function isMemoryRateLimited(ip: string): boolean {
 }
 
 async function isRateLimited(ip: string, env: Env): Promise<boolean> {
+  if (env.SUPPORT_GLOBAL_RATE_LIMITER) {
+    const globalResult = await env.SUPPORT_GLOBAL_RATE_LIMITER.limit({ key: 'global' });
+    if (!globalResult.success) {
+      return true;
+    }
+  }
   if (env.SUPPORT_RATE_LIMITER) {
     const { success } = await env.SUPPORT_RATE_LIMITER.limit({ key: ip });
     return !success;
@@ -375,6 +397,14 @@ export default {
 
     if (request.method !== 'POST') {
       return jsonResponse(request, { ok: false, error: 'method_not_allowed' }, 405);
+    }
+
+    if (hasDisallowedOrigin(request)) {
+      return jsonResponse(request, { ok: false, error: 'forbidden_origin' }, 403);
+    }
+
+    if (!hasJsonContentType(request)) {
+      return jsonResponse(request, { ok: false, error: 'unsupported_media_type' }, 415);
     }
 
     const ip = getClientIp(request);

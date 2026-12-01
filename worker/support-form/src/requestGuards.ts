@@ -24,6 +24,16 @@ export function getClientIp(request: Request): string {
   return ip;
 }
 
+export function hasJsonContentType(request: Request): boolean {
+  const contentType = request.headers.get('Content-Type')?.trim().toLowerCase() ?? '';
+  return contentType === 'application/json' || contentType.startsWith('application/json;');
+}
+
+export function hasDisallowedOrigin(request: Request): boolean {
+  const origin = request.headers.get('Origin')?.trim() ?? '';
+  return origin.length > 0;
+}
+
 export function hasControlChars(value: string): boolean {
   return CONTROL_CHARS.test(value);
 }

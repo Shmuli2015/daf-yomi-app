@@ -7,6 +7,8 @@ import {
   decodeBase64,
   detectImageType,
   getClientIp,
+  hasDisallowedOrigin,
+  hasJsonContentType,
   isValidReplyEmail,
   readLimitedJson,
   resolveGuideTopic,
@@ -99,5 +101,28 @@ describe('support form request guards', () => {
       ok: true,
       value: { category: 'bug' },
     });
+  });
+
+  it('requires application/json content type', () => {
+    const jsonRequest = new Request('https://example.com', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    });
+    const textRequest = new Request('https://example.com', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+    });
+    expect(hasJsonContentType(jsonRequest)).toBe(true);
+    expect(hasJsonContentType(textRequest)).toBe(false);
+  });
+
+  it('rejects requests carrying a browser Origin header', () => {
+    const nativeRequest = new Request('https://example.com', { method: 'POST' });
+    const browserRequest = new Request('https://example.com', {
+      method: 'POST',
+      headers: { Origin: 'https://evil.example' },
+    });
+    expect(hasDisallowedOrigin(nativeRequest)).toBe(false);
+    expect(hasDisallowedOrigin(browserRequest)).toBe(true);
   });
 });

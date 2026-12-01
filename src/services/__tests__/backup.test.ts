@@ -288,13 +288,45 @@ describe('backup security and validation', () => {
     expect(result.ok).toBe(true);
   });
 
-  it('accepts backup even when checksum does not match', () => {
+  it('rejects backup when checksum does not match', () => {
     const dataWithBadChecksum = {
       ...validBackup,
       checksum: 'badchecksum12345',
     };
     const result = parseBackupJson(JSON.stringify(dataWithBadChecksum));
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toContain('אימות תקינות');
+    }
+  });
+
+  it('sanitizes invalid enum settings to safe defaults', () => {
+    const tamperedBase = {
+      ...validBackupBase,
+      settings: {
+        ...validBackupBase.settings,
+        theme_mode: 'evil_mode',
+        reader_theme: 'javascript:alert(1)',
+        notif_mode: 'invalid_mode',
+        study_link_mode: 'invalid_link',
+        reader_view_mode: 'invalid_view',
+        daf_day_start_mode: 'invalid_start',
+      },
+    };
+    const signed = {
+      ...tamperedBase,
+      checksum: computeBackupDocumentChecksum(tamperedBase),
+    };
+    const result = parseBackupJson(JSON.stringify(signed));
     expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.settings.theme_mode).toBe('system');
+      expect(result.data.settings.reader_theme).toBe('system');
+      expect(result.data.settings.notif_mode).toBe('daily');
+      expect(result.data.settings.study_link_mode).toBe('both');
+      expect(result.data.settings.reader_view_mode).toBe('classic');
+      expect(result.data.settings.daf_day_start_mode).toBe('midnight');
+    }
   });
 
   it('round-trips buildBackupData through parseBackupJson with personal track ids stripped', () => {

@@ -147,7 +147,7 @@ export async function resolveUpdateOfferIfAny(installedVersion: string): Promise
     return null;
   }
 
-  const releasePageUrl = `https://github.com/${owner}/${repo}/releases/tag/${tag}`;
+  const releasePageUrl = `https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/releases/tag/${encodeURIComponent(tag)}`;
 
   if (__DEV__) {
     console.log('[appUpdate] newer release', {

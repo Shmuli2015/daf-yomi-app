@@ -13,3 +13,11 @@ namespace_id = "841101"
   [ratelimits.simple]
   limit = 5
   period = 60
+
+[[ratelimits]]
+name = "SUPPORT_GLOBAL_RATE_LIMITER"
+namespace_id = "841102"
+
+  [ratelimits.simple]
+  limit = 15
+  period = 60

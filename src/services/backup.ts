@@ -19,12 +19,24 @@ import { normalizeAutoBackupInterval } from '../utils/autoBackupInterval';
 import { clampReaderFontSize, READER_FONT_SIZE_DEFAULT } from '../utils/readerFontSize';
 import { parsePersonalPaceConfig, serializePersonalPaceConfig } from '../utils/personalPaceConfig';
 import { normalizeStudyFocusMode } from '../utils/studyFocusMode';
-import { computeBackupDocumentChecksum } from '../utils/backupChecksum';
+import {
+  computeBackupDocumentChecksum,
+  verifyBackupDocumentChecksum,
+} from '../utils/backupChecksum';
+import { normalizeDafDayStartMode } from '../utils/dafDayBoundary';
+import { clampReaderViewMode } from '../utils/readerViewMode';
+import { reminderModeFromSettings } from '../utils/reminderScheduleParse';
 
 export const CURRENT_BACKUP_VERSION = 2;
 export const MAX_BACKUP_SIZE_BYTES = 5 * 1024 * 1024;
+export const MAX_BACKUP_RECORDS = 15_000;
 
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+const ALLOWED_THEME_MODES = new Set(['system', 'light', 'dark']);
+const ALLOWED_READER_THEMES = new Set(['system', 'light', 'dark', 'sepia']);
+const ALLOWED_STUDY_LINK_MODES = new Set(['both', 'text', 'audio', 'none']);
+const MAX_SETTING_SHORT_STRING = 200;
+const MAX_SETTING_JSON_STRING = 4096;
 
 export type BackupRecord = Omit<DailyRecord, 'id'>;
 export type BackupSettings = Omit<SettingsRecord, 'id'>;
@@ -168,11 +180,11 @@ function validateBackupSettings(raw: unknown): BackupSettings | null {
   const s = raw as Record<string, unknown>;
 
   const num = (key: string, fallback: number) =>
-    typeof s[key] === 'number' ? (s[key] as number) : fallback;
-  const str = (key: string, fallback: string) =>
-    typeof s[key] === 'string' ? (s[key] as string) : fallback;
-  const nullableStr = (key: string) =>
-    s[key] == null ? null : typeof s[key] === 'string' ? (s[key] as string) : null;
+    typeof s[key] === 'number' && Number.isFinite(s[key] as number) ? (s[key] as number) : fallback;
+  const nullableStr = (key: string, maxLen = MAX_SETTING_SHORT_STRING) =>
+    typeof s[key] === 'string' && (s[key] as string).length <= maxLen ? (s[key] as string) : null;
+  const enumStr = (key: string, allowed: Set<string>, fallback: string) =>
+    typeof s[key] === 'string' && allowed.has(s[key] as string) ? (s[key] as string) : fallback;
 
   return {
     notification_hour: num('notification_hour', 7),
@@ -180,26 +192,28 @@ function validateBackupSettings(raw: unknown): BackupSettings | null {
     show_secular_date: num('show_secular_date', 1),
     show_confetti: num('show_confetti', 1),
     notifications_enabled: num('notifications_enabled', 1),
-    notif_mode: str('notif_mode', 'daily'),
-    day_schedules: nullableStr('day_schedules'),
-    theme_mode: str('theme_mode', 'system'),
+    notif_mode: reminderModeFromSettings(typeof s.notif_mode === 'string' ? s.notif_mode : undefined),
+    day_schedules: nullableStr('day_schedules', MAX_SETTING_JSON_STRING),
+    theme_mode: enumStr('theme_mode', ALLOWED_THEME_MODES, 'system'),
     last_update_check_at: nullableStr('last_update_check_at'),
     dismissed_update_version: nullableStr('dismissed_update_version'),
     update_auto_prompt_enabled: num('update_auto_prompt_enabled', 1),
-    study_link_mode: str('study_link_mode', 'both'),
+    study_link_mode: enumStr('study_link_mode', ALLOWED_STUDY_LINK_MODES, 'both'),
     show_calendar_daf: num('show_calendar_daf', 0),
     dismissed_half_daf_tip: num('dismissed_half_daf_tip', 0),
     active_personal_masechet: nullableStr('active_personal_masechet'),
-    pinned_personal_masechtot: nullableStr('pinned_personal_masechtot'),
+    pinned_personal_masechtot: nullableStr('pinned_personal_masechtot', MAX_SETTING_JSON_STRING),
     show_personal_track_banner: num('show_personal_track_banner', 1),
     study_focus_mode: normalizeStudyFocusMode(s.study_focus_mode),
     personal_pace_config: serializePersonalPaceConfig(
-      parsePersonalPaceConfig(nullableStr('personal_pace_config')),
+      parsePersonalPaceConfig(nullableStr('personal_pace_config', MAX_SETTING_JSON_STRING)),
     ),
     reader_font_size: clampReaderFontSize(num('reader_font_size', READER_FONT_SIZE_DEFAULT)),
     seen_app_version: nullableStr('seen_app_version'),
     store_migration_snooze_until: nullableStr('store_migration_snooze_until'),
-    reader_view_mode: str('reader_view_mode', 'classic'),
+    reader_view_mode: clampReaderViewMode(
+      typeof s.reader_view_mode === 'string' ? s.reader_view_mode : undefined,
+    ),
     show_chavruta_notes: num('show_chavruta_notes', 1),
     gemara_nikud: num('gemara_nikud', 1),
     haptics_enabled: num('haptics_enabled', 1),
@@ -207,13 +221,15 @@ function validateBackupSettings(raw: unknown): BackupSettings | null {
     last_backup_at: nullableStr('last_backup_at'),
     notification_sound_enabled: num('notification_sound_enabled', 1),
     notification_opens_daf: num('notification_opens_daf', 0),
-    daf_day_start_mode: str('daf_day_start_mode', 'midnight'),
+    daf_day_start_mode: normalizeDafDayStartMode(
+      typeof s.daf_day_start_mode === 'string' ? s.daf_day_start_mode : undefined,
+    ),
     daf_day_start_hour: num('daf_day_start_hour', 20),
     daf_day_start_minute: num('daf_day_start_minute', 0),
-    daf_day_start_schedules: nullableStr('daf_day_start_schedules'),
+    daf_day_start_schedules: nullableStr('daf_day_start_schedules', MAX_SETTING_JSON_STRING),
     last_store_review_prompt_at: nullableStr('last_store_review_prompt_at'),
     store_review_streak7_prompted: num('store_review_streak7_prompted', 0),
-    reader_theme: str('reader_theme', 'system'),
+    reader_theme: enumStr('reader_theme', ALLOWED_READER_THEMES, 'system'),
     auto_backup_enabled: 0,
     auto_backup_interval: normalizeAutoBackupInterval(s.auto_backup_interval),
     auto_backup_file_uri: null,
@@ -291,7 +307,7 @@ function migrateBackup(raw: Record<string, unknown>): BackupData | null {
     return null;
   }
 
-  if (!Array.isArray(raw.records)) return null;
+  if (!Array.isArray(raw.records) || raw.records.length > MAX_BACKUP_RECORDS) return null;
   const records: BackupRecord[] = [];
   for (const item of raw.records) {
     const record = validateBackupRecord(item);
@@ -304,6 +320,7 @@ function migrateBackup(raw: Record<string, unknown>): BackupData | null {
 
   let personalTrackRecords: PersonalTrackRecord[] | undefined;
   if (Array.isArray(raw.personalTrackRecords)) {
+    if (raw.personalTrackRecords.length > MAX_BACKUP_RECORDS) return null;
     personalTrackRecords = [];
     for (const item of raw.personalTrackRecords) {
       const record = validatePersonalTrackRecord(item);
@@ -314,6 +331,7 @@ function migrateBackup(raw: Record<string, unknown>): BackupData | null {
 
   let personalDailyGoals: PersonalDailyGoalRecord[] | undefined;
   if (Array.isArray(raw.personalDailyGoals)) {
+    if (raw.personalDailyGoals.length > MAX_BACKUP_RECORDS) return null;
     personalDailyGoals = [];
     for (const item of raw.personalDailyGoals) {
       const goal = validatePersonalDailyGoal(item);
@@ -348,11 +366,19 @@ export function parseBackupJson(json: string): BackupParseResult {
     return { ok: false, error: 'הקובץ אינו בפורמט JSON תקין.' };
   }
 
-  if (!parsed || typeof parsed !== 'object') {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     return { ok: false, error: 'מבנה הגיבוי אינו תקין.' };
   }
 
-  const data = migrateBackup(parsed as Record<string, unknown>);
+  const rawDocument = parsed as Record<string, unknown>;
+  if (rawDocument.checksum !== undefined && !verifyBackupDocumentChecksum(rawDocument)) {
+    return {
+      ok: false,
+      error: 'קובץ הגיבוי פגום או שונה (אימות תקינות נכשל).',
+    };
+  }
+
+  const data = migrateBackup(rawDocument);
   if (!data) {
     return {
       ok: false,
@@ -445,7 +471,7 @@ export async function exportAndShareBackup(): Promise<'success' | 'cancelled' | 
   try {
     const backup = buildBackupData();
     const json = JSON.stringify(backup, null, 2);
-    const baseDir = FileSystem.documentDirectory ?? FileSystem.cacheDirectory;
+    const baseDir = FileSystem.cacheDirectory ?? FileSystem.documentDirectory;
     if (!baseDir) {
       return 'error';
     }

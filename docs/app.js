@@ -26,11 +26,33 @@ function pickApkAsset(assets) {
   return apks.find(a => a.name.startsWith(prefix)) ?? apks[0];
 }
 
+const TRUSTED_RELEASE_PATH_REGEX =
+  /^\/Shmuli2015\/daf-yomi-app\/releases\/download\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\.apk$/;
+
+function isTrustedReleaseDownloadUrl(url) {
+  if (typeof url !== 'string' || url.includes('..')) return false;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' || parsed.hostname !== 'github.com') {
+      return false;
+    }
+    if (parsed.port || parsed.username || parsed.password || parsed.search || parsed.hash) {
+      return false;
+    }
+    return TRUSTED_RELEASE_PATH_REGEX.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+}
+
 function buildDownloadUrl(tag, fileName) {
   return `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(fileName)}`;
 }
 
 function applyRelease({ version, downloadUrl, apkFileName }) {
+  if (!isTrustedReleaseDownloadUrl(downloadUrl)) {
+    throw new Error('untrusted download url');
+  }
   releaseDownloadUrl = downloadUrl;
   releaseApkFileName = apkFileName || '';
   versionLine.hidden = true;
