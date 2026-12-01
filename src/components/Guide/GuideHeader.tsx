@@ -2,17 +2,30 @@ import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme';
+import type { GuideTabType } from './GuideTabToggle';
 import { createGuideHeaderStyles } from './GuideHeader.styles';
 
 interface GuideHeaderProps {
   onClose: () => void;
+  activeTab: GuideTabType;
   faqCount: number;
   categoryCount: number;
+  sectionCount: number;
 }
 
-export function GuideHeader({ onClose, faqCount, categoryCount }: GuideHeaderProps) {
+export function GuideHeader({
+  onClose,
+  activeTab,
+  faqCount,
+  categoryCount,
+  sectionCount,
+}: GuideHeaderProps) {
   const theme = useTheme();
   const styles = useMemo(() => createGuideHeaderStyles(theme), [theme]);
+  const subtitle =
+    activeTab === 'faq'
+      ? `${faqCount} שאלות נפוצות · ${categoryCount} נושאים`
+      : `${sectionCount} מדורים · מדריך מלא`;
 
   return (
     <View style={styles.container}>
@@ -22,9 +35,7 @@ export function GuideHeader({ onClose, faqCount, categoryCount }: GuideHeaderPro
         </View>
         <View style={styles.textWrap}>
           <Text style={styles.title}>מדריך ומרכז עזרה</Text>
-          <Text style={styles.subtitle}>
-            {faqCount} שאלות נפוצות · {categoryCount} נושאים
-          </Text>
+          <Text style={styles.subtitle}>{subtitle}</Text>
         </View>
       </View>
       <TouchableOpacity
