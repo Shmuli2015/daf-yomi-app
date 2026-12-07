@@ -1,6 +1,11 @@
 import { StyleSheet } from 'react-native';
 import type { Theme } from '../../theme';
 
+const highlightStylesByTheme = new WeakMap<
+  Theme,
+  ReturnType<typeof createSearchHighlightTextStyles>
+>();
+
 export function createSearchHighlightTextStyles(theme: Theme) {
   return StyleSheet.create({
     match: {
@@ -14,4 +19,13 @@ export function createSearchHighlightTextStyles(theme: Theme) {
       fontWeight: '900',
     },
   });
+}
+
+export function getSearchHighlightTextStyles(theme: Theme) {
+  let cached = highlightStylesByTheme.get(theme);
+  if (!cached) {
+    cached = createSearchHighlightTextStyles(theme);
+    highlightStylesByTheme.set(theme, cached);
+  }
+  return cached;
 }

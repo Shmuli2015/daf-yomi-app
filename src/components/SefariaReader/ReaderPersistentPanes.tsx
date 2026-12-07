@@ -11,6 +11,8 @@ interface ReaderPersistentPanesProps {
 
 const PANE_ORDER: ViewMode[] = ['classic', 'steinsaltz', 'chavruta'];
 
+const MAX_MOUNTED_PANES = 2;
+
 export default function ReaderPersistentPanes({
   viewMode,
   classic,
@@ -25,7 +27,15 @@ export default function ReaderPersistentPanes({
   const [mounted, setMounted] = useState<ViewMode[]>([viewMode]);
 
   useEffect(() => {
-    setMounted((current) => (current.includes(viewMode) ? current : [...current, viewMode]));
+    setMounted((current) => {
+      if (current[current.length - 1] === viewMode) return current;
+      const next = current.filter((mode) => mode !== viewMode);
+      next.push(viewMode);
+      if (next.length > MAX_MOUNTED_PANES) {
+        return next.slice(next.length - MAX_MOUNTED_PANES);
+      }
+      return next;
+    });
   }, [viewMode]);
 
   const modes = PANE_ORDER.filter((mode) => mode === viewMode || mounted.includes(mode));

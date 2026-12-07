@@ -95,12 +95,13 @@ export default function MasechetModal({
     ({ item: dafNum }: { item: number }) => (
       <DafCell
         {...getCellProps(dafNum)}
+        accentColor={theme.colors.accent}
         onPress={handleToggleDafStable}
         onLongPress={handleLongPressDafStable}
         styles={styles}
       />
     ),
-    [getCellProps, handleToggleDafStable, handleLongPressDafStable, styles],
+    [getCellProps, handleToggleDafStable, handleLongPressDafStable, styles, theme.colors.accent],
   );
   const confettiVisible = useAllowConfetti(showConfetti, setShowConfetti);
 

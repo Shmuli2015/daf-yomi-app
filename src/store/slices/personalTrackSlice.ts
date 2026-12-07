@@ -39,7 +39,8 @@ export const createPersonalTrackSlice: AppSliceCreator<PersonalTrackSlice> = (
 
   refreshPersonalTrack: (masechetIdentifier?: string) => {
     const personalTrackRecords = getPersonalTrackRecords();
-    const personalRecords = isPersonalTrackEnabled(get().settings)
+    const settings = get().settings;
+    const personalRecords = isPersonalTrackEnabled(settings)
       ? personalTrackRecords
       : [];
     const { history, recordByDate, progressCache } = get();
@@ -51,8 +52,9 @@ export const createPersonalTrackSlice: AppSliceCreator<PersonalTrackSlice> = (
             history,
             personalRecords,
             recordByDate,
+            settings,
           )
-        : buildProgressCache(history, personalRecords, recordByDate);
+        : buildProgressCache(history, personalRecords, recordByDate, settings);
     set({ personalTrackRecords, progressCache: cache });
     if (masechetIdentifier) {
       rescheduleRemindersIfPersonalOnly(get().settings);

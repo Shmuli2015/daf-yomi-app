@@ -8,6 +8,7 @@ export function stripNiqqud(str: string) {
 }
 
 let normalizedDafDates: Map<string, string> | null = null;
+const masechetDafimByName = new Map<string, number[]>();
 
 function getNormalizedDafDates(): Map<string, string> {
   if (normalizedDafDates) {
@@ -15,12 +16,26 @@ function getNormalizedDafDates(): Map<string, string> {
   }
   const dafDates = require('../data/dafDates.json') as Record<string, string>;
   const map = new Map<string, string>();
+  const groupedDafim = new Map<string, number[]>();
   for (const [key, value] of Object.entries(dafDates)) {
     const lastUnderscore = key.lastIndexOf('_');
     if (lastUnderscore === -1) continue;
     const masechetPart = stripNiqqud(key.slice(0, lastUnderscore));
     const dafPart = key.slice(lastUnderscore + 1);
     map.set(`${masechetPart}_${dafPart}`, value);
+    const dafNum = parseInt(dafPart, 10);
+    if (!isNaN(dafNum)) {
+      let list = groupedDafim.get(masechetPart);
+      if (!list) {
+        list = [];
+        groupedDafim.set(masechetPart, list);
+      }
+      list.push(dafNum);
+    }
+  }
+  for (const [masechetPart, dafim] of groupedDafim) {
+    dafim.sort((a, b) => a - b);
+    masechetDafimByName.set(masechetPart, dafim);
   }
   normalizedDafDates = map;
   return map;
@@ -90,12 +105,14 @@ export function isAmudAvailable(masechetName: string, dafNum: number, amud: 'a' 
   return true;
 }
 
-const masechetDafimByName = new Map<string, number[]>();
-
 export function getMasechetDafim(masechetName: string): number[] {
   const cleanName = stripNiqqud(masechetName).trim();
   const hit = masechetDafimByName.get(cleanName);
   if (hit !== undefined) return hit;
+
+  getNormalizedDafDates();
+  const directAfterInit = masechetDafimByName.get(cleanName);
+  if (directAfterInit !== undefined) return directAfterInit;
 
   const match = SHAS_MASECHTOT.find(
     (m) => m.en.toLowerCase() === cleanName.toLowerCase() || stripNiqqud(m.he) === cleanName
@@ -108,16 +125,8 @@ export function getMasechetDafim(masechetName: string): number[] {
     return cachedByHebrew;
   }
 
-  const prefix = masechetNameSafe + '_';
   const dafim: number[] = [];
-  for (const k of getNormalizedDafDates().keys()) {
-    if (k.startsWith(prefix)) {
-      const dafNum = parseInt(k.slice(prefix.length), 10);
-      if (!isNaN(dafNum)) dafim.push(dafNum);
-    }
-  }
-  dafim.sort((a, b) => a - b);
-  if (dafim.length === 0 && match) {
+  if (match) {
     for (let i = 0; i < match.pages; i++) {
       dafim.push(i + 2);
     }

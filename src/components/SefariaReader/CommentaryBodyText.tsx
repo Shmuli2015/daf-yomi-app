@@ -10,7 +10,7 @@ import { buildHighlightSpans } from '../../utils/textSearch';
 import { rtlBodyTextProps, rtlNestedRunStyle } from '../../utils/rtlBodyText';
 import { useTheme } from '../../theme';
 import type { SefariaCommentatorKey } from '../../utils/sefariaCommentators';
-import { createSearchHighlightTextStyles } from './SearchHighlightText.styles';
+import { getSearchHighlightTextStyles } from './SearchHighlightText.styles';
 
 interface CommentaryBodyTextProps {
   text: string;
@@ -32,7 +32,8 @@ export default function CommentaryBodyText({
   gemaraMatchTexts,
 }: CommentaryBodyTextProps) {
   const theme = useTheme();
-  const highlightStyles = useMemo(() => createSearchHighlightTextStyles(theme), [theme]);
+  const hasSearchQuery = searchQuery.trim().length > 0;
+  const highlightStyles = hasSearchQuery ? getSearchHighlightTextStyles(theme) : null;
   const runs = useMemo(() => {
     const sanitized = stripEmDash(text);
     const prepared =
@@ -43,7 +44,6 @@ export default function CommentaryBodyText({
           : sanitized;
     return parseCommentaryRuns(prepared);
   }, [commentator, gemaraMatchTexts, text]);
-  const hasSearchQuery = searchQuery.trim().length > 0;
   let occurrenceCursor = -1;
 
   return (
@@ -81,7 +81,9 @@ export default function CommentaryBodyText({
                   key={`${runIndex}-${spanIndex}`}
                   style={[
                     rtlNestedRunStyle,
-                    isMatch && (isActiveMatch ? highlightStyles.activeMatch : highlightStyles.match),
+                    isMatch &&
+                      highlightStyles &&
+                      (isActiveMatch ? highlightStyles.activeMatch : highlightStyles.match),
                   ]}
                 >
                   {span.text}
