@@ -79,7 +79,7 @@ const createStyles = (theme: ReturnType<typeof useTheme>) =>
       left: 0,
       right: 0,
       bottom: 0,
-      backgroundColor: 'rgba(0, 0, 0, 0.52)',
+      backgroundColor: theme.colors.overlayMedium,
       justifyContent: 'center',
       alignItems: 'center',
       zIndex: 10001,

@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, StyleSheet, Modal } from 'react-native';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { View, Modal } from 'react-native';
 import { useAppStore } from '../../store/useAppStore';
 import { SHAS_MASECHTOT, SEDARIM, type Seder } from '../../data/shas';
 import { getSederProgressFromCache } from '../../utils/progressCache';
@@ -13,6 +13,8 @@ import SederSection from './SederSection';
 import SederFilterBar from './SederFilterBar';
 import { useShasFilter } from '../../hooks/useShasFilter';
 import { useMasechetCardBulk } from './useMasechetCardBulk';
+import { useTheme } from '../../theme';
+import { createMasechetGridStyles } from './MasechetGrid.styles';
 
 interface MasechetGridProps {
   openMasechetEn?: string;
@@ -29,6 +31,8 @@ export default function MasechetGrid({
   onReturnToHome,
   onOpenQuickJump,
 }: MasechetGridProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createMasechetGridStyles(theme), [theme]);
   const progressCache = useAppStore((state) => state.progressCache);
   const [selectedMasechet, setSelectedMasechet] = useState<
     (typeof SHAS_MASECHTOT)[0] | null
@@ -201,17 +205,3 @@ export default function MasechetGrid({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { paddingHorizontal: 20 },
-  gridRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-start',
-    gap: 12,
-    marginTop: 12,
-  },
-  bulkOverlayRoot: {
-    flex: 1,
-  },
-});

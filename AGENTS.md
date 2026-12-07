@@ -31,7 +31,7 @@
 ## Hebrew & RTL Layout Guidelines
 
 - **Primary Hebrew RTL App**: The app is fully Right-to-Left (RTL). All screens, modals, bottom sheets, and layouts must strictly respect RTL alignment.
-- **Text Alignment Inversion in React Native**: In React Native Android within RTL contexts (`direction: 'rtl'` or `I18nManager.isRTL`), hardcoding `textAlign: 'right'` inverts text to the left (`Gravity.LEFT`). Always use `textAlign: Platform.OS === 'web' ? 'right' : 'left'` and `writingDirection: 'rtl'` when explicit right-alignment of Hebrew text is required.
+- **Text Alignment Inversion in React Native**: In React Native Android within RTL contexts (`direction: 'rtl'` or `I18nManager.isRTL`), hardcoding `textAlign: 'right'` on `Text` inverts text to the left (`Gravity.LEFT`). Always use `textAlign: Platform.OS === 'web' ? 'right' : 'left'` and `writingDirection: 'rtl'` on `Text` components when explicit right-alignment of Hebrew text is required. For `TextInput` components, keep `textAlign: 'right'` with `writingDirection: 'rtl'`.
 - **Prevent Text Box Collapse**: Ensure multi-line Hebrew texts stretch across the container using `width: '100%'` or `alignSelf: 'stretch'`.
 - **RTL in Modals & Popups**: React Native `<Modal>` roots do not always inherit the parent RTL layout; ensure container views declare `direction: 'rtl'` and row elements place icons and start badges on the right side.
 
@@ -54,7 +54,23 @@
 ## Quality & Verification
 
 - **Type Check Verification**: Run `npm run typecheck` after modifying TypeScript files to ensure zero type errors before completing tasks.
+- **Unit Test Verification**: Run `npm test -- --watchAll=false` after modifying application logic and add unit tests for new business logic in `src/utils/` and `src/services/`.
 - **Graceful Error Handling**: Wrap async flows (storage, backup, database queries) with proper `try/catch` blocks and clear, user-facing Hebrew feedback; never fail silently.
+
+## Accessibility Guidelines
+
+- **Interactive Controls**: Provide clear Hebrew `accessibilityLabel` and appropriate `accessibilityRole` props on icon-only buttons and custom interactive controls.
+- **Reduced Motion**: Respect the system reduced-motion setting (`useAccessibilityInfo` / `useAllowConfetti`) before triggering decorative animations or confetti.
+
+## Privacy & Security
+
+- **Zero PII in Telemetry & Logs**: Never send study content, user-entered text, personal identifiers, or secrets to Sentry or console logs.
+- **Privacy Policy Sync**: Whenever device permissions, third-party services, or outbound network endpoints change, update both Hebrew and English sections of `docs/privacy.html`.
+
+## Static Website (`docs/`) Guidelines
+
+- **Strict CSP & No Inline Code**: Keep CSS and JavaScript in external files (`docs/*.css`, `docs/*.js`). Never add inline `<style>` blocks, inline `style="..."` attributes, or inline `<script>` tags so CSP remains strict without `'unsafe-inline'`.
+- **Centralized CSS Variables**: Define colors and design tokens in `:root` inside `docs/style.css` and reference them via `var(--...)` across all stylesheets.
 
 ## Typography & Text Formatting Guidelines
 

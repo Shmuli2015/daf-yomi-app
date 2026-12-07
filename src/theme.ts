@@ -13,11 +13,14 @@ export type Theme = {
     accent: string;
     accentLight: string;
     accentBorder: string;
+    accentBorderStrong: string;
     success: string;
     successLight: string;
     successBorder: string;
     danger: string;
     dangerLight: string;
+    dangerSurface: string;
+    dangerBorder: string;
     muted: string;
     textPrimary: string;
     textSecondary: string;
@@ -28,7 +31,9 @@ export type Theme = {
     white: string;
     gold: string;
     overlay: string;
+    overlayMedium: string;
     overlayStrong: string;
+    overlayHeavy: string;
     goldLight: string;
     goldDark: string;
     cardWarmSurface: string;
@@ -64,11 +69,14 @@ export const DARK_THEME: Theme = {
     accent: '#C9963C',
     accentLight: 'rgba(201,150,60,0.1)',
     accentBorder: 'rgba(201,150,60,0.25)',
+    accentBorderStrong: 'rgba(201,150,60,0.4)',
     success: '#10B981',
     successLight: 'rgba(16,185,129,0.15)',
     successBorder: 'rgba(16,185,129,0.45)',
     danger: '#EF4444',
     dangerLight: '#FEE2E2',
+    dangerSurface: 'rgba(239,68,68,0.1)',
+    dangerBorder: 'rgba(239,68,68,0.25)',
     muted: '#6B7280',
     textPrimary: '#FFFFFF',
     textSecondary: '#A1A1AA',
@@ -79,7 +87,9 @@ export const DARK_THEME: Theme = {
     white: '#FFFFFF',
     gold: '#FFD700',
     overlay: 'rgba(0,0,0,0.4)',
+    overlayMedium: 'rgba(0,0,0,0.52)',
     overlayStrong: 'rgba(0,0,0,0.65)',
+    overlayHeavy: 'rgba(0,0,0,0.75)',
     goldLight: '#F3D282',
     goldDark: '#9A6E18',
     cardWarmSurface: '#FFFDF9',

@@ -79,7 +79,7 @@ export const createSelectedDafCardStyles = (theme: Theme) =>
       writingDirection: 'rtl',
     },
     dafRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    dafDivider: { width: 20, height: 1.2, backgroundColor: 'rgba(201,150,60,0.3)', borderRadius: 1 },
+    dafDivider: { width: 20, height: 1.2, backgroundColor: theme.colors.accentBorder, borderRadius: 1 },
     dafText: { fontSize: 18, fontWeight: '800', color: theme.colors.accent },
     sharedNote: {
       marginTop: 8,

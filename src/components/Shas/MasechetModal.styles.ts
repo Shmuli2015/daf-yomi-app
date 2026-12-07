@@ -5,6 +5,7 @@ export const createMasechetModalStyles = (theme: Theme) =>
   StyleSheet.create({
     overlayRoot: {
       flex: 1,
+      direction: 'rtl',
     },
     overlayDim: {
       backgroundColor: theme.colors.overlay,

@@ -1,10 +1,11 @@
 import React, { useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme';
 import { formatDafLabel } from '../../utils/dafNavigation';
 import type { Amud } from '../../utils/dafNavigation';
+import { createTzuratHeaderStyles } from './TzuratHeader.styles';
 
 interface TzuratHeaderProps {
   masechetHe?: string;
@@ -41,7 +42,7 @@ export default function TzuratHeader({
   const isPartial = studyStatus === 'partial';
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const styles = useMemo(() => createStyles(theme, isLandscape), [theme, isLandscape]);
+  const styles = useMemo(() => createTzuratHeaderStyles(theme, isLandscape), [theme, isLandscape]);
 
   const title = masechetHe || masechetEn;
   const btnSize = isLandscape ? 34 : 40;
@@ -129,86 +130,3 @@ export default function TzuratHeader({
     </View>
   );
 }
-
-const createStyles = (theme: ReturnType<typeof useTheme>, isLandscape: boolean) =>
-  StyleSheet.create({
-    container: {
-      paddingHorizontal: isLandscape ? 10 : 16,
-      paddingBottom: isLandscape ? 6 : 10,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.border,
-      backgroundColor: theme.colors.surface,
-    },
-    content: {
-      position: 'relative',
-      justifyContent: 'center',
-      minHeight: isLandscape ? 34 : 40,
-    },
-    titleBlock: {
-      position: 'absolute',
-      left: isLandscape ? 80 : 96,
-      right: isLandscape ? 80 : 96,
-      top: 0,
-      bottom: 0,
-      alignItems: 'center',
-      justifyContent: 'center',
-      zIndex: 1,
-    },
-    titleRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 4,
-    },
-    titleChevron: {
-      marginTop: 2,
-    },
-    masechet: {
-      color: theme.colors.textPrimary,
-      fontSize: isLandscape ? 15 : 17,
-      fontWeight: '900',
-      textAlign: 'center',
-      writingDirection: 'rtl',
-    },
-    daf: {
-      color: theme.colors.textSecondary,
-      fontSize: isLandscape ? 12 : 13,
-      fontWeight: '700',
-      marginTop: 1,
-      textAlign: 'center',
-      writingDirection: 'rtl',
-      width: '100%',
-    },
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      minHeight: isLandscape ? 34 : 40,
-      zIndex: 2,
-    },
-    actions: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: isLandscape ? 4 : 6,
-    },
-    iconBtn: {
-      borderRadius: isLandscape ? 10 : 12,
-      backgroundColor: theme.colors.background,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    markBtnPending: {
-      backgroundColor: theme.colors.accentLight,
-      borderColor: 'rgba(201,150,60,0.3)',
-    },
-    markBtnLearned: {
-      backgroundColor: theme.colors.successLight,
-      borderColor: theme.colors.successBorder,
-    },
-    markBtnPartial: {
-      backgroundColor: theme.colors.accentLight,
-      borderColor: theme.colors.accent + '50',
-    },
-  });

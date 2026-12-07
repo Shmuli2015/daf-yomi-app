@@ -5,9 +5,10 @@ export function createBottomSheetModalStyles(theme: Theme) {
   return StyleSheet.create({
     overlayRoot: {
       flex: 1,
+      direction: 'rtl',
     },
     overlayDim: {
-      backgroundColor: 'rgba(0, 0, 0, 0.65)',
+      backgroundColor: theme.colors.overlayStrong,
     },
     sheetLayer: {
       position: 'absolute',

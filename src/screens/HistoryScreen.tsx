@@ -1,5 +1,5 @@
 import React, { useMemo as useReactMemo, useState, useCallback, useRef } from "react";
-import { ScrollView, View, Text, StyleSheet, type ScrollViewInstance } from "react-native";
+import { ScrollView, View, Text, type ScrollViewInstance } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute, useScrollToTop, type RouteProp } from "@react-navigation/native";
@@ -16,6 +16,7 @@ import { SHAS_MASECHTOT } from "../data/shas";
 import { useTheme } from "../theme";
 import type { MainTabParamList, RootStackParamList } from "../navigation/types";
 import type { ShasShareData } from "../utils/shareProgressImage";
+import { createHistoryScreenStyles } from "./HistoryScreen.styles";
 
 export default function HistoryScreen() {
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -26,7 +27,7 @@ export default function HistoryScreen() {
   const openMasechetEn = route.params?.openMasechetEn;
   const returnToHomeOnClose = route.params?.returnToHomeOnClose;
   const theme = useTheme();
-  const styles = useReactMemo(() => createStyles(theme), [theme]);
+  const styles = useReactMemo(() => createHistoryScreenStyles(theme), [theme]);
   const progressCache = useAppStore(state => state.progressCache);
 
   const totalDafim = useReactMemo(
@@ -144,56 +145,3 @@ export default function HistoryScreen() {
     </View>
   );
 }
-
-const createStyles = (theme: ReturnType<typeof useTheme>) =>
-  StyleSheet.create({
-    outer: {
-      flex: 1,
-      position: "relative",
-      backgroundColor: theme.colors.background,
-    },
-    safeArea: { flex: 1, backgroundColor: "transparent" },
-    scroll: { flex: 1, backgroundColor: "transparent" },
-    content: { paddingTop: 24, paddingBottom: 12 },
-    pageHeader: {
-      paddingHorizontal: 20,
-      marginBottom: 20,
-      alignItems: "flex-start",
-    },
-    headerRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      marginBottom: 4,
-    },
-    accentBar: {
-      width: 4,
-      height: 32,
-      backgroundColor: theme.colors.accent,
-      borderRadius: 2,
-    },
-    pageTitle: {
-      fontSize: 30,
-      fontWeight: "900",
-      color: theme.colors.primary,
-      letterSpacing: -0.5,
-    },
-    pageSubtitle: {
-      fontSize: 13,
-      color: theme.colors.textSecondary,
-      fontWeight: "600",
-    },
-    heroWrapper: {
-      position: "relative",
-    },
-    shareButtonRow: {
-      position: "absolute",
-      top: 24,
-      left: 0,
-      right: 0,
-      flexDirection: "row",
-      justifyContent: "flex-end",
-      paddingEnd: 52,
-      zIndex: 1,
-    },
-  });
