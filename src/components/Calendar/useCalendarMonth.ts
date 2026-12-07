@@ -10,6 +10,7 @@ import { getMonthTractates, formatMonthTractatesSummary, formatMonthTractatesSho
 import type { PersonalDailyGoalRecord, PersonalTrackRecord } from '../../db/types';
 import type { PersonalPaceConfig } from '../../utils/personalPaceConfig';
 import {
+  buildPersonalTrackRecordMap,
   projectPersonalSchedule,
   resolvePersonalCalendarDayState,
   type PersonalScheduleEntry,
@@ -235,6 +236,11 @@ export function useCalendarMonth({
     dafDayStartSchedules,
   ]);
 
+  const personalRecordMap = useMemo(
+    () => (isPersonalOnly ? buildPersonalTrackRecordMap(personalTrackRecords) : new Map()),
+    [isPersonalOnly, personalTrackRecords],
+  );
+
   const previousCalendarDataRef = useRef<DayData[]>([]);
 
   const calendarData = useMemo(() => {
@@ -248,7 +254,7 @@ export function useCalendarMonth({
       if (isPersonalOnly) {
         const state = resolvePersonalCalendarDayState(
           personalSchedule.get(day.dateKey),
-          personalTrackRecords,
+          personalRecordMap,
         );
         learned = state.learned;
         partial = state.partial;
@@ -297,7 +303,7 @@ export function useCalendarMonth({
     recordByDate,
     isPersonalOnly,
     personalSchedule,
-    personalTrackRecords,
+    personalRecordMap,
     showCalendarDaf,
   ]);
 

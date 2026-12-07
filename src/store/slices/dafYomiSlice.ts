@@ -70,6 +70,7 @@ export const createDafYomiSlice: AppSliceCreator<DafYomiSlice> = (set, get) => (
       history,
       isPersonalTrackEnabled(settings) ? personalTrackRecords : [],
       sliced.recordByDate,
+      settings,
     );
     const dateStr = getDateStr(currentDate);
     const record = sliced.recordByDate.get(dateStr) || get().todayRecord;
@@ -90,9 +91,11 @@ export const createDafYomiSlice: AppSliceCreator<DafYomiSlice> = (set, get) => (
     const dafInfo = getDafByDate(date);
     const current = get();
     const record =
-      current.history.length > 0
-        ? current.history.find((r) => r.date === dateStr) || null
-        : getDailyRecord(dateStr);
+      current.recordByDate.size > 0
+        ? current.recordByDate.get(dateStr) || null
+        : current.history.length > 0
+          ? current.history.find((r) => r.date === dateStr) || null
+          : getDailyRecord(dateStr);
 
     set({
       currentDate: date,
@@ -135,11 +138,13 @@ export const createDafYomiSlice: AppSliceCreator<DafYomiSlice> = (set, get) => (
             historyState.history,
             personalRecords,
             historyState.recordByDate,
+            settings,
           )
         : buildProgressCache(
             historyState.history,
             personalRecords,
             historyState.recordByDate,
+            settings,
           );
     const dateStr = getDateStr(currentDate);
     const record = historyState.recordByDate.get(dateStr) || null;
@@ -168,10 +173,11 @@ export const createDafYomiSlice: AppSliceCreator<DafYomiSlice> = (set, get) => (
 
   setDafStopPoint: (dateStr, masechet, daf, stopPoint) => {
     const cleanNote = stopPoint?.trim() || null;
+    const state = get();
     const existing =
-      getDailyRecord(dateStr) ||
-      get().history.find((r) => r.date === dateStr) ||
-      null;
+      state.recordByDate.get(dateStr) ||
+      (state.recordByDate.size === 0 ? state.history.find((r) => r.date === dateStr) : undefined) ||
+      getDailyRecord(dateStr);
     if (!cleanNote) {
       if (existing?.amud) {
         updateDailyRecord(dateStr, masechet, daf, 'partial', 50, existing.amud, null);
@@ -193,10 +199,11 @@ export const createDafYomiSlice: AppSliceCreator<DafYomiSlice> = (set, get) => (
   },
 
   markPartialAmud: (dateStr, masechet, daf, amud) => {
+    const state = get();
     const existing =
-      getDailyRecord(dateStr) ||
-      get().history.find((r) => r.date === dateStr) ||
-      null;
+      state.recordByDate.get(dateStr) ||
+      (state.recordByDate.size === 0 ? state.history.find((r) => r.date === dateStr) : undefined) ||
+      getDailyRecord(dateStr);
     const resolved = resolveAmudMark(existing, amud);
     updateDailyRecord(
       dateStr,
@@ -210,9 +217,11 @@ export const createDafYomiSlice: AppSliceCreator<DafYomiSlice> = (set, get) => (
   },
 
   toggleAnyDafLearned: (dateStr: string, masechet: string, daf: string) => {
-    const { history } = get();
+    const { recordByDate, history } = get();
     const existing =
-      history.find((r) => r.date === dateStr) || getDailyRecord(dateStr);
+      recordByDate.get(dateStr) ||
+      (recordByDate.size === 0 ? history.find((r) => r.date === dateStr) : undefined) ||
+      getDailyRecord(dateStr);
     const newStatus =
       existing?.status === 'learned' || existing?.status === 'partial'
         ? 'missed'

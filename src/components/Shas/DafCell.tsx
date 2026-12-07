@@ -1,8 +1,7 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { TouchableOpacity, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { numberToGematria } from '../../data/shas';
-import { useTheme } from '../../theme';
 import { getDafCellAccessibilityLabel } from './dafCellAccessibility';
 
 interface DafCellProps {
@@ -14,6 +13,7 @@ interface DafCellProps {
   isPersonalPartial?: boolean;
   personalPartialAmud?: 'a' | 'b' | null;
   mode?: 'dafYomi' | 'personal';
+  accentColor?: string;
   onPress: (dafNum: number) => void;
   onLongPress?: (dafNum: number) => void;
   styles: {
@@ -44,11 +44,18 @@ const DafCell = React.memo(
     isPersonalPartial = false,
     personalPartialAmud = null,
     mode = 'dafYomi',
+    accentColor,
     onPress,
     onLongPress,
     styles,
   }: DafCellProps) {
-    const theme = useTheme();
+    const handlePress = useCallback(() => {
+      onPress(dafNum);
+    }, [onPress, dafNum]);
+
+    const handleLongPress = useCallback(() => {
+      onLongPress?.(dafNum);
+    }, [onLongPress, dafNum]);
     const isBoth = isLearned && isPersonalLearned;
     const isPrimaryLearned = mode === 'personal' ? isPersonalLearned : isLearned;
     const isPrimaryPartial = mode === 'personal' ? isPersonalPartial : isPartial;
@@ -98,8 +105,8 @@ const DafCell = React.memo(
     return (
       <TouchableOpacity
         activeOpacity={0.7}
-        onPress={() => onPress(dafNum)}
-        onLongPress={onLongPress ? () => onLongPress(dafNum) : undefined}
+        onPress={handlePress}
+        onLongPress={onLongPress ? handleLongPress : undefined}
         style={[styles.dafCell, cellStyle]}
         accessible={true}
         accessibilityRole="button"
@@ -109,7 +116,7 @@ const DafCell = React.memo(
       >
         {isBoth ? (
           <View style={styles.dafCornerStar}>
-            <Ionicons name="star" size={8} color={theme.colors.accent} />
+            <Ionicons name="star" size={8} color={accentColor} />
           </View>
         ) : (isSecondaryLearned || isSecondaryPartial) && !isPrimaryLearned && !isPrimaryPartial ? (
           <View style={styles.dafCornerDot} />
@@ -138,6 +145,7 @@ const DafCell = React.memo(
       prevProps.isPersonalPartial === nextProps.isPersonalPartial &&
       prevProps.personalPartialAmud === nextProps.personalPartialAmud &&
       prevProps.mode === nextProps.mode &&
+      prevProps.accentColor === nextProps.accentColor &&
       prevProps.dafNum === nextProps.dafNum &&
       prevProps.onPress === nextProps.onPress &&
       prevProps.onLongPress === nextProps.onLongPress &&

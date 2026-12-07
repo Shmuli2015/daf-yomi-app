@@ -123,9 +123,20 @@ export function formatPersonalStudyDayLabel(
   return `${masechetHe} ${formatPersonalTargetLabel(target)}`;
 }
 
+export function buildPersonalTrackRecordMap(
+  records: PersonalTrackRecord[],
+): Map<string, PersonalTrackRecord> {
+  const map = new Map<string, PersonalTrackRecord>();
+  for (let i = 0; i < records.length; i += 1) {
+    const item = records[i];
+    map.set(`${item.masechet}_${item.daf_num}`, item);
+  }
+  return map;
+}
+
 export function resolvePersonalCalendarDayState(
   entry: PersonalScheduleEntry | undefined,
-  records: PersonalTrackRecord[],
+  records: PersonalTrackRecord[] | Map<string, PersonalTrackRecord>,
 ): {
   learned: boolean;
   partial: boolean;
@@ -149,9 +160,11 @@ export function resolvePersonalCalendarDayState(
     };
   }
 
-  const record = records.find(
-    (item) => item.masechet === entry.masechet && item.daf_num === entry.target.dafNum,
-  );
+  const record = records instanceof Map
+    ? records.get(`${entry.masechet}_${entry.target.dafNum}`)
+    : records.find(
+        (item) => item.masechet === entry.masechet && item.daf_num === entry.target.dafNum,
+      );
   if (!record) {
     return { learned: false, partial: false, partialAmud: null, dafLabel };
   }

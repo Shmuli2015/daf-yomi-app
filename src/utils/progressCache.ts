@@ -1,5 +1,5 @@
 import { subDays } from 'date-fns';
-import { DailyRecord, PersonalTrackRecord, getSettings } from '../db/database';
+import { DailyRecord, PersonalTrackRecord, SettingsRecord, getSettings } from '../db/database';
 import { SHAS_MASECHTOT, Seder, SEDARIM } from '../data/shas';
 import { getMasechetDafim, getDafDateStr, stripNiqqud } from './shas';
 import { getDafDayDate } from './dafDayBoundary';
@@ -87,11 +87,14 @@ function generateHistoryHash(history: DailyRecord[], personalRecords: PersonalTr
   return `${history.length}-${progressSum.toFixed(2)}-${firstDate}-${lastDate}-${personalRecords.length}-${personalLearnedCount}-${personalPartialCount}-${personalFingerprint}`;
 }
 
-function calculateStreak(recordsOrMap: DailyRecord[] | Map<string, DailyRecord>): number {
+function calculateStreak(
+  recordsOrMap: DailyRecord[] | Map<string, DailyRecord>,
+  existingSettings?: SettingsRecord | null,
+): number {
   const recordByDate = recordsOrMap instanceof Map
     ? recordsOrMap
     : new Map(recordsOrMap.map(r => [r.date, r]));
-  const settings = getSettings();
+  const settings = existingSettings ?? getSettings();
   const dafToday = getDafDayDate(new Date(), settings);
   const todayStr = getDateStr(dafToday);
   const yesterdayStr = getDateStr(subDays(dafToday, 1));
@@ -127,6 +130,7 @@ export function buildProgressCache(
   history: DailyRecord[],
   personalRecords: PersonalTrackRecord[] = [],
   existingHistoryByDate?: Map<string, DailyRecord>,
+  existingSettings?: SettingsRecord | null,
 ): ProgressCache {
   const historyHash = generateHistoryHash(history, personalRecords);
   
@@ -231,7 +235,7 @@ export function buildProgressCache(
     personalCount: totalPersonalCount,
   };
 
-  const streak = calculateStreak(historyByDate);
+  const streak = calculateStreak(historyByDate, existingSettings);
 
   cachedResult = {
     historyHash,
@@ -274,14 +278,15 @@ export function updateMasechetProgressInCache(
   history: DailyRecord[],
   personalRecords: PersonalTrackRecord[] = [],
   existingHistoryByDate?: Map<string, DailyRecord>,
+  existingSettings?: SettingsRecord | null,
 ): ProgressCache {
   if (!cache) {
-    return buildProgressCache(history, personalRecords, existingHistoryByDate);
+    return buildProgressCache(history, personalRecords, existingHistoryByDate, existingSettings);
   }
 
   const masechet = findShasMasechet(masechetIdentifier);
   if (!masechet) {
-    return buildProgressCache(history, personalRecords, existingHistoryByDate);
+    return buildProgressCache(history, personalRecords, existingHistoryByDate, existingSettings);
   }
 
   const historyByDate = existingHistoryByDate ?? new Map<string, DailyRecord>();
@@ -366,7 +371,7 @@ export function updateMasechetProgressInCache(
   const totalPages = 2711;
   const totalPercentage = Math.round((totalLearnedCount / totalPages) * 100);
 
-  const streak = calculateStreak(historyByDate);
+  const streak = calculateStreak(historyByDate, existingSettings);
   const historyHash = generateHistoryHash(history, personalRecords);
 
   const updatedCache: ProgressCache = {

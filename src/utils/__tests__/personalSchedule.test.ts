@@ -1,4 +1,9 @@
-import { projectPersonalSchedule, getPersonalScheduleDafLabel } from '../personalSchedule';
+import {
+  buildPersonalTrackRecordMap,
+  getPersonalScheduleDafLabel,
+  projectPersonalSchedule,
+  resolvePersonalCalendarDayState,
+} from '../personalSchedule';
 
 const sunday = new Date(2026, 10, 29, 12);
 
@@ -117,5 +122,53 @@ describe('projectPersonalSchedule', () => {
       target: { dafNum: 2, amud: 'b' },
     });
     expect(getPersonalScheduleDafLabel(map.get('2026-11-30'))).toContain('ב');
+  });
+
+  it('resolves calendar day state from a prebuilt personal record map', () => {
+    const records = [
+      {
+        masechet: 'Berachot',
+        daf_num: 2,
+        status: 'learned' as const,
+        amud: null,
+        stop_point: null,
+        learnedAt: '2026-11-01T00:00:00.000Z',
+      },
+      {
+        masechet: 'Berachot',
+        daf_num: 3,
+        status: 'partial' as const,
+        amud: 'a' as const,
+        stop_point: null,
+        learnedAt: '2026-11-02T00:00:00.000Z',
+      },
+    ];
+    const recordMap = buildPersonalTrackRecordMap(records);
+    expect(recordMap.size).toBe(2);
+
+    const learnedState = resolvePersonalCalendarDayState(
+      {
+        kind: 'learn',
+        masechet: 'Berachot',
+        target: { dafNum: 2, amud: null },
+        goalStatus: null,
+      },
+      recordMap,
+    );
+    expect(learnedState.learned).toBe(true);
+    expect(learnedState.partial).toBe(false);
+
+    const partialState = resolvePersonalCalendarDayState(
+      {
+        kind: 'learn',
+        masechet: 'Berachot',
+        target: { dafNum: 3, amud: null },
+        goalStatus: null,
+      },
+      recordMap,
+    );
+    expect(partialState.learned).toBe(false);
+    expect(partialState.partial).toBe(true);
+    expect(partialState.partialAmud).toBe('a');
   });
 });

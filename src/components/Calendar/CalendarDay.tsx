@@ -1,6 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useCallback } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
-import Animated, { useSharedValue, useAnimatedStyle, withSpring, withSequence } from 'react-native-reanimated';
 import { HDate } from '@hebcal/core';
 import { useTheme } from '../../theme';
 import { createCalendarDayStyles } from './CalendarDay.styles';
@@ -50,26 +49,15 @@ const CalendarDay = React.memo(
     const gematriya = propGematriya ?? hdate.renderGematriya().split(' ')[0];
     const gregDay = propGregDay ?? hdate.greg().getDate();
 
-    const scale = useSharedValue(1);
-
-    const handlePress = () => {
-      scale.value = withSequence(
-        withSpring(0.85, { damping: 12, stiffness: 450 }),
-        withSpring(1, { damping: 14, stiffness: 250 })
-      );
+    const handlePress = useCallback(() => {
       onPress(hdate);
-    };
+    }, [hdate, onPress]);
 
     const containerOpacity = isCurrentMonth
       ? 1
       : learned || partial
         ? 0.55
         : 0.28;
-
-    const animatedContainerStyle = useAnimatedStyle(() => ({
-      transform: [{ scale: scale.value }],
-      opacity: containerOpacity,
-    }));
 
     const isSpecial = hasSpecialEvent && !learned && isCurrentMonth;
 
@@ -143,7 +131,7 @@ const CalendarDay = React.memo(
         accessibilityState={{ selected: isSelected }}
         hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
       >
-        <Animated.View style={animatedContainerStyle}>
+        <View style={{ opacity: containerOpacity }}>
           <View
             style={[
               styles.dayCard,
@@ -199,7 +187,7 @@ const CalendarDay = React.memo(
               <View style={styles.dafPlaceholder} />
             )}
           </View>
-        </Animated.View>
+        </View>
       </TouchableOpacity>
     );
   },

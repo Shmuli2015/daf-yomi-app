@@ -35,6 +35,38 @@ export function historySlice(history: DailyRecord[]) {
   };
 }
 
+function patchSortedHistorySingle(
+  history: DailyRecord[],
+  dateStr: string,
+  record: DailyRecord | null,
+): DailyRecord[] {
+  const existingIdx = history.findIndex((item) => item.date === dateStr);
+  if (!record) {
+    if (existingIdx === -1) return history;
+    const next = history.slice();
+    next.splice(existingIdx, 1);
+    return next;
+  }
+  if (existingIdx !== -1) {
+    const next = history.slice();
+    next[existingIdx] = record;
+    return next;
+  }
+  let low = 0;
+  let high = history.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (history[mid].date > dateStr) {
+      low = mid + 1;
+    } else {
+      high = mid;
+    }
+  }
+  const next = history.slice();
+  next.splice(low, 0, record);
+  return next;
+}
+
 export function patchHistoryState(
   history: DailyRecord[],
   recordByDate: Map<string, DailyRecord>,
@@ -42,20 +74,25 @@ export function patchHistoryState(
 ) {
   const nextRecordByDate = new Map(recordByDate);
   let hasChanged = false;
+  let singleRecord: DailyRecord | null = null;
   for (const dateStr of dates) {
     const record = getDailyRecord(dateStr);
     if (record) {
       nextRecordByDate.set(dateStr, record);
+      singleRecord = record;
       hasChanged = true;
     } else if (nextRecordByDate.delete(dateStr)) {
+      singleRecord = null;
       hasChanged = true;
     }
   }
-  const nextHistory = hasChanged
-    ? Array.from(nextRecordByDate.values()).sort((a, b) =>
-        a.date < b.date ? 1 : a.date > b.date ? -1 : 0,
-      )
-    : history;
+  const nextHistory = !hasChanged
+    ? history
+    : dates.length === 1
+      ? patchSortedHistorySingle(history, dates[0], singleRecord)
+      : Array.from(nextRecordByDate.values()).sort((a, b) =>
+          a.date < b.date ? 1 : a.date > b.date ? -1 : 0,
+        );
   return {
     history: nextHistory,
     recentHistoryKey: buildRecentHistoryKey(nextHistory),

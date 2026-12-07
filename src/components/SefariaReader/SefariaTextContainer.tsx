@@ -321,17 +321,50 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
     ],
   );
 
+  const renderStateRef = useRef({
+    expandedIndices,
+    closingIndex,
+    activeSearchSegmentId,
+    activeSearchOccurrenceIndex,
+    searchQuery,
+  });
+  renderStateRef.current = {
+    expandedIndices,
+    closingIndex,
+    activeSearchSegmentId,
+    activeSearchOccurrenceIndex,
+    searchQuery,
+  };
+
+  const renderExtraData = useMemo(
+    () => [
+      expandedIndices,
+      closingIndex,
+      activeSearchSegmentId,
+      activeSearchOccurrenceIndex,
+      searchQuery,
+    ],
+    [
+      expandedIndices,
+      closingIndex,
+      activeSearchSegmentId,
+      activeSearchOccurrenceIndex,
+      searchQuery,
+    ],
+  );
+
   const renderItem = useCallback<ListRenderItem<SefariaBlock>>(
     ({ item: block, index }) => {
+      const state = renderStateRef.current;
       const isParagraph = block.kind === 'paragraph';
       const segmentIndex = isParagraph ? block.item.index : -1;
       const commList = isParagraph
         ? classicCommentaries[segmentIndex] ?? EMPTY_COMMENTARIES
         : EMPTY_COMMENTARIES;
-      const isExpanded = isParagraph && expandedIndices.has(segmentIndex);
-      const isClosing = isParagraph && closingIndex === segmentIndex;
+      const isExpanded = isParagraph && state.expandedIndices.has(segmentIndex);
+      const isClosing = isParagraph && state.closingIndex === segmentIndex;
       const isActiveSearchMatch =
-        isParagraph && activeSearchSegmentId === String(segmentIndex);
+        isParagraph && state.activeSearchSegmentId === String(segmentIndex);
 
       return (
         <SefariaBlockItem
@@ -347,21 +380,17 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
           collapseScroll={collapseScroll}
           markAsMishnah={mishnahMarks[index]}
           mishnahJoinRole={mishnahJoins[index]}
-          searchQuery={searchQuery}
+          searchQuery={state.searchQuery}
           isActiveSearchMatch={isActiveSearchMatch}
           activeSearchOccurrenceIndex={
-            isActiveSearchMatch ? activeSearchOccurrenceIndex : null
+            isActiveSearchMatch ? state.activeSearchOccurrenceIndex : null
           }
         />
       );
     },
     [
-      activeSearchOccurrenceIndex,
-      activeSearchSegmentId,
       classicCommentaries,
-      closingIndex,
       collapseScroll,
-      expandedIndices,
       fontSize,
       handleCardHeight,
       handleCommentaryLayout,
@@ -369,7 +398,6 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
       mishnahJoins,
       mishnahMarks,
       palette,
-      searchQuery,
     ],
   );
 
@@ -430,6 +458,7 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
       <Animated.FlatList
         ref={scrollViewRef as never}
         data={blocks}
+        extraData={renderExtraData}
         keyExtractor={extractBlockKey}
         renderItem={renderItem}
         ListHeaderComponent={listHeader}
