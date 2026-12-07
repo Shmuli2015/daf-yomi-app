@@ -49,7 +49,7 @@ const createStyles = (theme: ReturnType<typeof useTheme>) =>
       width: 64,
       height: 64,
       borderRadius: 32,
-      backgroundColor: 'rgba(239,68,68,0.1)',
+      backgroundColor: theme.colors.dangerSurface,
       justifyContent: 'center',
       alignItems: 'center',
       marginBottom: 16,

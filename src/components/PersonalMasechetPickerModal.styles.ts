@@ -5,7 +5,8 @@ export function createPersonalMasechetPickerModalStyles(theme: Theme) {
   return StyleSheet.create({
     modalOverlay: {
       flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.6)',
+      direction: 'rtl',
+      backgroundColor: theme.colors.overlayStrong,
       justifyContent: 'flex-end',
     },
     container: {

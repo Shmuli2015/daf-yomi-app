@@ -99,7 +99,7 @@ const createStyles = (theme: ReturnType<typeof useTheme>) =>
       zIndex: 10000,
     },
     overlayDim: {
-      backgroundColor: 'rgba(0, 0, 0, 0.5)',
+      backgroundColor: theme.colors.overlayMedium,
     },
     sheetLayer: {
       position: 'absolute',

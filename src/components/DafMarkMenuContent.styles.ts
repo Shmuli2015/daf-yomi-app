@@ -46,9 +46,9 @@ export const createDafMarkMenuStyles = (theme: Theme) =>
       paddingVertical: 14,
       paddingHorizontal: 16,
       borderRadius: 14,
-      backgroundColor: 'rgba(239,68,68,0.08)',
+      backgroundColor: theme.colors.dangerSurface,
       borderWidth: 1,
-      borderColor: 'rgba(239,68,68,0.25)',
+      borderColor: theme.colors.dangerBorder,
       marginBottom: 10,
     },
     unmarkText: {

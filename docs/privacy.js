@@ -1,18 +1,14 @@
 function applyLang(lang) {
-  var isEn = lang === 'en';
-  document.documentElement.lang = isEn ? 'en' : 'he';
-  document.documentElement.dir = isEn ? 'ltr' : 'rtl';
-  document.documentElement.classList.toggle('lang-en', isEn);
-  document.documentElement.classList.toggle('lang-he', !isEn);
+  const isEn = window.applyPrivacyDocumentLang(lang);
 
-  document.querySelectorAll('.lang-btn').forEach(function (btn) {
-    var active = btn.getAttribute('data-lang') === lang;
+  document.querySelectorAll('.lang-btn').forEach((btn) => {
+    const active = btn.getAttribute('data-lang') === lang;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-selected', active ? 'true' : 'false');
   });
 
-  var hePanel = document.getElementById('privacy-he');
-  var enPanel = document.getElementById('privacy-en');
+  const hePanel = document.getElementById('privacy-he');
+  const enPanel = document.getElementById('privacy-en');
   if (hePanel) hePanel.hidden = isEn;
   if (enPanel) enPanel.hidden = !isEn;
 }
@@ -23,11 +19,11 @@ function langFromHash() {
 
 applyLang(langFromHash());
 
-document.querySelectorAll('.lang-btn').forEach(function (btn) {
-  btn.addEventListener('click', function (e) {
-    e.preventDefault();
-    var lang = btn.getAttribute('data-lang');
-    var nextHash = '#' + lang;
+document.querySelectorAll('.lang-btn').forEach((btn) => {
+  btn.addEventListener('click', (event) => {
+    event.preventDefault();
+    const lang = btn.getAttribute('data-lang');
+    const nextHash = `#${lang}`;
     if (location.hash !== nextHash) {
       history.pushState(null, '', nextHash);
     }
@@ -36,6 +32,6 @@ document.querySelectorAll('.lang-btn').forEach(function (btn) {
   });
 });
 
-window.addEventListener('popstate', function () {
+window.addEventListener('popstate', () => {
   applyLang(langFromHash());
 });

@@ -5,7 +5,8 @@ export function createPersonalMasechetDetailModalStyles(theme: Theme) {
   return StyleSheet.create({
     modalOverlay: {
       flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.6)',
+      direction: 'rtl',
+      backgroundColor: theme.colors.overlayStrong,
       justifyContent: 'flex-end',
     },
     container: {
@@ -147,7 +148,7 @@ export function createPersonalMasechetDetailModalStyles(theme: Theme) {
     },
     dafCellLearned: {
       backgroundColor: theme.colors.accentLight,
-      borderColor: 'rgba(201,150,60,0.4)',
+      borderColor: theme.colors.accentBorderStrong,
     },
     dafCellPartial: {
       backgroundColor: theme.colors.accent + '25',

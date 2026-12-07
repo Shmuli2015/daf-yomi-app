@@ -7,7 +7,7 @@ export function createQuickJumpStyles(theme: Theme) {
       flex: 1,
     },
     backdropDim: {
-      backgroundColor: 'rgba(0,0,0,0.65)',
+      backgroundColor: theme.colors.overlayStrong,
     },
     sheetLayer: {
       position: 'absolute',

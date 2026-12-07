@@ -7,7 +7,7 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'self'; form-action 'none';"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>מסע דף - אפליקציית מעקב דף יומי לאנדרואיד</title>
+    <title>מסע דף - אפליקציית מעקב דף יומי וקריאה בגמרא לאנדרואיד</title>
     <meta
       name="description"
       content="הורידו את מסע דף מגוגל פליי: מעקב דף יומי, תזכורות וקריאה בגמרא. בעברית וללא פרסומות."
@@ -25,7 +25,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap"
       rel="stylesheet"
     />
     <link rel="icon" href="icon.png" type="image/png" />
@@ -35,49 +35,45 @@
     <div class="bg-glow bg-glow--top" aria-hidden="true"></div>
     <div class="bg-glow bg-glow--bottom" aria-hidden="true"></div>
 
-    <main class="page">
-      <div class="page-grid">
-        <div class="page-intro">
-          <header class="hero">
-            <img
-              class="logo"
-              src="icon.png"
-              width="88"
-              height="88"
-              alt="לוגו מסע דף"
-              decoding="async"
-            />
-            <h1>מסע דף</h1>
-            <p class="tagline">מעקב דף יומי וקריאה בגמרא. בעברית וללא פרסומות</p>
-          </header>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#top">
+          <img class="brand-logo" src="icon.png" width="36" height="36" alt="לוגו מסע דף" decoding="async" />
+          <span class="brand-name">מסע דף</span>
+        </a>
+        <nav class="topnav" aria-label="ניווט ראשי">
+          <a href="#features">יתרונות</a>
+          <a href="#screens">צילומי מסך</a>
+          <a href="#install">התקנה</a>
+          <a href="privacy.html">פרטיות</a>
+        </nav>
+        <a
+          class="topbar-cta"
+          href="https://play.google.com/store/apps/details?id=com.masadaf.app"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          הורדה חינם
+        </a>
+      </div>
+    </header>
 
-          <div class="phone-preview" aria-hidden="true">
-            <div class="phone">
-              <div class="phone-screen">
-                <div class="phone-island"></div>
-                <p class="mock-hebrew">מסע דף</p>
-                <p class="mock-date">דף היום</p>
-                <div class="mock-card">
-                  <p class="mock-badge">דף יומי</p>
-                  <p class="mock-masechet">ברכות</p>
-                  <p class="mock-daf">דף ב</p>
-                  <div class="mock-mark">למדתי</div>
-                </div>
-                <div class="mock-streak">
-                  <span class="mock-streak-value">12</span>
-                  <span>ימי רצף לימוד</span>
-                </div>
-                <div class="mock-tabs">
-                  <span class="is-active">ראשי</span>
-                  <span>לוח</span>
-                  <span>ש״ס</span>
-                  <span>הגדרות</span>
-                </div>
-              </div>
-            </div>
-          </div>
+    <main id="top" class="page">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="hero-pill">
+            <span class="hero-pill-dot" aria-hidden="true"></span>
+            חינם · ללא פרסומות · פרטיות מלאה
+          </p>
+          <h1 class="hero-title">
+            הדף היומי שלך,
+            <span class="hero-title-accent">מסודר ונקי במקום אחד</span>
+          </h1>
+          <p class="hero-subtitle">
+            מעקב לימוד יומי, קורא גמרא מנוקד עם רש״י, תוספות, שטיינזלץ וחברותא, לוח שנה עברי מלא ותזכורות יומיות מדויקות.
+          </p>
 
-          <section class="download-section" aria-label="הורדה">
+          <div class="hero-actions">
             <a
               class="play-badge"
               href="https://play.google.com/store/apps/details?id=com.masadaf.app"
@@ -97,6 +93,207 @@
               </span>
             </a>
 
+            <a class="secondary-cta" href="#apk-install">
+              <span>הורדת קובץ APK</span>
+              <span class="secondary-cta-arrow" aria-hidden="true">↓</span>
+            </a>
+          </div>
+
+          <div class="hero-stats" aria-label="נתוני האפליקציה">
+            <div class="hero-stat">
+              <span class="hero-stat-value">2,711</span>
+              <span class="hero-stat-label">דפים בש״ס</span>
+            </div>
+            <div class="hero-stat-divider" aria-hidden="true"></div>
+            <div class="hero-stat">
+              <span class="hero-stat-value">100%</span>
+              <span class="hero-stat-label">נשמר במכשיר</span>
+            </div>
+            <div class="hero-stat-divider" aria-hidden="true"></div>
+            <div class="hero-stat">
+              <span class="hero-stat-value">0</span>
+              <span class="hero-stat-label">פרסומות ומעקב</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-showcase">
+          <div class="phone-halo" aria-hidden="true"></div>
+          <div class="phone-frame">
+            <img
+              id="hero-phone-img"
+              class="phone-screen-img"
+              src="screenshots/01-home-daf-yomi.jpg"
+              width="1080"
+              height="2400"
+              alt="מסך הבית של אפליקציית מסע דף"
+              decoding="async"
+            />
+          </div>
+          <div class="phone-switcher" role="tablist" aria-label="תצוגת מסכי האפליקציה">
+            <button
+              type="button"
+              class="switcher-btn is-active"
+              role="tab"
+              aria-selected="true"
+              data-src="screenshots/01-home-daf-yomi.jpg"
+              data-alt="מסך הבית של אפליקציית מסע דף"
+            >
+              דף היום
+            </button>
+            <button
+              type="button"
+              class="switcher-btn"
+              role="tab"
+              aria-selected="false"
+              data-src="screenshots/02-reader.jpg"
+              data-alt="קורא הגמרא עם פירושים"
+            >
+              קורא הגמרא
+            </button>
+            <button
+              type="button"
+              class="switcher-btn"
+              role="tab"
+              aria-selected="false"
+              data-src="screenshots/03-calendar.jpg"
+              data-alt="לוח שנה עברי למעקב דף יומי"
+            >
+              לוח עברי
+            </button>
+            <button
+              type="button"
+              class="switcher-btn"
+              role="tab"
+              aria-selected="false"
+              data-src="screenshots/04-shas-progress.jpg"
+              data-alt="מסך התקדמות בש״ס"
+            >
+              מעקב ש״ס
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" class="section">
+        <div class="section-head">
+          <h2 class="section-title">כל מה שצריך ללימוד קבוע ונעים</h2>
+          <p class="section-desc">חוויית לימוד תורנית נקייה ומהירה, בנויה במיוחד לעברית ומתאימה גם ללימוד ללא רשת.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              </svg>
+            </div>
+            <h3>קורא גמרא ופירושים</h3>
+            <p>גמרא מנוקדת עם רש״י, תוספות, שטיינזלץ וחברותא, כולל חיפוש, גודל גופן מותאם והורדה לאופליין.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 20V10" />
+                <path d="M12 20V4" />
+                <path d="M6 20v-6" />
+              </svg>
+            </div>
+            <h3>מעקב ש״ס ומסלול אישי</h3>
+            <p>תצוגה ברורה לפי סדרים ומסכתות, סימון חצי דף, נקודת עצירה, ומסלול לימוד אישי לפי הקצב שלך.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 6v6l4 2" />
+              </svg>
+            </div>
+            <h3>לוח עברי ותזכורות מדויקות</h3>
+            <p>לוח חודשי עברי מלא עם חגי ישראל והדף היומי, לצד תזכורות יומיות בשעה המדויקת שתבחר.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+            </div>
+            <h3>פרטיות מלאה במכשיר</h3>
+            <p>ללא חשבון, ללא פרסומות וללא מעקב שיווקי. כל היסטוריית הלימוד נשמרת אצלך עם אפשרות גיבוי.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="screens" class="section">
+        <div class="section-head">
+          <h2 class="section-title">הצצה לתוך האפליקציה</h2>
+          <p class="section-desc">ממשק בהיר וכהה, ברור ונוח לקריאה יומיומית.</p>
+        </div>
+
+        <div class="gallery-grid">
+          <figure class="gallery-item">
+            <img src="screenshots/01-home-daf-yomi.jpg" width="1080" height="2400" alt="מסך הבית והדף היומי" loading="lazy" decoding="async" />
+            <figcaption>דף היום ורצף לימוד</figcaption>
+          </figure>
+          <figure class="gallery-item">
+            <img src="screenshots/02-reader.jpg" width="1080" height="2400" alt="קורא הגמרא והפירושים" loading="lazy" decoding="async" />
+            <figcaption>גמרא, רש״י, שטיינזלץ וחברותא</figcaption>
+          </figure>
+          <figure class="gallery-item">
+            <img src="screenshots/03-calendar.jpg" width="1080" height="2400" alt="לוח שנה עברי" loading="lazy" decoding="async" />
+            <figcaption>לוח שנה עברי חודשי</figcaption>
+          </figure>
+          <figure class="gallery-item">
+            <img src="screenshots/04-shas-progress.jpg" width="1080" height="2400" alt="התקדמות בש״ס" loading="lazy" decoding="async" />
+            <figcaption>התקדמות בכל הש״ס</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="install" class="section">
+        <div class="section-head">
+          <h2 class="section-title">התקנה פשוטה תוך שניות</h2>
+          <p class="section-desc">מומלץ להתקין דרך Google Play לקבלת עדכונים אוטומטיים.</p>
+        </div>
+
+        <div class="install-grid">
+          <div class="install-card install-card--primary">
+            <span class="install-badge">מומלץ</span>
+            <h3>התקנה מ-Google Play</h3>
+            <p class="install-lead">התקנה רשמית עם עדכונים אוטומטיים ישירות מהחנות.</p>
+            <ol class="steps-list">
+              <li><span class="step-num">1</span><span>לחצו על כפתור <strong>Google Play</strong></span></li>
+              <li><span class="step-num">2</span><span>התקינו את <strong>מסע דף</strong> מהחנות</span></li>
+              <li><span class="step-num">3</span><span>פתחו את האפליקציה והתחילו ללמוד</span></li>
+            </ol>
+            <a
+              class="play-badge play-badge--wide"
+              href="https://play.google.com/store/apps/details?id=com.masadaf.app"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg class="play-badge-icon" viewBox="16 12 44 46" aria-hidden="true">
+                <path fill="#ea4335" d="m36.6 34.4-18.9 20a5 5 0 0 0 7.6 3l21.2-12.2-10-10.8h.1Z" />
+                <path fill="#fbbc04" d="m55.7 31-9.2-5.3-10.3 9.2 10.3 10.3 9.2-5.2c1.6-1 2.6-2.6 2.6-4.5s-1-3.6-2.6-4.5Z" />
+                <path fill="#4285f4" d="m17.7 16.4-.1 1.4V53l.1 1.3L37.2 35 17.7 16.4Z" />
+                <path fill="#34a853" d="m36.7 35.4 9.8-9.7-21.2-12.3a5.1 5.1 0 0 0-7.6 3l19 19Z" />
+              </svg>
+              <span class="play-badge-copy">
+                <span class="play-badge-kicker">להורדה מ</span>
+                <span class="play-badge-name" dir="ltr">Google Play</span>
+              </span>
+            </a>
+          </div>
+
+          <div id="apk-install" class="install-card">
+            <span class="install-badge install-badge--muted">התקנה ידנית</span>
+            <h3>הורדת קובץ APK</h3>
+            <p class="install-lead">למכשירים ללא גישה לחנות Google Play. העדכון נמצא ב<strong>הגדרות</strong> ← <strong>בדוק עדכונים</strong>.</p>
+
             <p id="version-line" class="version-line" aria-live="polite">
               <span class="version-spinner" aria-hidden="true"></span>
               טוען פרטי גרסה…
@@ -104,7 +301,7 @@
 
             <a
               id="download-btn"
-              class="download-btn download-btn--apk"
+              class="download-btn"
               href="#"
               aria-disabled="true"
               rel="noopener noreferrer"
@@ -121,99 +318,23 @@
                 <span id="download-btn-version" class="download-btn-version"></span>
               </span>
             </a>
-            <p class="apk-warning">
-              אם האפליקציה כבר מותקנת מ-Google Play, אל תתקינו מעליה את קובץ ה-APK. החתימות שונות וההתקנה תיכשל. אותו דבר אם התקנתם קודם מהקובץ.
-            </p>
-            <p class="trust-line">ללא חשבון · ללא מעקב שיווקי · ללא פרסומות</p>
-            <p class="update-hint">
-              התקנתם מ-Google Play? העדכון מגיע מהחנות. התקנתם מקובץ? העדכון נמצא ב<strong class="highlight-text">הגדרות</strong> ← <strong class="highlight-text">בדוק עדכונים</strong>
-            </p>
+
             <p id="status" class="status" aria-live="polite"></p>
-          </section>
-
-          <ul class="benefits" aria-label="יתרונות האפליקציה">
-            <li class="benefit">
-              <span class="benefit-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-                </svg>
-              </span>
-              <span>גמרא עם רש״י, תוספות ושטיינזלץ</span>
-            </li>
-            <li class="benefit">
-              <span class="benefit-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="10" />
-                  <path d="M12 6v6l4 2" />
-                </svg>
-              </span>
-              <span>תזכורות יומיות</span>
-            </li>
-            <li class="benefit">
-              <span class="benefit-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                </svg>
-              </span>
-              <span>פרטיות מלאה. הכל נשמר במכשיר</span>
-            </li>
-          </ul>
+            <p class="apk-warning">
+              שימו לב: אם האפליקציה כבר מותקנת מ-Google Play, אל תתקינו מעליה את קובץ ה-APK. החתימות שונות וההתקנה תיכשל.
+            </p>
+          </div>
         </div>
-
-        <div class="page-details">
-          <section class="steps" aria-label="הוראות התקנה">
-            <div class="steps-block">
-              <h2 class="steps-title">התקנה מ-Google Play</h2>
-              <ol class="steps-list">
-                <li class="step">
-                  <span class="step-num" aria-hidden="true">1</span>
-                  <p class="step-text">לחצו על התג של <strong class="highlight-action">Google Play</strong></p>
-                </li>
-                <li class="step">
-                  <span class="step-num" aria-hidden="true">2</span>
-                  <p class="step-text">התקינו את <strong class="highlight-app">מסע דף</strong> מהחנות</p>
-                </li>
-                <li class="step">
-                  <span class="step-num" aria-hidden="true">3</span>
-                  <p class="step-text">פתחו את האפליקציה והתחילו ללמוד</p>
-                </li>
-              </ol>
-            </div>
-            <div class="steps-block">
-              <h2 class="steps-title">התקנה מקובץ</h2>
-              <ol class="steps-list">
-                <li class="step">
-                  <span class="step-num" aria-hidden="true">1</span>
-                  <div class="step-body">
-                    <p class="step-text">לחצו על <strong class="highlight-action">הורדת קובץ APK</strong></p>
-                    <p class="step-note">אם מופיעה התראה שהקובץ עלול להזיק, אשרו <strong class="highlight-action">הורדה בכל זאת</strong></p>
-                  </div>
-                </li>
-                <li class="step">
-                  <span class="step-num" aria-hidden="true">2</span>
-                  <p class="step-text">פתחו את קובץ ה-APK שהורדתם</p>
-                </li>
-                <li class="step">
-                  <span class="step-num" aria-hidden="true">3</span>
-                  <p class="step-text">אשרו את ההתקנה במכשיר (<strong class="highlight-text">התקן</strong>)</p>
-                </li>
-                <li class="step">
-                  <span class="step-num" aria-hidden="true">4</span>
-                  <p class="step-text">פתחו את <strong class="highlight-app">מסע דף</strong> והתחילו ללמוד</p>
-                </li>
-              </ol>
-            </div>
-          </section>
-        </div>
-      </div>
-
-      <footer class="credits">
-        <span>פותח ע״י שמואל רוזנברג</span>
-        <span class="credits-dot" aria-hidden="true">•</span>
-        <a href="privacy.html">מדיניות פרטיות</a>
-      </footer>
+      </section>
     </main>
+
+    <footer class="credits">
+      <span>מסע דף · פותח ע״י שמואל רוזנברג</span>
+      <span class="credits-dot" aria-hidden="true">•</span>
+      <a href="privacy.html">מדיניות פרטיות</a>
+    </footer>
+
     <script src="app.js"></script>
+    <script src="landing.js"></script>
   </body>
 </html>
