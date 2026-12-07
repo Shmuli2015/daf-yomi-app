@@ -27,7 +27,7 @@ export function createBottomSheetModalStyles(theme: Theme) {
       borderRightWidth: 1,
       borderColor: theme.colors.border,
       maxHeight: '90%',
-      shadowColor: '#000',
+      ...theme.shadow.hero,
       shadowOffset: { width: 0, height: -4 },
       shadowOpacity: 0.25,
       shadowRadius: 16,

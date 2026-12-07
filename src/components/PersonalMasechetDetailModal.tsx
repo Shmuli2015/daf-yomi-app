@@ -195,7 +195,7 @@ export default function PersonalMasechetDetailModal({
                   <Ionicons
                     name={isHomeActive ? 'bookmark' : 'bookmark-outline'}
                     size={16}
-                    color={isHomeActive ? '#FFF' : theme.colors.accent}
+                    color={isHomeActive ? theme.colors.white : theme.colors.accent}
                   />
                   <Text style={[styles.homeToggleText, isHomeActive && styles.homeToggleTextActive]}>
                     {isHomeActive ? 'הסר ממסך הבית' : 'הצג במסך הבית'}

@@ -272,7 +272,7 @@ const createStyles = (theme: ReturnType<typeof useTheme>) =>
       marginBottom: 10,
     },
     primaryLabel: {
-      color: '#fff',
+      color: theme.colors.white,
       fontWeight: '900',
       fontSize: 16,
     },

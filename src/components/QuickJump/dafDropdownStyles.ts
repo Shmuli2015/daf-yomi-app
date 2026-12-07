@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import type { Theme } from '../../theme';
 
 export function createDafDropdownStyles(theme: Theme) {
@@ -38,7 +38,8 @@ export function createDafDropdownStyles(theme: Theme) {
       fontSize: 14,
       fontWeight: '600',
       color: theme.colors.textPrimary,
-      textAlign: 'right',
+      textAlign: Platform.OS === 'web' ? 'right' : 'left',
+      writingDirection: 'rtl',
     },
     itemTextSelected: {
       color: theme.colors.accent,

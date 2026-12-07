@@ -1,0 +1,273 @@
+import {
+  batchUpdatePersonalTrackRecords,
+  getPersonalDailyGoals,
+  getPersonalTrackRecords,
+  setPersonalPaceConfig as persistPersonalPaceConfig,
+  setPinnedPersonalMasechtot as persistPinnedPersonalMasechtot,
+  setStudyFocusMode as persistStudyFocusMode,
+  updatePersonalTrackRecord,
+  upsertPersonalDailyGoal,
+} from '../../db/database';
+import { resolveAmudMark } from '../../utils/dafStatus';
+import {
+  resolvePersonalAmudProgress,
+  resolvePersonalAmudUnmark,
+} from '../../utils/personalAmudProgress';
+import { parsePersonalPaceConfig } from '../../utils/personalPaceConfig';
+import { isPersonalTrackEnabled } from '../../utils/personalTrack';
+import {
+  addPinnedPersonalMasechet,
+  promotePinnedPersonalMasechet,
+  removePinnedPersonalMasechet,
+} from '../../utils/pinnedPersonalMasechtot';
+import {
+  buildProgressCache,
+  updateMasechetProgressInCache,
+} from '../../utils/progressCache';
+import { rescheduleStudyReminders } from '../../utils/rescheduleStudyReminders';
+import { rescheduleRemindersIfPersonalOnly } from '../storeHelpers';
+import type { AppSliceCreator, PersonalTrackSlice } from '../types';
+
+export const createPersonalTrackSlice: AppSliceCreator<PersonalTrackSlice> = (
+  set,
+  get,
+) => ({
+  personalTrackRecords: [],
+  activePersonalMasechet: null,
+  pinnedPersonalMasechtot: [],
+  personalDailyGoals: [],
+
+  refreshPersonalTrack: (masechetIdentifier?: string) => {
+    const personalTrackRecords = getPersonalTrackRecords();
+    const personalRecords = isPersonalTrackEnabled(get().settings)
+      ? personalTrackRecords
+      : [];
+    const { history, recordByDate, progressCache } = get();
+    const cache =
+      masechetIdentifier && progressCache
+        ? updateMasechetProgressInCache(
+            progressCache,
+            masechetIdentifier,
+            history,
+            personalRecords,
+            recordByDate,
+          )
+        : buildProgressCache(history, personalRecords, recordByDate);
+    set({ personalTrackRecords, progressCache: cache });
+    if (masechetIdentifier) {
+      rescheduleRemindersIfPersonalOnly(get().settings);
+    }
+  },
+
+  setActivePersonalMasechet: (masechetEn) => {
+    if (masechetEn) {
+      get().pinPersonalMasechet(masechetEn);
+      return;
+    }
+    get().clearActivePersonalMasechet();
+  },
+
+  clearActivePersonalMasechet: () => {
+    persistPinnedPersonalMasechtot([]);
+    const settings = get().settings;
+    if (settings) {
+      const config = parsePersonalPaceConfig(settings.personal_pace_config);
+      if (config.queuedNextMasechet) {
+        persistPersonalPaceConfig({ ...config, queuedNextMasechet: null });
+      }
+    }
+    get().refreshSettings();
+    get().refreshPersonalTrack();
+    rescheduleRemindersIfPersonalOnly(get().settings);
+  },
+
+  pinPersonalMasechet: (masechetEn) => {
+    persistPinnedPersonalMasechtot(
+      addPinnedPersonalMasechet(get().pinnedPersonalMasechtot, masechetEn),
+    );
+    get().refreshSettings();
+    get().refreshPersonalTrack();
+    rescheduleRemindersIfPersonalOnly(get().settings);
+  },
+
+  unpinPersonalMasechet: (masechetEn) => {
+    persistPinnedPersonalMasechtot(
+      removePinnedPersonalMasechet(get().pinnedPersonalMasechtot, masechetEn),
+    );
+    get().refreshSettings();
+    get().refreshPersonalTrack();
+    rescheduleRemindersIfPersonalOnly(get().settings);
+  },
+
+  promotePersonalMasechet: (masechetEn) => {
+    persistPinnedPersonalMasechtot(
+      promotePinnedPersonalMasechet(get().pinnedPersonalMasechtot, masechetEn),
+    );
+    get().refreshSettings();
+    get().refreshPersonalTrack();
+    rescheduleRemindersIfPersonalOnly(get().settings);
+  },
+
+  setStudyFocusMode: (mode) => {
+    persistStudyFocusMode(mode);
+    get().refreshSettings();
+    get().refreshPersonalTrack();
+    void rescheduleStudyReminders();
+  },
+
+  setPersonalPaceConfig: (config) => {
+    persistPersonalPaceConfig(config);
+    get().refreshSettings();
+    rescheduleRemindersIfPersonalOnly(get().settings);
+  },
+
+  setQueuedNextPersonalMasechet: (masechetEn) => {
+    const settings = get().settings;
+    if (!settings) return;
+    const config = parsePersonalPaceConfig(settings.personal_pace_config);
+    const next = masechetEn?.trim() || null;
+    if (config.queuedNextMasechet === next) return;
+    get().setPersonalPaceConfig({ ...config, queuedNextMasechet: next });
+  },
+
+  activateQueuedNextPersonalMasechet: () => {
+    const settings = get().settings;
+    if (!settings) return false;
+    const config = parsePersonalPaceConfig(settings.personal_pace_config);
+    const queued = config.queuedNextMasechet;
+    if (!queued) return false;
+    get().setPersonalPaceConfig({ ...config, queuedNextMasechet: null });
+    get().promotePersonalMasechet(queued);
+    return true;
+  },
+
+  refreshPersonalDailyGoals: () => {
+    set({ personalDailyGoals: getPersonalDailyGoals() });
+  },
+
+  savePersonalDailyGoal: (goal) => {
+    upsertPersonalDailyGoal(goal);
+    set({ personalDailyGoals: getPersonalDailyGoals() });
+  },
+
+  markPersonalAmudLearned: (masechetEn, dafNum, amud) => {
+    if (!isPersonalTrackEnabled(get().settings)) return;
+    const existing = get().personalTrackRecords.find(
+      (r) => r.masechet === masechetEn && r.daf_num === dafNum,
+    );
+    const resolved = resolvePersonalAmudProgress({
+      masechet: masechetEn,
+      dafNum,
+      existing,
+      amud,
+    });
+    updatePersonalTrackRecord(masechetEn, dafNum, resolved.status, resolved.amud);
+    get().refreshPersonalTrack(masechetEn);
+  },
+
+  unmarkPersonalAmud: (masechetEn, dafNum, amud) => {
+    if (!isPersonalTrackEnabled(get().settings)) return;
+    const existing = get().personalTrackRecords.find(
+      (r) => r.masechet === masechetEn && r.daf_num === dafNum,
+    );
+    const resolved = resolvePersonalAmudUnmark({ existing, amud });
+    updatePersonalTrackRecord(masechetEn, dafNum, resolved.status, resolved.amud);
+    get().refreshPersonalTrack(masechetEn);
+  },
+
+  togglePersonalDafLearned: (masechetEn, dafNum) => {
+    if (!isPersonalTrackEnabled(get().settings)) return;
+    const { personalTrackRecords } = get();
+    const existing = personalTrackRecords.find(
+      (r) => r.masechet === masechetEn && r.daf_num === dafNum,
+    );
+    const newStatus = existing?.status === 'learned' ? 'none' : 'learned';
+    updatePersonalTrackRecord(masechetEn, dafNum, newStatus, null);
+    get().refreshPersonalTrack(masechetEn);
+  },
+
+  markPersonalDafLearned: (masechetEn, dafNum) => {
+    if (!isPersonalTrackEnabled(get().settings)) return;
+    updatePersonalTrackRecord(masechetEn, dafNum, 'learned', null);
+    get().refreshPersonalTrack(masechetEn);
+  },
+
+  markPersonalPartialAmud: (masechetEn, dafNum, amud) => {
+    if (!isPersonalTrackEnabled(get().settings)) return;
+    const { personalTrackRecords } = get();
+    const existing = personalTrackRecords.find(
+      (r) => r.masechet === masechetEn && r.daf_num === dafNum,
+    );
+    const resolved = resolveAmudMark(existing, amud);
+    updatePersonalTrackRecord(
+      masechetEn,
+      dafNum,
+      resolved.status,
+      resolved.amud,
+    );
+    get().refreshPersonalTrack(masechetEn);
+  },
+
+  setPersonalDafStopPoint: (masechetEn, dafNum, stopPoint) => {
+    if (!isPersonalTrackEnabled(get().settings)) return;
+    const cleanNote = stopPoint?.trim() || null;
+    const { personalTrackRecords } = get();
+    const existing = personalTrackRecords.find(
+      (r) => r.masechet === masechetEn && r.daf_num === dafNum,
+    );
+    if (!cleanNote) {
+      if (existing?.amud) {
+        updatePersonalTrackRecord(
+          masechetEn,
+          dafNum,
+          'partial',
+          existing.amud,
+          null,
+        );
+      } else {
+        updatePersonalTrackRecord(masechetEn, dafNum, 'none', null, null);
+      }
+    } else {
+      updatePersonalTrackRecord(
+        masechetEn,
+        dafNum,
+        'partial',
+        existing?.amud ?? null,
+        cleanNote,
+      );
+    }
+    get().refreshPersonalTrack(masechetEn);
+  },
+
+  setPersonalDafStudyStatus: (masechetEn, dafNum, status, amud = null) => {
+    if (!isPersonalTrackEnabled(get().settings)) return;
+    updatePersonalTrackRecord(masechetEn, dafNum, status, amud);
+    get().refreshPersonalTrack(masechetEn);
+  },
+
+  batchMarkPersonalDafim: (masechetEn, dafNums) => {
+    if (!isPersonalTrackEnabled(get().settings) || dafNums.length === 0) return;
+    batchUpdatePersonalTrackRecords(
+      dafNums.map((dafNum) => ({
+        masechet: masechetEn,
+        dafNum,
+        status: 'learned',
+        amud: null,
+      })),
+    );
+    get().refreshPersonalTrack(masechetEn);
+  },
+
+  batchUnmarkPersonalDafim: (masechetEn, dafNums) => {
+    if (!isPersonalTrackEnabled(get().settings) || dafNums.length === 0) return;
+    batchUpdatePersonalTrackRecords(
+      dafNums.map((dafNum) => ({
+        masechet: masechetEn,
+        dafNum,
+        status: 'none',
+        amud: null,
+      })),
+    );
+    get().refreshPersonalTrack(masechetEn);
+  },
+});

@@ -2,6 +2,7 @@ import React from 'react';
 import { TouchableOpacity, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { numberToGematria } from '../../data/shas';
+import { useTheme } from '../../theme';
 import { getDafCellAccessibilityLabel } from './dafCellAccessibility';
 
 interface DafCellProps {
@@ -34,7 +35,7 @@ interface DafCellProps {
 }
 
 const DafCell = React.memo(
-  ({
+  function DafCell({
     dafNum,
     isLearned,
     isPartial = false,
@@ -46,7 +47,8 @@ const DafCell = React.memo(
     onPress,
     onLongPress,
     styles,
-  }: DafCellProps) => {
+  }: DafCellProps) {
+    const theme = useTheme();
     const isBoth = isLearned && isPersonalLearned;
     const isPrimaryLearned = mode === 'personal' ? isPersonalLearned : isLearned;
     const isPrimaryPartial = mode === 'personal' ? isPersonalPartial : isPartial;
@@ -107,7 +109,7 @@ const DafCell = React.memo(
       >
         {isBoth ? (
           <View style={styles.dafCornerStar}>
-            <Ionicons name="star" size={8} color="#C9963C" />
+            <Ionicons name="star" size={8} color={theme.colors.accent} />
           </View>
         ) : (isSecondaryLearned || isSecondaryPartial) && !isPrimaryLearned && !isPrimaryPartial ? (
           <View style={styles.dafCornerDot} />

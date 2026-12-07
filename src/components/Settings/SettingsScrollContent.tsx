@@ -20,11 +20,7 @@ import SettingsOfflineSection from './Sections/SettingsOfflineSection';
 import SettingsHelpSection from './Sections/SettingsHelpSection';
 import SettingsUpdatesSection from './Sections/SettingsUpdatesSection';
 import SettingsDevSection from './Sections/SettingsDevSection';
-import InfoModal from '../InfoModal';
-import ContentLicensesModal from './Modals/ContentLicensesModal';
-import SiyumNusachModal from './Modals/SiyumNusachModal';
-import SupportFormModal from '../SupportForm/SupportFormModal';
-import { SUPPORT_EMAIL } from '../../supportContact';
+import SettingsHelpModals from './Modals/SettingsHelpModals';
 import { matchesSetting } from '../../utils/settingsSearch';
 import {
   AUTO_UPDATE_ITEM,
@@ -537,35 +533,19 @@ export default function SettingsScrollContent({
         </View>
       </Animated.ScrollView>
 
-      <SupportFormModal
-        visible={supportFormVisible}
-        onClose={closeSupportForm}
-        onMailOpenFailed={openMailHint}
-      />
-
-      <InfoModal
-        visible={mailHintVisible}
-        onClose={closeMailHint}
-        title="לא נפתחה אפליקציית המייל"
-        message="לפעמים המכשיר לא מפנה לאפליקציית דוא״ל. ניתן להעתיק את הכתובת ולכתוב אלינו מכל אפליקציה."
-        emphasis={SUPPORT_EMAIL}
-        secondaryLabel="העתק כתובת"
-        onSecondary={() => {
-          void copySupportEmail();
-          closeMailHint();
-        }}
-      />
-
-      <ContentLicensesModal
-        visible={licensesVisible}
-        onClose={closeLicenses}
-      />
-
-      <SiyumNusachModal
-        visible={siyumNusachVisible}
-        onClose={closeSiyumNusach}
-        initialMasechetEn={todayMasechetEn}
-        initialMasechetHe={todayMasechet}
+      <SettingsHelpModals
+        supportFormVisible={supportFormVisible}
+        onCloseSupportForm={closeSupportForm}
+        onOpenMailHint={openMailHint}
+        mailHintVisible={mailHintVisible}
+        onCloseMailHint={closeMailHint}
+        onCopySupportEmail={copySupportEmail}
+        licensesVisible={licensesVisible}
+        onCloseLicenses={closeLicenses}
+        siyumNusachVisible={siyumNusachVisible}
+        onCloseSiyumNusach={closeSiyumNusach}
+        todayMasechetEn={todayMasechetEn}
+        todayMasechet={todayMasechet}
       />
     </>
   );

@@ -16,8 +16,9 @@
     "build:apk": "node scripts/buildLocalApk.js preview",
     "build:apk:debug": "node scripts/buildLocalApk.js debug",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint src App.tsx index.ts",
     "test": "jest",
-    "ci": "npm run typecheck && npm test -- --ci && npx expo-doctor"
+    "ci": "npm run typecheck && npm run lint && npm test -- --ci && npx expo-doctor"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
@@ -68,6 +69,8 @@
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
     "babel-preset-expo": "~58.0.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "^58.0.4",
     "expo-doctor": "1.21.6",
     "jest": "~30.5.2",
     "ts-jest": "^29.4.12",
