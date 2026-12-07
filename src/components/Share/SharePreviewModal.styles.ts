@@ -105,6 +105,17 @@ export function createSharePreviewModalStyles(theme: Theme) {
       fontSize: 16,
       fontWeight: '800',
     },
+    secondaryButton: {
+      alignSelf: 'center',
+      paddingVertical: 12,
+      paddingHorizontal: 24,
+      marginTop: 6,
+    },
+    secondaryText: {
+      color: theme.colors.accent,
+      fontSize: 15,
+      fontWeight: '700',
+    },
     captureHost: {
       position: 'absolute',
       left: -10000,

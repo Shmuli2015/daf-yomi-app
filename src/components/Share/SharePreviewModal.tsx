@@ -24,6 +24,7 @@ interface SharePreviewModalProps {
   visible: boolean;
   onClose: () => void;
   data: ShareProgressData | null;
+  secondaryAction?: { label: string; onPress: () => void };
 }
 
 const SHARE_THEME_TABS: Array<{
@@ -41,6 +42,7 @@ export default function SharePreviewModal({
   visible,
   onClose,
   data,
+  secondaryAction,
 }: SharePreviewModalProps) {
   const theme = useTheme();
   const styles = useMemo(() => createSharePreviewModalStyles(theme), [theme]);
@@ -146,6 +148,18 @@ export default function SharePreviewModal({
             <Text style={styles.shareText}>שתף תמונה</Text>
           )}
         </TouchableOpacity>
+
+        {secondaryAction ? (
+          <TouchableOpacity
+            style={styles.secondaryButton}
+            onPress={secondaryAction.onPress}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={secondaryAction.label}
+          >
+            <Text style={styles.secondaryText}>{secondaryAction.label}</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       <View style={styles.captureHost} pointerEvents="none" collapsable={false}>

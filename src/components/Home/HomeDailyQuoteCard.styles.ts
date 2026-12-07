@@ -19,6 +19,12 @@ export const createHomeDailyQuoteCardStyles = (theme: ReturnType<typeof useTheme
       ...StyleSheet.absoluteFill,
       backgroundColor: theme.colors.accentLight,
     },
+    quoteMark: {
+      position: 'absolute',
+      bottom: -10,
+      end: 14,
+      opacity: 0.1,
+    },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -66,8 +72,8 @@ export const createHomeDailyQuoteCardStyles = (theme: ReturnType<typeof useTheme
       alignSelf: 'stretch',
     },
     quoteText: {
-      fontSize: 15,
-      lineHeight: 24,
+      fontSize: 17,
+      lineHeight: 28,
       fontWeight: '600',
       color: theme.colors.textPrimary,
       textAlign: Platform.OS === 'web' ? 'right' : 'left',
