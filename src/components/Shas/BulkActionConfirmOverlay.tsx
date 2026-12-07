@@ -160,7 +160,7 @@ const createStyles = (theme: ReturnType<typeof useTheme>) =>
       alignItems: 'center',
     },
     confirmBtnText: {
-      color: '#FFFFFF',
+      color: theme.colors.white,
       fontWeight: '700',
       fontSize: 16,
     },

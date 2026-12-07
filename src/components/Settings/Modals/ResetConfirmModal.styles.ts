@@ -1,4 +1,4 @@
-﻿import { StyleSheet, Platform } from 'react-native';
+import { StyleSheet, Platform } from 'react-native';
 import { Theme } from '../../../theme';
 
 export function createResetConfirmModalStyles(theme: Theme) {
@@ -114,7 +114,7 @@ export function createResetConfirmModalStyles(theme: Theme) {
     confirmButtonText: {
       fontSize: 15,
       fontWeight: '700',
-      color: '#ffffff',
+      color: theme.colors.white,
     },
   });
 }

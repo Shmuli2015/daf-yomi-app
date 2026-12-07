@@ -1,4 +1,4 @@
-import { StyleSheet, Platform } from 'react-native';
+import { StyleSheet } from 'react-native';
 import type { Theme } from '../../theme';
 import { getShareCardPalette } from '../Share/shareCardTheme';
 

@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, View, StyleSheet, useWindowDimensions } from 'react-native';
+import React, { useCallback, useEffect, useMemo } from 'react';
+import { View, useWindowDimensions } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
@@ -8,16 +8,9 @@ import { useSharedValue } from 'react-native-reanimated';
 import TzuratHeader from '../components/TzuratHadaf/TzuratHeader';
 import TzuratNavigationBar from '../components/TzuratHadaf/TzuratNavigationBar';
 import FullscreenExitButton from '../components/TzuratHadaf/FullscreenExitButton';
-import TzuratMarkTrackModal from '../components/TzuratHadaf/TzuratMarkTrackModal';
-import SiyumModal from '../components/Siyum/SiyumModal';
-import ConfirmModal from '../components/ConfirmModal';
-import DafMarkMenuModal from '../components/DafMarkMenuModal';
-import TzuratStopPointModal from '../components/TzuratHadaf/TzuratStopPointModal';
 import TzuratStopPointToast from '../components/TzuratHadaf/TzuratStopPointToast';
-import GuideModal from '../components/Guide/GuideModalGate';
-import SupportFormModal from '../components/SupportForm/SupportFormModal';
-import QuickJumpModal from '../components/QuickJump/QuickJumpModal';
-import ReaderToolbar, { type ReaderTheme } from '../components/SefariaReader/ReaderToolbar';
+import TzuratHadafModals from '../components/TzuratHadaf/TzuratHadafModals';
+import ReaderToolbar from '../components/SefariaReader/ReaderToolbar';
 import ReaderModePane from '../components/SefariaReader/ReaderModePane';
 import ReaderPersistentPanes from '../components/SefariaReader/ReaderPersistentPanes';
 import ReaderSearchBar from '../components/SefariaReader/ReaderSearchBar';
@@ -25,25 +18,26 @@ import SefariaTextContainer from '../components/SefariaReader/SefariaTextContain
 import SteinsaltzTextContainer from '../components/SefariaReader/SteinsaltzTextContainer';
 import ChavrutaTextContainer from '../components/ChavrutaReader/ChavrutaTextContainer';
 import AutoScrollFloatingBar from '../components/SefariaReader/AutoScrollFloatingBar';
-import type { AutoScrollSpeedLevel } from '../hooks/useAutoScroll';
-import { buildReaderPositionKey } from '../utils/readerPositionAnchors';
 import ChavrutaUnavailableState from '../components/ChavrutaReader/ChavrutaUnavailableState';
 import ReadingProgressBar from '../components/SefariaReader/ReadingProgressBar';
+import { buildReaderPositionKey } from '../utils/readerPositionAnchors';
 import { useDafReader } from '../hooks/useDafReader';
 import { useReaderKeepAwake } from '../hooks/useReaderKeepAwake';
 import { useReaderTheme } from '../hooks/useReaderTheme';
 import { useReaderSearch } from '../hooks/useReaderSearch';
+import { useTzuratHadafChrome } from '../hooks/useTzuratHadafChrome';
 import { getReaderThemePalette } from '../utils/readerTheme';
 import { buildReaderSearchSegments } from '../utils/readerSearchSegments';
 import { useTheme } from '../theme';
 import type { RootStackParamList } from '../navigation/types';
-import { formatDafLabel, normalizeMasechetEn } from '../utils/dafNavigation';
-import { readerDisplayMasechetHe, isTamidStartDaf } from '../utils/mishnahOnlySefaria';
+import { normalizeMasechetEn } from '../utils/dafNavigation';
+import { readerDisplayMasechetHe } from '../utils/mishnahOnlySefaria';
 import { SHAS_MASECHTOT } from '../data/shas';
 import { useDafSwipeGesture } from '../hooks/useDafSwipeGesture';
 import { useReaderScrollMemory } from '../hooks/useReaderScrollMemory';
 import { useTzuratLearnedMark } from '../hooks/useTzuratLearnedMark';
 import { useAllowConfetti } from '../hooks/useAccessibilityInfo';
+import { createTzuratHadafScreenStyles } from './TzuratHadafScreen.styles';
 
 type Route = RouteProp<RootStackParamList, 'TzuratHadaf'>;
 type Nav = NativeStackNavigationProp<RootStackParamList, 'TzuratHadaf'>;
@@ -60,21 +54,10 @@ export default function TzuratHadafScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<Route>();
   const { width, height } = useWindowDimensions();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const styles = useMemo(() => createTzuratHadafScreenStyles(theme), [theme]);
   const isLandscape = width > height;
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [showMarkMenu, setShowMarkMenu] = useState(false);
-  const [showGuideModal, setShowGuideModal] = useState(false);
-  const [showSupportForm, setShowSupportForm] = useState(false);
-  const [supportInitialMessage, setSupportInitialMessage] = useState('');
-  const [showQuickJumpModal, setShowQuickJumpModal] = useState(false);
-  const [autoScrollActive, setAutoScrollActive] = useState(false);
-  const [autoScrollLevel, setAutoScrollLevel] = useState<AutoScrollSpeedLevel>(3);
-  const [autoScrollPaused, setAutoScrollPaused] = useState(false);
-  const [stopPointToastDismissed, setStopPointToastDismissed] = useState(false);
   const scrollProgress = useSharedValue(0);
-  const isSystemDark = theme.isDark;
-  const { readerTheme, setReaderTheme } = useReaderTheme(isSystemDark);
+  const { readerTheme, setReaderTheme } = useReaderTheme(theme.isDark);
   const readerPalette = useMemo(
     () => getReaderThemePalette(readerTheme, theme.colors.accent),
     [readerTheme, theme.colors.accent],
@@ -90,10 +73,6 @@ export default function TzuratHadafScreen() {
   useEffect(() => {
     scrollProgress.value = 0;
   }, [reader.pageKey, scrollProgress]);
-
-  useEffect(() => {
-    setStopPointToastDismissed(false);
-  }, [reader.pageKey]);
 
   const masechetHe = useMemo(
     () => getMasechetHe(reader.location.masechetEn, route.params.masechetHe),
@@ -111,6 +90,13 @@ export default function TzuratHadafScreen() {
     [reader.location.masechetEn, reader.location.dafNum, reader.location.amud, masechetHe],
   );
 
+  const chrome = useTzuratHadafChrome({
+    pageKey: reader.pageKey,
+    headerMasechetHe,
+    dafNum: reader.location.dafNum,
+    amud: reader.location.amud,
+  });
+
   const searchSegments = useMemo(
     () =>
       buildReaderSearchSegments(
@@ -125,63 +111,41 @@ export default function TzuratHadafScreen() {
     resetKey: `${reader.pageKey}:${reader.viewMode}`,
   });
 
-  const {
-    usesTrackPicker,
-    studyStatus,
-    dafYomiStatus,
-    personalStatus,
-    dafYomiPartialAmud,
-    personalPartialAmud,
-    currentStopPoint,
-    menuPartialAmud,
-    menuStudyStatus,
-    canMarkLearned,
-    canMarkDafYomi,
-    masechetTotalPages,
-    handleToggleLearned,
-    handleSelectTrack,
-    handleOpenHalfMenuForTrack,
-    closeTrackPicker,
-    showHalfMenuInPicker,
-    handleSelectFull,
-    handleSelectHalfA,
-    handleSelectHalfB,
-    handleSaveStopPoint,
-    handleConfirmUnmark,
-    requestUnmarkPending,
-    showTrackPicker,
-    setShowTrackPicker,
-    showStopPointModal,
-    setShowStopPointModal,
-    showConfirm,
-    setShowConfirm,
-    showSiyumModal,
-    closeSiyum,
-    showConfetti,
-    setShowConfetti,
-  } = useTzuratLearnedMark({
+  const learnedMark = useTzuratLearnedMark({
     masechetEn: reader.location.masechetEn,
     masechetHe,
     dafNum: reader.location.dafNum,
   });
 
+  const {
+    canNextAmud,
+    canNextDaf,
+    canPrevAmud,
+    canPrevDaf,
+    handleNextAmud,
+    handleNextDaf,
+    handlePrevAmud,
+    handlePrevDaf,
+    loadSefariaText,
+    location: readerLocation,
+    sefariaError,
+    chavruta: readerChavruta,
+  } = reader;
+  const { openReaderErrorSupport } = chrome;
+
   const handleNavigateNext = useCallback(() => {
-    if (reader.canNextAmud) reader.handleNextAmud();
-    else if (reader.canNextDaf) reader.handleNextDaf();
-  }, [reader.canNextAmud, reader.canNextDaf, reader.handleNextAmud, reader.handleNextDaf]);
+    if (canNextAmud) handleNextAmud();
+    else if (canNextDaf) handleNextDaf();
+  }, [canNextAmud, canNextDaf, handleNextAmud, handleNextDaf]);
 
   const handleNavigatePrev = useCallback(() => {
-    if (reader.canPrevAmud) reader.handlePrevAmud();
-    else if (reader.canPrevDaf) reader.handlePrevDaf();
-  }, [reader.canPrevAmud, reader.canPrevDaf, reader.handlePrevAmud, reader.handlePrevDaf]);
+    if (canPrevAmud) handlePrevAmud();
+    else if (canPrevDaf) handlePrevDaf();
+  }, [canPrevAmud, canPrevDaf, handlePrevAmud, handlePrevDaf]);
 
   const retrySefaria = useCallback(() => {
-    reader.loadSefariaText(reader.location);
-  }, [reader.loadSefariaText, reader.location]);
-
-  const pauseAutoScroll = useCallback(() => {
-    setAutoScrollPaused(true);
-  }, []);
+    loadSefariaText(readerLocation);
+  }, [loadSefariaText, readerLocation]);
 
   const rememberClassicOffset = useCallback(
     (offset: number) => setOffset('classic', offset),
@@ -197,31 +161,22 @@ export default function TzuratHadafScreen() {
   );
   const readerSearchQuery = search.isSearchActive ? search.highlightQuery : '';
   const activeMode = reader.viewMode;
-  const confettiVisible = useAllowConfetti(showConfetti, setShowConfetti);
-
-  const openReaderErrorSupport = useCallback(
-    (source: string, error: string | null) => {
-      const location = `${headerMasechetHe} דף ${reader.location.dafNum} ${reader.location.amud}`;
-      const errorDetails = error?.trim() ? `\nפרטי השגיאה: ${error.trim()}` : '';
-      setSupportInitialMessage(
-        `נתקלתי בבעיה בטעינת ${source}.\nמיקום: ${location}${errorDetails}`,
-      );
-      setShowSupportForm(true);
-    },
-    [headerMasechetHe, reader.location.amud, reader.location.dafNum],
+  const confettiVisible = useAllowConfetti(
+    learnedMark.showConfetti,
+    learnedMark.setShowConfetti,
   );
 
   const handleReportClassicError = useCallback(
-    () => openReaderErrorSupport('הטקסט', reader.sefariaError),
-    [openReaderErrorSupport, reader.sefariaError],
+    () => openReaderErrorSupport('הטקסט', sefariaError),
+    [openReaderErrorSupport, sefariaError],
   );
   const handleReportSteinsaltzError = useCallback(
-    () => openReaderErrorSupport('ביאור שטיינזלץ', reader.sefariaError),
-    [openReaderErrorSupport, reader.sefariaError],
+    () => openReaderErrorSupport('ביאור שטיינזלץ', sefariaError),
+    [openReaderErrorSupport, sefariaError],
   );
   const handleReportChavrutaError = useCallback(
-    () => openReaderErrorSupport('ביאור חברותא', reader.chavruta.error),
-    [openReaderErrorSupport, reader.chavruta.error],
+    () => openReaderErrorSupport('ביאור חברותא', readerChavruta.error),
+    [openReaderErrorSupport, readerChavruta.error],
   );
 
   const swipeHandlers = useDafSwipeGesture({
@@ -234,10 +189,10 @@ export default function TzuratHadafScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar hidden={isFullscreen} />
+      <StatusBar hidden={chrome.isFullscreen} />
 
-      {isFullscreen ? (
-        <FullscreenExitButton onPress={() => setIsFullscreen(false)} />
+      {chrome.isFullscreen ? (
+        <FullscreenExitButton onPress={chrome.exitFullscreen} />
       ) : (
         <>
           <TzuratHeader
@@ -246,27 +201,27 @@ export default function TzuratHadafScreen() {
             dafNum={reader.location.dafNum}
             amud={reader.location.amud}
             isLandscape={isLandscape}
-            studyStatus={studyStatus}
-            canMarkLearned={canMarkLearned}
-            isFullscreen={isFullscreen}
-            onToggleFullscreen={() => setIsFullscreen((prev) => !prev)}
+            studyStatus={learnedMark.studyStatus}
+            canMarkLearned={learnedMark.canMarkLearned}
+            isFullscreen={chrome.isFullscreen}
+            onToggleFullscreen={chrome.toggleFullscreen}
             onClose={() => navigation.goBack()}
-            onToggleLearned={handleToggleLearned}
-            onPressTitle={() => setShowQuickJumpModal(true)}
+            onToggleLearned={learnedMark.handleToggleLearned}
+            onPressTitle={() => chrome.setShowQuickJumpModal(true)}
             onLongPressLearned={() => {
-              if (usesTrackPicker) {
-                setShowTrackPicker(true);
+              if (learnedMark.usesTrackPicker) {
+                learnedMark.setShowTrackPicker(true);
               } else {
-                setShowMarkMenu(true);
+                chrome.setShowMarkMenu(true);
               }
             }}
           />
 
-          {currentStopPoint && !stopPointToastDismissed && (
+          {learnedMark.currentStopPoint && !chrome.stopPointToastDismissed && (
             <TzuratStopPointToast
-              stopPoint={currentStopPoint}
-              onPress={() => setShowStopPointModal(true)}
-              onDismiss={() => setStopPointToastDismissed(true)}
+              stopPoint={learnedMark.currentStopPoint}
+              onPress={() => learnedMark.setShowStopPointModal(true)}
+              onDismiss={() => chrome.setStopPointToastDismissed(true)}
             />
           )}
 
@@ -287,12 +242,9 @@ export default function TzuratHadafScreen() {
             chavrutaAvailable={reader.chavrutaAvailable}
             steinsaltzAvailable={reader.steinsaltzAvailable}
             classicTabLabel={reader.classicTabLabel}
-            onOpenGuide={() => setShowGuideModal(true)}
-            autoScrollActive={autoScrollActive}
-            onToggleAutoScroll={() => {
-              setAutoScrollActive((prev) => !prev);
-              setAutoScrollPaused(false);
-            }}
+            onOpenGuide={() => chrome.setShowGuideModal(true)}
+            autoScrollActive={chrome.autoScrollActive}
+            onToggleAutoScroll={chrome.toggleAutoScroll}
             searchActive={search.isSearchActive}
             onToggleSearch={() => {
               if (search.isSearchActive) {
@@ -346,10 +298,10 @@ export default function TzuratHadafScreen() {
                 onScrollOffset={rememberClassicOffset}
                 positionKey={buildReaderPositionKey(reader.pageKey, 'classic')}
                 active={activeMode === 'classic'}
-                autoScrollActive={activeMode === 'classic' && autoScrollActive}
-                autoScrollLevel={autoScrollLevel}
-                autoScrollPaused={autoScrollPaused}
-                onAutoScrollPause={pauseAutoScroll}
+                autoScrollActive={activeMode === 'classic' && chrome.autoScrollActive}
+                autoScrollLevel={chrome.autoScrollLevel}
+                autoScrollPaused={chrome.autoScrollPaused}
+                onAutoScrollPause={chrome.pauseAutoScroll}
                 searchQuery={activeMode === 'classic' ? readerSearchQuery : ''}
                 activeSearchSegmentId={
                   activeMode === 'classic' ? (search.activeMatch?.segmentId ?? null) : null
@@ -374,10 +326,10 @@ export default function TzuratHadafScreen() {
                 onScrollOffset={rememberSteinsaltzOffset}
                 positionKey={buildReaderPositionKey(reader.pageKey, 'steinsaltz')}
                 active={activeMode === 'steinsaltz'}
-                autoScrollActive={activeMode === 'steinsaltz' && autoScrollActive}
-                autoScrollLevel={autoScrollLevel}
-                autoScrollPaused={autoScrollPaused}
-                onAutoScrollPause={pauseAutoScroll}
+                autoScrollActive={activeMode === 'steinsaltz' && chrome.autoScrollActive}
+                autoScrollLevel={chrome.autoScrollLevel}
+                autoScrollPaused={chrome.autoScrollPaused}
+                onAutoScrollPause={chrome.pauseAutoScroll}
                 searchQuery={activeMode === 'steinsaltz' ? readerSearchQuery : ''}
                 activeSearchSegmentId={
                   activeMode === 'steinsaltz' ? (search.activeMatch?.segmentId ?? null) : null
@@ -409,10 +361,10 @@ export default function TzuratHadafScreen() {
                   onScrollOffset={rememberChavrutaOffset}
                   positionKey={buildReaderPositionKey(reader.pageKey, 'chavruta')}
                   active={activeMode === 'chavruta'}
-                  autoScrollActive={activeMode === 'chavruta' && autoScrollActive}
-                  autoScrollLevel={autoScrollLevel}
-                  autoScrollPaused={autoScrollPaused}
-                  onAutoScrollPause={pauseAutoScroll}
+                  autoScrollActive={activeMode === 'chavruta' && chrome.autoScrollActive}
+                  autoScrollLevel={chrome.autoScrollLevel}
+                  autoScrollPaused={chrome.autoScrollPaused}
+                  onAutoScrollPause={chrome.pauseAutoScroll}
                   searchQuery={activeMode === 'chavruta' ? readerSearchQuery : ''}
                   activeSearchSegmentId={
                     activeMode === 'chavruta' ? (search.activeMatch?.segmentId ?? null) : null
@@ -427,7 +379,7 @@ export default function TzuratHadafScreen() {
         </ReaderModePane>
       </View>
 
-      {!isFullscreen && (
+      {!chrome.isFullscreen && (
         <TzuratNavigationBar
           isLandscape={isLandscape}
           canPrevAmud={reader.canPrevAmud}
@@ -441,157 +393,57 @@ export default function TzuratHadafScreen() {
         />
       )}
 
-      <TzuratMarkTrackModal
-        visible={showTrackPicker}
-        dafYomiStatus={dafYomiStatus}
-        personalStatus={personalStatus}
-        dafYomiPartialAmud={dafYomiPartialAmud}
-        personalPartialAmud={personalPartialAmud}
-        canMarkDafYomi={canMarkDafYomi}
-        onSelectDafYomi={() => handleSelectTrack('dafYomi')}
-        onSelectPersonal={() => handleSelectTrack('personal')}
-        onLongPressDafYomi={() => handleOpenHalfMenuForTrack('dafYomi')}
-        onLongPressPersonal={() => handleOpenHalfMenuForTrack('personal')}
-        onCancel={closeTrackPicker}
-        halfMenu={
-          showHalfMenuInPicker
-            ? {
-                onSelectFull: () => {
-                  handleSelectFull();
-                  closeTrackPicker();
-                },
-                onSelectHalfA: () => {
-                  handleSelectHalfA();
-                  closeTrackPicker();
-                },
-                onSelectHalfB: () => {
-                  handleSelectHalfB();
-                  closeTrackPicker();
-                },
-                partialAmud: menuPartialAmud,
-                stopPoint: currentStopPoint,
-                onSaveStopPoint: (note) => {
-                  handleSaveStopPoint(note);
-                  closeTrackPicker();
-                },
-                showUnmark: menuStudyStatus === 'partial',
-                onUnmark: () => {
-                  closeTrackPicker();
-                  requestUnmarkPending();
-                },
-                onCancel: closeTrackPicker,
-              }
-            : null
-        }
+      <TzuratHadafModals
+        masechetEn={reader.location.masechetEn}
+        masechetHe={masechetHe}
+        dafNum={reader.location.dafNum}
+        amud={reader.location.amud}
+        showTrackPicker={learnedMark.showTrackPicker}
+        dafYomiStatus={learnedMark.dafYomiStatus}
+        personalStatus={learnedMark.personalStatus}
+        dafYomiPartialAmud={learnedMark.dafYomiPartialAmud}
+        personalPartialAmud={learnedMark.personalPartialAmud}
+        canMarkDafYomi={learnedMark.canMarkDafYomi}
+        showHalfMenuInPicker={learnedMark.showHalfMenuInPicker}
+        menuPartialAmud={learnedMark.menuPartialAmud}
+        menuStudyStatus={learnedMark.menuStudyStatus}
+        currentStopPoint={learnedMark.currentStopPoint}
+        masechetTotalPages={learnedMark.masechetTotalPages}
+        showMarkMenu={chrome.showMarkMenu}
+        showStopPointModal={learnedMark.showStopPointModal}
+        showConfirm={learnedMark.showConfirm}
+        showSiyumModal={learnedMark.showSiyumModal}
+        showQuickJumpModal={chrome.showQuickJumpModal}
+        showGuideModal={chrome.showGuideModal}
+        showSupportForm={chrome.showSupportForm}
+        supportInitialMessage={chrome.supportInitialMessage}
+        onSelectTrack={learnedMark.handleSelectTrack}
+        onOpenHalfMenuForTrack={learnedMark.handleOpenHalfMenuForTrack}
+        onCloseTrackPicker={learnedMark.closeTrackPicker}
+        onSelectFull={learnedMark.handleSelectFull}
+        onSelectHalfA={learnedMark.handleSelectHalfA}
+        onSelectHalfB={learnedMark.handleSelectHalfB}
+        onSaveStopPoint={learnedMark.handleSaveStopPoint}
+        onRequestUnmarkPending={learnedMark.requestUnmarkPending}
+        onCloseMarkMenu={() => chrome.setShowMarkMenu(false)}
+        onCloseStopPointModal={() => learnedMark.setShowStopPointModal(false)}
+        onConfirmUnmark={learnedMark.handleConfirmUnmark}
+        onCloseConfirm={() => learnedMark.setShowConfirm(false)}
+        onCloseSiyum={learnedMark.closeSiyum}
+        onQuickJumpNavigate={reader.handleNavigateTo}
+        onCloseQuickJump={() => chrome.setShowQuickJumpModal(false)}
+        onCloseGuide={() => chrome.setShowGuideModal(false)}
+        onCloseSupportForm={() => chrome.setShowSupportForm(false)}
       />
 
-      <DafMarkMenuModal
-        visible={showMarkMenu}
-        onSelectFull={() => {
-          handleSelectFull();
-          setShowMarkMenu(false);
-        }}
-        onSelectHalfA={() => {
-          handleSelectHalfA();
-          setShowMarkMenu(false);
-        }}
-        onSelectHalfB={() => {
-          handleSelectHalfB();
-          setShowMarkMenu(false);
-        }}
-        partialAmud={menuPartialAmud}
-        stopPoint={currentStopPoint}
-        onSaveStopPoint={(note) => {
-          handleSaveStopPoint(note);
-          setShowMarkMenu(false);
-        }}
-        showUnmark={menuStudyStatus === 'partial'}
-        onUnmark={() => {
-          setShowMarkMenu(false);
-          requestUnmarkPending();
-        }}
-        onCancel={() => setShowMarkMenu(false)}
-      />
-
-      <TzuratStopPointModal
-        visible={showStopPointModal}
-        onClose={() => setShowStopPointModal(false)}
-        masechetName={masechetHe || reader.location.masechetEn}
-        dafLabel={formatDafLabel(reader.location.dafNum, reader.location.amud)}
-        currentStopPoint={currentStopPoint}
-        onSave={handleSaveStopPoint}
-      />
-
-      <ConfirmModal
-        visible={showConfirm}
-        title="ביטול לימוד"
-        message="האם אתה בטוח שברצונך לבטל את סימון הדף?"
-        onConfirm={handleConfirmUnmark}
-        onCancel={() => setShowConfirm(false)}
-      />
-
-      <SiyumModal
-        visible={showSiyumModal}
-        masechetHe={
-          isTamidStartDaf(reader.location.masechetEn, reader.location.dafNum)
-            ? 'קינים'
-            : masechetHe || ''
-        }
-        totalPages={
-          isTamidStartDaf(reader.location.masechetEn, reader.location.dafNum)
-            ? SHAS_MASECHTOT.find((masechet) => masechet.en === 'Kinnim')?.pages ?? 3
-            : masechetTotalPages
-        }
-        onClose={closeSiyum}
-      />
-
-      <QuickJumpModal
-        visible={showQuickJumpModal}
-        initialMasechetEn={reader.location.masechetEn}
-        initialDafNum={reader.location.dafNum}
-        initialAmud={reader.location.amud}
-        onNavigate={(params) => {
-          reader.handleNavigateTo({
-            masechetEn: params.masechetEn,
-            dafNum: params.dafNum,
-            amud: params.amud,
-          });
-          setShowQuickJumpModal(false);
-        }}
-        onClose={() => setShowQuickJumpModal(false)}
-      />
-
-      <GuideModal
-        visible={showGuideModal}
-        onClose={() => setShowGuideModal(false)}
-        initialTab="faq"
-        initialCategory="reader"
-      />
-
-      <SupportFormModal
-        visible={showSupportForm}
-        onClose={() => setShowSupportForm(false)}
-        onMailOpenFailed={() =>
-          Alert.alert(
-            'אפליקציית הדוא״ל לא נפתחה',
-            'אפשר לשלוח את הפנייה ישירות מהטופס.',
-          )
-        }
-        initialCategory="bug"
-        initialMessage={supportInitialMessage}
-      />
-
-      {autoScrollActive && (
+      {chrome.autoScrollActive && (
         <AutoScrollFloatingBar
-          isPaused={autoScrollPaused}
-          level={autoScrollLevel}
-          bottomOffset={isFullscreen ? 20 : 64}
-          onTogglePlayPause={() => setAutoScrollPaused((prev) => !prev)}
-          onChangeLevel={setAutoScrollLevel}
-          onClose={() => {
-            setAutoScrollActive(false);
-            setAutoScrollPaused(false);
-          }}
+          isPaused={chrome.autoScrollPaused}
+          level={chrome.autoScrollLevel}
+          bottomOffset={chrome.isFullscreen ? 20 : 64}
+          onTogglePlayPause={chrome.toggleAutoScrollPause}
+          onChangeLevel={chrome.setAutoScrollLevel}
+          onClose={chrome.closeAutoScroll}
         />
       )}
 
@@ -603,29 +455,16 @@ export default function TzuratHadafScreen() {
             fadeOut
             fallSpeed={3500}
             explosionSpeed={350}
-            colors={[theme.colors.accent, theme.colors.surface, theme.colors.accent, theme.colors.success]}
-            onAnimationEnd={() => setShowConfetti(false)}
+            colors={[
+              theme.colors.accent,
+              theme.colors.surface,
+              theme.colors.accent,
+              theme.colors.success,
+            ]}
+            onAnimationEnd={() => learnedMark.setShowConfetti(false)}
           />
         </View>
       )}
     </View>
   );
 }
-
-const createStyles = (theme: ReturnType<typeof useTheme>) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
-    },
-    viewerContainer: {
-      flex: 1,
-    },
-    confettiContainer: {
-      ...StyleSheet.absoluteFill,
-      zIndex: 1000,
-      justifyContent: 'center',
-      alignItems: 'center',
-      direction: 'ltr',
-    },
-  });

@@ -138,7 +138,8 @@ export function createQuickJumpStyles(theme: Theme) {
       fontSize: 15,
       fontWeight: '700',
       color: theme.colors.textPrimary,
-      textAlign: 'right',
+      textAlign: Platform.OS === 'web' ? 'right' : 'left',
+      writingDirection: 'rtl',
     },
     amudToggleContainer: {
       flexDirection: 'row',

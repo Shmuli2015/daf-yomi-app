@@ -1,4 +1,4 @@
-﻿import { useMemo } from 'react';
+import { useMemo } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../../theme';
@@ -76,7 +76,7 @@ export default function ClearCacheModal({
           activeOpacity={0.7}
         >
           {isClearing ? (
-            <ActivityIndicator size="small" color="#ffffff" />
+            <ActivityIndicator size="small" color={theme.colors.white} />
           ) : (
             <Text style={styles.confirmButtonText}>נקה עכשיו</Text>
           )}

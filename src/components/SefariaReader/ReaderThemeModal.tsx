@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import BottomSheetModal from '../BottomSheetModal';
 import { useTheme } from '../../theme';
 import { triggerImpact } from '../../utils/haptics';
+import { getReaderThemePalette } from '../../utils/readerTheme';
 import type { ReaderTheme } from './ReaderToolbar';
 import { createReaderThemeModalStyles } from './ReaderThemeModal.styles';
 
@@ -26,36 +27,40 @@ interface ThemeOptionItem {
   iconColor: string;
 }
 
+const LIGHT_PALETTE = getReaderThemePalette('light');
+const SEPIA_PALETTE = getReaderThemePalette('sepia');
+const DARK_PALETTE = getReaderThemePalette('dark');
+
 const THEME_OPTIONS: ThemeOptionItem[] = [
   {
     id: 'light',
     title: 'בהיר',
     desc: 'רקע לבן נקי וטקסט שחור קלאסי',
     icon: 'sunny',
-    swatchBg: '#FFFFFF',
-    swatchBorder: '#CBD5E1',
-    swatchText: '#0F172A',
-    iconColor: '#D97706',
+    swatchBg: LIGHT_PALETTE.backgroundColor,
+    swatchBorder: LIGHT_PALETTE.borderColor,
+    swatchText: LIGHT_PALETTE.textColor,
+    iconColor: LIGHT_PALETTE.accentColor,
   },
   {
     id: 'sepia',
     title: 'ספיה (דף ישן)',
     desc: 'גוון קלף חם ורך, מותאם לקריאה ממושכת',
     icon: 'book',
-    swatchBg: '#FBF0D9',
-    swatchBorder: '#D7C29E',
-    swatchText: '#2C221E',
-    iconColor: '#92400E',
+    swatchBg: SEPIA_PALETTE.backgroundColor,
+    swatchBorder: SEPIA_PALETTE.borderColor,
+    swatchText: SEPIA_PALETTE.textColor,
+    iconColor: SEPIA_PALETTE.accentColor,
   },
   {
     id: 'dark',
     title: 'כהה',
     desc: 'רקע שחור עמוק, מונע סנוור בלילה',
     icon: 'moon',
-    swatchBg: '#121212',
-    swatchBorder: '#3F3F46',
-    swatchText: '#FFFFFF',
-    iconColor: '#FBBF24',
+    swatchBg: DARK_PALETTE.backgroundColor,
+    swatchBorder: DARK_PALETTE.borderColor,
+    swatchText: DARK_PALETTE.textColor,
+    iconColor: DARK_PALETTE.accentColor,
   },
 ];
 

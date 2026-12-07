@@ -1,4 +1,4 @@
-﻿import { StyleSheet, Platform } from 'react-native';
+import { StyleSheet, Platform } from 'react-native';
 import { Theme } from '../../../theme';
 
 export function createClearCacheModalStyles(theme: Theme) {
@@ -142,7 +142,7 @@ export function createClearCacheModalStyles(theme: Theme) {
     confirmButtonText: {
       fontSize: 15,
       fontWeight: '700',
-      color: '#ffffff',
+      color: theme.colors.white,
     },
   });
 }

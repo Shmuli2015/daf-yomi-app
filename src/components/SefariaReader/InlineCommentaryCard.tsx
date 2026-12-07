@@ -3,6 +3,7 @@ import { View, Text } from 'react-native';
 import type { SefariaCommentaryItem } from '../../services/sefariaTextApi';
 import { useTheme } from '../../theme';
 import CommentaryBodyText from './CommentaryBodyText';
+import { getReaderThemePalette } from '../../utils/readerTheme';
 import { createInlineCommentaryCardStyles } from './InlineCommentaryCard.styles';
 
 interface InlineCommentaryCardProps {
@@ -23,7 +24,9 @@ function InlineCommentaryCard({
   const theme = useTheme();
   const styles = useMemo(() => createInlineCommentaryCardStyles(theme), [theme]);
 
-  const textColor = isSepia ? '#2C221E' : isDark ? '#FFFFFF' : '#0F172A';
+  const { textColor } = getReaderThemePalette(
+    isSepia ? 'sepia' : isDark ? 'dark' : 'light',
+  );
   const commentaryFontSize = Math.max(13, fontSize - 2);
 
   return (

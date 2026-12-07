@@ -6,6 +6,7 @@ import { useTheme } from '../../theme';
 import CommentaryFilterChips from './CommentaryFilterChips';
 import InlineCommentaryCard from './InlineCommentaryCard';
 import { buildCommentaryFilterTabs } from '../../utils/commentaryFilters';
+import { getReaderThemePalette } from '../../utils/readerTheme';
 import { createInlineCommentarySectionStyles } from './InlineCommentarySection.styles';
 
 interface InlineCommentarySectionProps {
@@ -38,7 +39,9 @@ export default function InlineCommentarySection({
     return commentaries.filter((item) => item.commentator === activeTab);
   }, [commentaries, activeTab]);
 
-  const subTextColor = isSepia ? '#8C7462' : isDark ? '#A1A1AA' : '#64748B';
+  const { subTextColor } = getReaderThemePalette(
+    isSepia ? 'sepia' : isDark ? 'dark' : 'light',
+  );
 
   return (
     <View

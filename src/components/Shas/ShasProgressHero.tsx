@@ -31,7 +31,7 @@ export default function ShasProgressHero({
       Animated.timing(cardOpacity, { toValue: 1, duration: 450, delay: 50, useNativeDriver: true }),
       Animated.timing(cardTranslateY, { toValue: 0, duration: 450, delay: 50, useNativeDriver: true }),
     ]).start();
-  }, []);
+  }, [cardOpacity, cardTranslateY]);
 
   return (
     <Animated.View style={[styles.heroCard, { opacity: cardOpacity, transform: [{ translateY: cardTranslateY }] }]}>
@@ -61,10 +61,7 @@ const createStyles = (theme: ReturnType<typeof useTheme>) =>
       marginBottom: 20,
       borderWidth: 1,
       borderColor: theme.colors.border,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 3 },
-      shadowOpacity: 0.07,
-      shadowRadius: 14,
+      ...theme.shadow.card,
       elevation: 4,
     },
     ringSection: { alignItems: 'center', marginBottom: 20 },

@@ -29,7 +29,7 @@ const HomeShasCard = React.memo(function HomeShasCard({
       duration: 900,
       easing: Easing.out(Easing.exp),
     });
-  }, [shasPercentage]);
+  }, [progressAnim, shasPercentage]);
 
   const animatedProgressStyle = useAnimatedStyle(() => ({
     width: `${progressAnim.value}%`,

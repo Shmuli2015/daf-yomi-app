@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
-import { I18nManager } from 'react-native';
+import { I18nManager , useColorScheme } from 'react-native';
 import RootNavigator from './src/navigation/RootNavigator';
 
 import { useAppStore } from './src/store/useAppStore';
@@ -11,7 +11,7 @@ import { useAutoBackup } from './src/hooks/useAutoBackup';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import SplashScreen from './src/components/SplashScreen';
 import { ThemeProvider, ThemeMode, resolveThemeScheme, getNavigationThemeColors } from './src/theme';
-import { useColorScheme } from 'react-native';
+
 import SystemChromeThemeSync from './src/components/SystemChromeThemeSync';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { AppUpdateProvider } from './src/context/AppUpdateProvider';

@@ -1,6 +1,6 @@
 import React, { forwardRef } from 'react';
-import { View, type ViewInstance } from 'react-native';
-import type { LayoutChangeEvent } from 'react-native';
+import { View, type ViewInstance , LayoutChangeEvent } from 'react-native';
+
 import type { ShareProgressData } from '../../utils/shareProgressImage';
 import ShareFrame, { type ShareCardThemeMode } from './ShareFrame';
 import ShareStreakContent from './ShareStreakContent';

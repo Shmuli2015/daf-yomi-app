@@ -134,11 +134,14 @@ export function useHomeScreenData(nudgeDismissedFor: string | null) {
   );
 
   const last7Days = useMemo(() => {
+    void recentHistoryKey;
+    void todayStr;
     const settings = useAppStore.getState().settings ?? {};
     return buildLast7Days(useAppStore.getState().history, getDafDayDate(new Date(), settings));
   }, [recentHistoryKey, todayStr]);
 
   const showYesterdayNudge = useMemo(() => {
+    void recentHistoryKey;
     if (!isToday || nudgeDismissedFor === todayStr) return false;
     return shouldShowYesterdayNudge(
       useAppStore.getState().recordByDate,

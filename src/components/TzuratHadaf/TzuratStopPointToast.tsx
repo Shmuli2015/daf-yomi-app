@@ -54,7 +54,7 @@ export default function TzuratStopPointToast({
     }, 4000);
 
     return () => clearTimeout(timer);
-  }, [stopPoint, onDismiss]);
+  }, [onDismiss, opacity, stopPoint, translateY]);
 
   if (!stopPoint) return null;
 

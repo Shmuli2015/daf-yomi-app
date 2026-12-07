@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { HDate } from '@hebcal/core';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAppStore } from '../../store/useAppStore';
 import { getStudyStatus, getPartialAmud, getStopPoint } from '../../utils/dafStatus';
@@ -57,6 +57,18 @@ export function useCalendarActions({
   const [showMarkMenu, setShowMarkMenu] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      return () => {
+        setModalVisible(false);
+        setShowConfirm(false);
+        setShowCatchUpModal(false);
+        setShowMarkMenu(false);
+        setShowMonthPicker(false);
+      };
+    }, []),
+  );
 
   const handleDayPress = useCallback((hd: HDate) => {
     setSelectedDate(hd);

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useMemo } from 'react';
-import { useColorScheme } from 'react-native';
+import { useColorScheme, type ViewStyle } from 'react-native';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type ThemeScheme = 'light' | 'dark';
@@ -15,6 +15,7 @@ export type Theme = {
     accentBorder: string;
     success: string;
     successLight: string;
+    successBorder: string;
     danger: string;
     dangerLight: string;
     muted: string;
@@ -46,11 +47,11 @@ export type Theme = {
     full: number;
   };
   shadow: {
-    card: any;
-    cardMedium: any;
-    hero: any;
-    gold: any;
-    tabBar: any;
+    card: ViewStyle;
+    cardMedium: ViewStyle;
+    hero: ViewStyle;
+    gold: ViewStyle;
+    tabBar: ViewStyle;
   };
 };
 
@@ -65,6 +66,7 @@ export const DARK_THEME: Theme = {
     accentBorder: 'rgba(201,150,60,0.25)',
     success: '#10B981',
     successLight: 'rgba(16,185,129,0.15)',
+    successBorder: 'rgba(16,185,129,0.45)',
     danger: '#EF4444',
     dangerLight: '#FEE2E2',
     muted: '#6B7280',
@@ -149,6 +151,7 @@ export const LIGHT_THEME: Theme = {
     progressTrack: '#CBD5E1',
     tabBar: '#FFFFFF',
     accentLight: 'rgba(201,150,60,0.14)',
+    successBorder: '#BBF7D0',
   },
 };
 

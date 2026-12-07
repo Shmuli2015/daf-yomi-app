@@ -1,6 +1,6 @@
 import React, { forwardRef, useMemo } from 'react';
-import { View, type ViewInstance, Text } from 'react-native';
-import type { LayoutChangeEvent } from 'react-native';
+import { View, type ViewInstance, Text , LayoutChangeEvent } from 'react-native';
+
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme';
 import ShareFrame from '../Share/ShareFrame';

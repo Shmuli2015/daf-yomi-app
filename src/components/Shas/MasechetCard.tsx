@@ -113,11 +113,7 @@ const createStyles = (theme: ReturnType<typeof useTheme>) =>
     cardDefault: {
       backgroundColor: theme.colors.surface,
       borderColor: theme.colors.border,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 3 },
-      shadowOpacity: 0.04,
-      shadowRadius: 8,
-      elevation: 2,
+      ...theme.shadow.card,
     },
     cardCompleted: {
       backgroundColor: theme.colors.surface,

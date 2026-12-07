@@ -205,7 +205,7 @@ const createStyles = (theme: ReturnType<typeof useTheme>, isLandscape: boolean) 
     },
     markBtnLearned: {
       backgroundColor: theme.colors.successLight,
-      borderColor: '#BBF7D0',
+      borderColor: theme.colors.successBorder,
     },
     markBtnPartial: {
       backgroundColor: theme.colors.accentLight,

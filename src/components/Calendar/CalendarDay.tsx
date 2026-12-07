@@ -24,7 +24,7 @@ interface CalendarDayProps {
 }
 
 const CalendarDay = React.memo(
-  ({
+  function CalendarDay({
     hdate,
     isCurrentMonth,
     learned,
@@ -39,7 +39,7 @@ const CalendarDay = React.memo(
     gregDay: propGregDay,
     styles: propStyles,
     onPress,
-  }: CalendarDayProps) => {
+  }: CalendarDayProps) {
     const theme = useTheme();
     const fallbackStyles = useMemo(
       () => (propStyles ? null : createCalendarDayStyles(theme)),

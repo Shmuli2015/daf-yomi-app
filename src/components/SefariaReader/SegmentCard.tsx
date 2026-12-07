@@ -14,6 +14,7 @@ import type { AccordionCollapseScroll } from '../../hooks/useAccordionSlide';
 import CommentaryBodyText from './CommentaryBodyText';
 import InlineCommentarySection from './InlineCommentarySection';
 import { createMishnahJoinStyles } from './mishnahJoin.styles';
+import { getReaderThemePalette } from '../../utils/readerTheme';
 import { createSegmentCardStyles } from './SegmentCard.styles';
 import { SEFARIA_TEXT_SCROLL_GAP } from './SefariaTextContainer.styles';
 
@@ -78,11 +79,9 @@ const SegmentCard = React.memo(function SegmentCard({
   const isMishnahStart = Boolean(segment.mishnahLabel) || isMishnahHeading(segment.he);
   const showMishnahMark = markAsMishnah || isMishnahStart;
   const joinRole = mishnahJoinRole ?? (showMishnahMark ? 'solo' : null);
-  const textColor = isSepia
-    ? '#2C221E'
-    : isDark
-    ? '#FFFFFF'
-    : '#0F172A';
+  const { textColor } = getReaderThemePalette(
+    isSepia ? 'sepia' : isDark ? 'dark' : 'light',
+  );
 
   const badgeBg = accentLight ?? `${accentColor}14`;
   const badgeTextColor = accentColor;
