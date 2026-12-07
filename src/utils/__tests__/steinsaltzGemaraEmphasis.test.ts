@@ -71,8 +71,47 @@ describe('emphasizeSteinsaltzFromGemara', () => {
   });
 
   it('matches ר\' against רבי in gemara', () => {
-    const input = 'ולכן אלו דברי ר\' מאיר בסוף';
+    const input = '**ולכן אלו** דברי ר\' מאיר בסוף';
     expect(emphasizeSteinsaltzFromGemara(input, gemara)).toContain("**דברי ר' מאיר**");
+  });
+
+  it('does not emphasize a short quote that sits in the middle of plain explanation', () => {
+    const input = 'ולכן אלו דברי ר\' מאיר בסוף';
+    expect(emphasizeSteinsaltzFromGemara(input, gemara)).toBe(input);
+  });
+
+  it('emphasizes a short match that touches existing emphasis', () => {
+    const touchingGemara = ['אמר לו הקדוש ברוך הוא גזרה היא'];
+    const input = '**אמר לו** הקדוש ברוך הוא: **גזרה היא**';
+    expect(emphasizeSteinsaltzFromGemara(input, touchingGemara)).toBe(
+      '**אמר לו** **הקדוש ברוך הוא**: **גזרה היא**',
+    );
+  });
+
+  it('looks past bracket glosses when checking for adjacent emphasis', () => {
+    const touchingGemara = ['איכא נמי ערך לפחות מבן חודש'];
+    const input = '**איכא נמי** [יש גם כן] ערך לפחות מבן חודש';
+    expect(emphasizeSteinsaltzFromGemara(input, touchingGemara)).toBe(
+      '**איכא נמי** [יש גם כן] **ערך לפחות מבן חודש**',
+    );
+  });
+
+  it('does not emphasize explanation that repeats a gemara phrase (Berakhot 6a, Abba Binyamin)', () => {
+    const berakhotGemara = [
+      'תניא אבא בנימין אומר אין תפלה של אדם נשמעת אלא בבית הכנסת שנאמר לשמע אל הרנה ואל התפלה במקום רנה שם תהא תפלה',
+    ];
+    const input =
+      '**אין תפלה של אדם נשמעת** כראוי **אלא בבית הכנסת** הרי שתפילתו של אדם נשמעת בבית המקדש, ובבית הכנסת שהוא מקדש מעט';
+    expect(emphasizeSteinsaltzFromGemara(input, berakhotGemara)).toBe(input);
+  });
+
+  it('does not emphasize explanation that repeats a verse quote (Berakhot 6a, two who study)', () => {
+    const berakhotGemara = [
+      'ומנין לשנים שיושבין ועוסקין בתורה ששכינה עמהם שנאמר אז נדברו יראי ה׳ איש אל רעהו ויקשב ה׳ וגו׳',
+    ];
+    const input =
+      '**ומנין לשנים שיושבין ועוסקין בתורה ששכינה עמהם** - **שנאמר: "אז נדברו יראי ה\' איש אל רעהו ויקשב ה\'** וישמע ויכתב ספר זכרון" (מלאכי ג, טז), שאם נדברים שנים מיראי ה\' איש אל רעהו, שכינת ה\' מצויה שם';
+    expect(emphasizeSteinsaltzFromGemara(input, berakhotGemara)).toBe(input);
   });
 
   it('is idempotent', () => {

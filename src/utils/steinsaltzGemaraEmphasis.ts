@@ -1,6 +1,9 @@
 const NIKUD_RE = /[\u0591-\u05C7]/g;
 const HEBREW_WORD_RE = /[\u05D0-\u05EA][\u05D0-\u05EA\u0591-\u05C7\u05F3\u05F4']*/g;
 const MIN_MATCH_WORDS = 3;
+const STANDALONE_MATCH_WORDS = 7;
+const GLOSS_RE = /\[[^\]]*\]|\([^)]*\)/g;
+const CONNECTOR_ONLY_RE = /^[\s"'\u05F3\u05F4\u201C\u201D\-\u2013,.:;?!]*$/;
 export const GEMARA_SEGMENT_BOUNDARY = '§';
 const DEFAULT_SEGMENT_WINDOW = 1;
 
@@ -118,10 +121,21 @@ export function buildGemaraMatchCorpus(gemaraTexts: ReadonlyArray<string>): stri
   return result;
 }
 
-function findMatchRangesInRun(words: WordSpan[], corpus: string): Array<[number, number]> {
+type MatchRange = {
+  start: number;
+  end: number;
+  wordCount: number;
+};
+
+type EmphasisNeighbors = {
+  boldBefore: boolean;
+  boldAfter: boolean;
+};
+
+function findMatchRangesInRun(words: WordSpan[], corpus: string): MatchRange[] {
   if (words.length < MIN_MATCH_WORDS) return [];
 
-  const ranges: Array<[number, number]> = [];
+  const ranges: MatchRange[] = [];
   let index = 0;
   const limit = words.length - MIN_MATCH_WORDS;
   while (index <= limit) {
@@ -143,34 +157,62 @@ function findMatchRangesInRun(words: WordSpan[], corpus: string): Array<[number,
 
     const start = words[index].start;
     const end = words[index + matchedLength - 1].end;
-    ranges.push([start, end]);
+    ranges.push({ start, end, wordCount: matchedLength });
     index += matchedLength;
   }
 
   return ranges;
 }
 
-function findMatchRanges(text: string, corpus: string): Array<[number, number]> {
+function findMatchRanges(text: string, corpus: string): MatchRange[] {
   if (!text || !corpus) return [];
 
   const protectedZones = protectedRanges(text);
   const words = tokenizeHebrewWords(text).filter((word) => !isProtected(word.start, protectedZones));
   if (words.length < MIN_MATCH_WORDS) return [];
 
-  const ranges: Array<[number, number]> = [];
+  const ranges: MatchRange[] = [];
   for (const run of splitIntoContiguousRuns(words, protectedZones)) {
     ranges.push(...findMatchRangesInRun(run, corpus));
   }
   return ranges;
 }
 
-function emphasizePlainAgainstGemara(text: string, corpus: string): string {
-  const ranges = findMatchRanges(text, corpus);
+function isOnlyConnectors(segment: string): boolean {
+  return CONNECTOR_ONLY_RE.test(segment.replace(GLOSS_RE, ''));
+}
+
+function touchesExistingEmphasis(
+  text: string,
+  range: MatchRange,
+  neighbors: EmphasisNeighbors,
+): boolean {
+  if (neighbors.boldBefore && isOnlyConnectors(text.slice(0, range.start))) return true;
+  return neighbors.boldAfter && isOnlyConnectors(text.slice(range.end));
+}
+
+function shouldEmphasizeRange(
+  text: string,
+  range: MatchRange,
+  neighbors: EmphasisNeighbors,
+): boolean {
+  if (range.wordCount >= STANDALONE_MATCH_WORDS) return true;
+  return touchesExistingEmphasis(text, range, neighbors);
+}
+
+function emphasizePlainAgainstGemara(
+  text: string,
+  corpus: string,
+  neighbors: EmphasisNeighbors,
+): string {
+  const ranges = findMatchRanges(text, corpus).filter((range) =>
+    shouldEmphasizeRange(text, range, neighbors),
+  );
   if (ranges.length === 0) return text;
 
   let result = text;
   for (let i = ranges.length - 1; i >= 0; i -= 1) {
-    const [start, end] = ranges[i];
+    const { start, end } = ranges[i];
     const slice = result.slice(start, end);
     if (slice.startsWith('**') && slice.endsWith('**')) continue;
     result = `${result.slice(0, start)}**${slice}**${result.slice(end)}`;
@@ -187,13 +229,16 @@ export function emphasizeSteinsaltzFromGemara(
   const corpus = buildGemaraMatchCorpus(gemaraTexts);
   if (!corpus.trim()) return steinsaltzText;
 
-  return steinsaltzText
-    .split(/(\*\*[\s\S]+?\*\*)/g)
-    .map((part) => {
+  const parts = steinsaltzText.split(/(\*\*[\s\S]+?\*\*)/g);
+  return parts
+    .map((part, index) => {
       if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
         return part;
       }
-      return emphasizePlainAgainstGemara(part, corpus);
+      return emphasizePlainAgainstGemara(part, corpus, {
+        boldBefore: index > 0,
+        boldAfter: index < parts.length - 1,
+      });
     })
     .join('');
 }
