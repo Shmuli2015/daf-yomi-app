@@ -37,7 +37,17 @@ export type UpcomingMasechetShareData = {
   status?: 'upcoming' | 'starting_today' | 'just_started';
 };
 
-export type ShareProgressData = StreakShareData | ShasShareData | UpcomingMasechetShareData;
+export type QuoteShareData = {
+  variant: 'quote';
+  text: string;
+  sourceLabel?: string;
+};
+
+export type ShareProgressData =
+  | StreakShareData
+  | ShasShareData
+  | UpcomingMasechetShareData
+  | QuoteShareData;
 
 function waitForIdle(): Promise<void> {
   return new Promise((resolve) => {

@@ -6,6 +6,9 @@ import {
   getRandomQuoteItem,
   pickAnotherQuote,
   getDailyQuote,
+  getDailyQuoteStride,
+  getQuotePool,
+  isDafYomiOnlyQuote,
   getQuotesByCategory,
   DafYomiQuote,
   QuoteCategory,
@@ -13,7 +16,7 @@ import {
 
 describe('quotes utility', () => {
   it('contains a rich list of verified quotes with valid schema', () => {
-    expect(QUOTES.length).toBeGreaterThanOrEqual(90);
+    expect(QUOTES.length).toBeGreaterThanOrEqual(150);
 
     const validCategories: QuoteCategory[] = [
       'chazal',
@@ -42,21 +45,34 @@ describe('quotes utility', () => {
         expect(quote.source).not.toContain('\u2014');
         expect(quote.source).not.toContain('--');
       }
+      if (quote.author) {
+        expect(quote.author).not.toContain('\u2014');
+      }
     }
+  });
+
+  it('has no duplicate quote texts', () => {
+    const normalized = QUOTES.map((quote) => quote.text.replace(/[^\u05d0-\u05ea]/g, ''));
+    expect(new Set(normalized).size).toBe(QUOTES.length);
   });
 
   it('verifies key corrected sources and attributions', () => {
     const pesachim = QUOTES.find((q) => q.id === 'chazal-pesachim-50a');
     expect(pesachim?.source).toBe('פסחים נ.');
 
-    const tzidkat = QUOTES.find((q) => q.id === 'chassidut-tzidkat-hatzaddik-154');
-    expect(tzidkat?.source).toBe('צדקת הצדיק, אות קנ״ד');
+    const kiddushin = QUOTES.find((q) => q.id === 'chazal-kiddushin-40b');
+    expect(kiddushin?.text).toBe('תלמוד גדול, שהתלמוד מביא לידי מעשה');
 
-    const eichah = QUOTES.find((q) => q.id === 'chazal-eichah-rabbah-2');
-    expect(eichah?.source).toBe('איכה רבה, פתיחתא ב');
+    const rambam = QUOTES.find((q) => q.id === 'gedolim-rambam-3-1');
+    expect(rambam?.source).toBe('רמב״ם, הלכות תלמוד תורה ג, א');
+  });
 
-    const mb = QUOTES.find((q) => q.id === 'gedolim-chofetz-chaim-mb-155');
-    expect(mb?.source).toBe('משנה ברורה, סימן קנ״ה, ס״ק א');
+  it('gives every attributed quote a source', () => {
+    for (const quote of QUOTES) {
+      if (quote.author) {
+        expect(quote.source).toBeTruthy();
+      }
+    }
   });
 
   it('formats quotes with and without sources correctly', () => {
@@ -112,6 +128,61 @@ describe('quotes utility', () => {
 
     expect(quoteA).toEqual(quoteB);
     expect(quoteA.id).toBeTruthy();
+  });
+
+  it('getDailyQuote is stable across the hours of one local day', () => {
+    const morning = new Date(2026, 11, 7, 0, 5);
+    const night = new Date(2026, 11, 7, 23, 55);
+    expect(getDailyQuote(morning).id).toBe(getDailyQuote(night).id);
+  });
+
+  it('getDailyQuote does not repeat within a full year', () => {
+    const seen = new Set<string>();
+    const start = new Date(2026, 0, 1);
+    for (let offset = 0; offset < Math.min(365, QUOTES.length); offset += 1) {
+      const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset);
+      seen.add(getDailyQuote(date).id);
+    }
+    expect(seen.size).toBe(Math.min(365, QUOTES.length));
+  });
+
+  it('getDailyQuote returns different quotes on consecutive days', () => {
+    const first = getDailyQuote(new Date(2026, 5, 10));
+    const second = getDailyQuote(new Date(2026, 5, 11));
+    expect(first.id).not.toBe(second.id);
+  });
+
+  it('getDailyQuoteStride is coprime with the list length', () => {
+    for (const length of [2, 10, 129, 323, 365, 366]) {
+      const stride = getDailyQuoteStride(length);
+      let a = stride;
+      let b = length;
+      while (b !== 0) {
+        [a, b] = [b, a % b];
+      }
+      expect(a).toBe(1);
+    }
+  });
+
+  it('personal study pool excludes daf yomi specific quotes', () => {
+    const pool = getQuotePool(true);
+    expect(pool.length).toBeGreaterThan(0);
+    expect(pool.length).toBeLessThan(QUOTES.length);
+    expect(pool.every((quote) => !isDafYomiOnlyQuote(quote))).toBe(true);
+    expect(pool.some((quote) => quote.category === 'daf_yomi')).toBe(false);
+    expect(getQuotePool(false)).toBe(QUOTES);
+  });
+
+  it('getDailyQuote and pickAnotherQuote respect a custom pool', () => {
+    const pool = getQuotePool(true);
+    const poolIds = new Set(pool.map((quote) => quote.id));
+    for (let day = 0; day < 40; day += 1) {
+      const quote = getDailyQuote(new Date(2026, 0, 1 + day), pool);
+      expect(poolIds.has(quote.id)).toBe(true);
+      const other = pickAnotherQuote(quote.id, pool);
+      expect(poolIds.has(other.id)).toBe(true);
+      expect(other.id).not.toBe(quote.id);
+    }
   });
 
   it('filters quotes by category correctly', () => {

@@ -1,0 +1,88 @@
+import type { DafYomiQuote } from './quote.types';
+
+export const GEDOLIM_QUOTES: readonly DafYomiQuote[] = [
+  {
+    id: 'gedolim-rambam-1-8',
+    text: 'כל איש מישראל חייב בתלמוד תורה: בין עני בין עשיר, בין שלם בגופו בין בעל יסורין',
+    source: 'רמב״ם, הלכות תלמוד תורה א, ח',
+    author: 'הרמב״ם',
+    category: 'gedolim',
+  },
+  {
+    id: 'gedolim-rambam-1-10',
+    text: 'עד אימתי חייב ללמד תורה? עד יום מותו',
+    source: 'רמב״ם, הלכות תלמוד תורה א, י',
+    author: 'הרמב״ם',
+    category: 'gedolim',
+  },
+  {
+    id: 'gedolim-rambam-3-1',
+    text: 'כתר תורה הרי מנח ועומד ומוכן לכל ישראל',
+    source: 'רמב״ם, הלכות תלמוד תורה ג, א',
+    author: 'הרמב״ם',
+    category: 'gedolim',
+  },
+  {
+    id: 'gedolim-rambam-3-12-a',
+    text: 'ברית כרותה שכל היגע בתורתו בבית המדרש לא במהרה הוא משכח',
+    source: 'רמב״ם, הלכות תלמוד תורה ג, יב',
+    author: 'הרמב״ם',
+    category: 'gedolim',
+  },
+  {
+    id: 'gedolim-rambam-3-12-b',
+    text: 'אין דברי תורה מתקיימין במי שמרפה עצמו עליהן, אלא במי שממית עצמו עליהן',
+    source: 'רמב״ם, הלכות תלמוד תורה ג, יב',
+    author: 'הרמב״ם',
+    category: 'gedolim',
+  },
+  {
+    id: 'gedolim-rambam-1-3',
+    text: 'בכל מקום שהתלמוד קודם למעשה, מפני שהתלמוד מביא לידי מעשה ואין המעשה מביא לידי תלמוד',
+    source: 'רמב״ם, הלכות תלמוד תורה א, ג',
+    author: 'הרמב״ם',
+    category: 'gedolim',
+  },
+  {
+    id: 'gedolim-rambam-1-4',
+    text: 'כשם שמצווה עליו ללמד את בנו, כך הוא מצווה ללמד עצמו',
+    source: 'רמב״ם, הלכות תלמוד תורה א, ד',
+    author: 'הרמב״ם',
+    category: 'gedolim',
+  },
+  {
+    id: 'gedolim-rambam-3-6',
+    text: 'כך היא דרכה של תורה: פת במלח תאכל, ומים במשורה תשתה, ועל הארץ תישן, וחיי צער תחיה, ובתורה אתה עמל',
+    source: 'רמב״ם, הלכות תלמוד תורה ג, ו',
+    author: 'הרמב״ם',
+    category: 'gedolim',
+  },
+  {
+    id: 'gedolim-rambam-3-7',
+    text: 'אם תעלה מחשבה זו על לבך, אין אתה זוכה לכתרה של תורה לעולם. אלא עשה תורתך קבע ומלאכתך עראי',
+    source: 'רמב״ם, הלכות תלמוד תורה ג, ז',
+    author: 'הרמב״ם',
+    category: 'gedolim',
+  },
+  {
+    id: 'gedolim-rambam-3-8',
+    text: 'הוי ממעט בעסק ועסוק בתורה',
+    source: 'רמב״ם, הלכות תלמוד תורה ג, ח',
+    author: 'הרמב״ם',
+    category: 'gedolim',
+  },
+  {
+    id: 'gedolim-rambam-3-9',
+    text: 'דברי תורה אינם נמצאים בגסי הרוח ולא בלב כל גבה לב, אלא בדכא ושפל רוח',
+    source: 'רמב״ם, הלכות תלמוד תורה ג, ט',
+    author: 'הרמב״ם',
+    category: 'gedolim',
+  },
+  {
+    id: 'gedolim-rambam-4-5',
+    text: 'לא יהיה התלמיד בוש מחבריו שלמדו מפעם ראשונה או שנייה, והוא לא למד אלא אחר כמה פעמים',
+    source: 'רמב״ם, הלכות תלמוד תורה ד, ה',
+    author: 'הרמב״ם',
+    category: 'gedolim',
+  },
+];

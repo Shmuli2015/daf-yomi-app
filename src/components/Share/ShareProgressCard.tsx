@@ -6,6 +6,7 @@ import ShareFrame, { type ShareCardThemeMode } from './ShareFrame';
 import ShareStreakContent from './ShareStreakContent';
 import ShareShasContent from './ShareShasContent';
 import ShareUpcomingMasechetContent from './ShareUpcomingMasechetContent';
+import ShareQuoteContent from './ShareQuoteContent';
 
 interface ShareProgressCardProps {
   data: ShareProgressData;
@@ -38,6 +39,20 @@ const ShareProgressCard = forwardRef<ViewInstance, ShareProgressCardProps>(
               percentage={data.percentage}
               learnedDafim={data.learnedDafim}
               completedMasechtot={data.completedMasechtot}
+              cardTheme={cardTheme}
+            />
+          </ShareFrame>
+        </View>
+      );
+    }
+
+    if (data.variant === 'quote') {
+      return (
+        <View ref={ref} collapsable={false} onLayout={onLayout}>
+          <ShareFrame cardTheme={cardTheme} categoryBadge="פנינה יומית">
+            <ShareQuoteContent
+              text={data.text}
+              sourceLabel={data.sourceLabel}
               cardTheme={cardTheme}
             />
           </ShareFrame>
