@@ -117,19 +117,35 @@ export default function TzuratHadafScreen() {
     dafNum: reader.location.dafNum,
   });
 
+  const {
+    canNextAmud,
+    canNextDaf,
+    canPrevAmud,
+    canPrevDaf,
+    handleNextAmud,
+    handleNextDaf,
+    handlePrevAmud,
+    handlePrevDaf,
+    loadSefariaText,
+    location: readerLocation,
+    sefariaError,
+    chavruta: readerChavruta,
+  } = reader;
+  const { openReaderErrorSupport } = chrome;
+
   const handleNavigateNext = useCallback(() => {
-    if (reader.canNextAmud) reader.handleNextAmud();
-    else if (reader.canNextDaf) reader.handleNextDaf();
-  }, [reader.canNextAmud, reader.canNextDaf, reader.handleNextAmud, reader.handleNextDaf]);
+    if (canNextAmud) handleNextAmud();
+    else if (canNextDaf) handleNextDaf();
+  }, [canNextAmud, canNextDaf, handleNextAmud, handleNextDaf]);
 
   const handleNavigatePrev = useCallback(() => {
-    if (reader.canPrevAmud) reader.handlePrevAmud();
-    else if (reader.canPrevDaf) reader.handlePrevDaf();
-  }, [reader.canPrevAmud, reader.canPrevDaf, reader.handlePrevAmud, reader.handlePrevDaf]);
+    if (canPrevAmud) handlePrevAmud();
+    else if (canPrevDaf) handlePrevDaf();
+  }, [canPrevAmud, canPrevDaf, handlePrevAmud, handlePrevDaf]);
 
   const retrySefaria = useCallback(() => {
-    reader.loadSefariaText(reader.location);
-  }, [reader.loadSefariaText, reader.location]);
+    loadSefariaText(readerLocation);
+  }, [loadSefariaText, readerLocation]);
 
   const rememberClassicOffset = useCallback(
     (offset: number) => setOffset('classic', offset),
@@ -151,16 +167,16 @@ export default function TzuratHadafScreen() {
   );
 
   const handleReportClassicError = useCallback(
-    () => chrome.openReaderErrorSupport('הטקסט', reader.sefariaError),
-    [chrome.openReaderErrorSupport, reader.sefariaError],
+    () => openReaderErrorSupport('הטקסט', sefariaError),
+    [openReaderErrorSupport, sefariaError],
   );
   const handleReportSteinsaltzError = useCallback(
-    () => chrome.openReaderErrorSupport('ביאור שטיינזלץ', reader.sefariaError),
-    [chrome.openReaderErrorSupport, reader.sefariaError],
+    () => openReaderErrorSupport('ביאור שטיינזלץ', sefariaError),
+    [openReaderErrorSupport, sefariaError],
   );
   const handleReportChavrutaError = useCallback(
-    () => chrome.openReaderErrorSupport('ביאור חברותא', reader.chavruta.error),
-    [chrome.openReaderErrorSupport, reader.chavruta.error],
+    () => openReaderErrorSupport('ביאור חברותא', readerChavruta.error),
+    [openReaderErrorSupport, readerChavruta.error],
   );
 
   const swipeHandlers = useDafSwipeGesture({

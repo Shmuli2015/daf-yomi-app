@@ -14,6 +14,14 @@ import { parsePersonalPaceConfig } from './personalPaceConfig';
 import { projectPersonalSchedule, type PersonalScheduleEntry } from './personalSchedule';
 import { isPersonalOnlyMode } from './studyFocusMode';
 import { buildStudyReminderTarget } from './studyReminderTarget';
+import {
+  DEFAULT_SCHEDULES,
+  parseDaySchedulesJson,
+  reminderModeFromSettings,
+  resolveSchedulesForReminderMode,
+  schedulesForReminderSettings,
+  type DaySchedule,
+} from './reminderScheduleParse';
 
 export function buildReminderContent(
   settings: ReminderSettings,
@@ -35,15 +43,6 @@ export function buildReminderContent(
 }
 
 export const REMINDER_WINDOW_DAYS = 30;
-
-import {
-  DEFAULT_SCHEDULES,
-  parseDaySchedulesJson,
-  reminderModeFromSettings,
-  resolveSchedulesForReminderMode,
-  schedulesForReminderSettings,
-  type DaySchedule,
-} from './reminderScheduleParse';
 
 export {
   DEFAULT_SCHEDULES,

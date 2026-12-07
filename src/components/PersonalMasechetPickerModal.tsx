@@ -83,11 +83,6 @@ export default function PersonalMasechetPickerModal({
     onClose();
   };
 
-  const handleOpenDetail = (masechetEn: string) => {
-    onClose();
-    onOpenMasechetDetail?.(masechetEn);
-  };
-
   return (
     <Modal
       visible={visible}

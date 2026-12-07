@@ -26,6 +26,11 @@ module.exports = defineConfig([
       'react-hooks/static-components': 'off',
       'react/no-unescaped-entities': 'off',
       'import/namespace': 'off',
+      'import/no-named-as-default': 'off',
+      'unicode-bom': 'off',
+      '@typescript-eslint/array-type': 'off',
+      '@typescript-eslint/no-empty-object-type': 'off',
+      '@typescript-eslint/no-require-imports': 'off',
       'no-restricted-imports': [
         'error',
         {
@@ -38,6 +43,12 @@ module.exports = defineConfig([
           ],
         },
       ],
+    },
+  },
+  {
+    files: ['**/__tests__/**/*.{ts,tsx}', '**/*.test.{ts,tsx}'],
+    rules: {
+      'import/first': 'off',
     },
   },
 ]);

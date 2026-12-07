@@ -1,4 +1,3 @@
-import React from 'react';
 import { usePersonalTrackStats } from '../usePersonalTrackStats';
 import type { PersonalTrackRecord } from '../../db/database';
 

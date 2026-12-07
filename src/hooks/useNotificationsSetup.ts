@@ -5,7 +5,7 @@ import { format } from 'date-fns';
 import * as Notifications from 'expo-notifications';
 import type { EventSubscription } from 'expo';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
-import { getSettings } from '../db/database';
+import { getSettings , getPersonalTrackRecords } from '../db/database';
 import { scheduleNotifications } from '../utils/notifications';
 import {
   reminderModeFromSettings,
@@ -23,7 +23,7 @@ import { findNextPersonalTarget } from '../utils/personalPace';
 import { parsePersonalPaceConfig } from '../utils/personalPaceConfig';
 import { getPrimaryPersonalMasechet } from '../utils/personalReminders';
 import { isPersonalOnlyMode } from '../utils/studyFocusMode';
-import { getPersonalTrackRecords } from '../db/database';
+
 import { captureException } from '../services/sentry';
 
 const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;

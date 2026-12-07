@@ -1,5 +1,5 @@
 import { DailyRecord } from '../db/database';
-import { SHAS_MASECHTOT, SEDARIM, Seder, numberToGematria } from '../data/shas';
+import { SHAS_MASECHTOT, Seder } from '../data/shas';
 import { getRecordProgress } from './dafStatus';
 import { isTamidMasechet, isTamidStartDaf, TAMID_START_DAF } from './mishnahOnlySefaria';
 

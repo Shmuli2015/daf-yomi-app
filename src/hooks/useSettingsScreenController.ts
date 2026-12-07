@@ -124,16 +124,20 @@ export function useSettingsScreenController() {
     },
   });
 
+  const { handleClearCacheConfirm, refreshStorageSize } = storageCache;
+  const { refreshPrefetchStatus } = offline;
+  const { handleExecuteReset } = reset;
+
   const handleClearCacheConfirmAndRefresh = useCallback(async () => {
-    await storageCache.handleClearCacheConfirm();
-    await offline.refreshPrefetchStatus();
-  }, [storageCache.handleClearCacheConfirm, offline.refreshPrefetchStatus]);
+    await handleClearCacheConfirm();
+    await refreshPrefetchStatus();
+  }, [handleClearCacheConfirm, refreshPrefetchStatus]);
 
   const handleExecuteResetAndRefresh = useCallback(async () => {
-    await reset.handleExecuteReset();
-    await offline.refreshPrefetchStatus();
-    await storageCache.refreshStorageSize();
-  }, [reset.handleExecuteReset, offline.refreshPrefetchStatus, storageCache.refreshStorageSize]);
+    await handleExecuteReset();
+    await refreshPrefetchStatus();
+    await refreshStorageSize();
+  }, [handleExecuteReset, refreshPrefetchStatus, refreshStorageSize]);
 
   const scrollContentProps: Omit<SettingsScrollContentProps, 'styles'> = {
     requestedSection,

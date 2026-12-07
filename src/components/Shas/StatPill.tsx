@@ -20,7 +20,7 @@ export default function StatPill({ label, value, delay }: StatPillProps) {
       Animated.timing(opacity, { toValue: 1, duration: 380, delay, useNativeDriver: true }),
       Animated.timing(translateY, { toValue: 0, duration: 380, delay, useNativeDriver: true }),
     ]).start();
-  }, [delay]);
+  }, [delay, opacity, translateY]);
 
   return (
     <Animated.View style={[styles.statPill, { opacity, transform: [{ translateY }] }]}>

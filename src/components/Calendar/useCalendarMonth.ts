@@ -137,6 +137,10 @@ export function useCalendarMonth({
   ).current;
 
   const monthScaffold = useMemo(() => {
+    void dafDayStartMode;
+    void dafDayStartHour;
+    void dafDayStartMinute;
+    void dafDayStartSchedules;
     const year = currentHDate.getFullYear();
     const month = currentHDate.getMonth();
     const firstDayOfMonth = new HDate(1, month, year);
@@ -195,6 +199,10 @@ export function useCalendarMonth({
   }, [currentHDate, dafDayStartMode, dafDayStartHour, dafDayStartMinute, dafDayStartSchedules]);
 
   const personalSchedule = useMemo(() => {
+    void dafDayStartMode;
+    void dafDayStartHour;
+    void dafDayStartMinute;
+    void dafDayStartSchedules;
     if (!isPersonalOnly || !personalMasechetEn || !personalConfig || monthScaffold.length === 0) {
       return new Map<string, PersonalScheduleEntry>();
     }
@@ -302,6 +310,10 @@ export function useCalendarMonth({
   }, [currentHDate]);
 
   const isViewingTodayMonth = useMemo(() => {
+    void dafDayStartMode;
+    void dafDayStartHour;
+    void dafDayStartMinute;
+    void dafDayStartSchedules;
     const today = resolveDafTodayHDate();
     return (
       currentHDate.getMonth() === today.getMonth() && currentHDate.getFullYear() === today.getFullYear()

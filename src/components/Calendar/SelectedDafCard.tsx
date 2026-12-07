@@ -61,7 +61,7 @@ export default function SelectedDafCard({
       Animated.spring(scale, { toValue: 1, damping: 14, stiffness: 120, useNativeDriver: true }),
       Animated.timing(opacity, { toValue: 1, duration: 220, useNativeDriver: true }),
     ]).start();
-  }, [selectedDate]);
+  }, [opacity, scale, selectedDate]);
 
   const cleanHebDate = selectedDate.renderGematriya().replace(/[\u0591-\u05C7]/g, '');
   const gregObj = selectedDate.greg();

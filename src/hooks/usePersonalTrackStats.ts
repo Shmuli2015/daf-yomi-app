@@ -77,7 +77,7 @@ export function usePersonalTrackStats(
 
   useEffect(() => {
     progressWidth.value = withTiming(percentage, { duration: 800 });
-  }, [percentage]);
+  }, [percentage, progressWidth]);
 
   const animatedProgressStyle = useAnimatedStyle(() => ({
     width: `${progressWidth.value}%`,

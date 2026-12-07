@@ -178,6 +178,13 @@ export function usePersonalOnlyHome(
     setShowUnmarkConfirm(false);
   }, []);
 
+  const {
+    personalPickerIntent,
+    setDetailMasechetEn,
+    detailMasechetEn,
+    openPersonalDetail,
+  } = modals;
+
   const handleSelectMasechet = useCallback(
     (masechetEn: string | null) => {
       const state = useAppStore.getState();
@@ -186,7 +193,7 @@ export function usePersonalOnlyHome(
         return;
       }
       if (
-        modals.personalPickerIntent === 'queueNext' &&
+        personalPickerIntent === 'queueNext' &&
         (plan?.kind === 'learn' || plan?.kind === 'siyum')
       ) {
         state.setQueuedNextPersonalMasechet(masechetEn);
@@ -194,13 +201,13 @@ export function usePersonalOnlyHome(
       }
       state.setQueuedNextPersonalMasechet(null);
       state.promotePersonalMasechet(masechetEn);
-      modals.setDetailMasechetEn(masechetEn);
+      setDetailMasechetEn(masechetEn);
     },
-    [modals.personalPickerIntent, modals.setDetailMasechetEn, plan?.kind],
+    [personalPickerIntent, setDetailMasechetEn, plan?.kind],
   );
 
   const handleToggleHomeActive = useCallback(() => {
-    const current = modals.detailMasechetEn || activeMasechetEn;
+    const current = detailMasechetEn || activeMasechetEn;
     if (!current) return;
     const state = useAppStore.getState();
     if (pinnedMasechtot.includes(current)) {
@@ -208,18 +215,18 @@ export function usePersonalOnlyHome(
     } else {
       state.pinPersonalMasechet(current);
     }
-  }, [modals.detailMasechetEn, activeMasechetEn, pinnedMasechtot]);
+  }, [detailMasechetEn, activeMasechetEn, pinnedMasechtot]);
 
   const handleOpenMasechetDetail = useCallback(
     (masechetEn: string) => {
-      modals.openPersonalDetail(masechetEn);
+      openPersonalDetail(masechetEn);
     },
-    [modals.openPersonalDetail],
+    [openPersonalDetail],
   );
 
   const handleOpenActiveMasechet = useCallback(() => {
-    if (masechet) modals.openPersonalDetail(masechet);
-  }, [masechet, modals.openPersonalDetail]);
+    if (masechet) openPersonalDetail(masechet);
+  }, [masechet, openPersonalDetail]);
 
   const handlePressPace = useCallback(() => {
     navigation.navigate('Settings');

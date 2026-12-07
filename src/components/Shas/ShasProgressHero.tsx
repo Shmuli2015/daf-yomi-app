@@ -31,7 +31,7 @@ export default function ShasProgressHero({
       Animated.timing(cardOpacity, { toValue: 1, duration: 450, delay: 50, useNativeDriver: true }),
       Animated.timing(cardTranslateY, { toValue: 0, duration: 450, delay: 50, useNativeDriver: true }),
     ]).start();
-  }, []);
+  }, [cardOpacity, cardTranslateY]);
 
   return (
     <Animated.View style={[styles.heroCard, { opacity: cardOpacity, transform: [{ translateY: cardTranslateY }] }]}>

@@ -1,5 +1,5 @@
 import { useReaderPosition } from '../useReaderPosition';
-import { clearReaderPosition, getReaderPosition, saveReaderPosition } from '../../db/database';
+import { clearReaderPosition, getReaderPosition } from '../../db/database';
 
 jest.mock('../../db/database', () => ({
   clearReaderPosition: jest.fn(),
@@ -23,7 +23,6 @@ let hookRefs: Array<{ current: unknown }> = [];
 let hookEffects: EffectEntry[] = [];
 let cleanups: Array<(() => void) | void> = [];
 let refIndex = 0;
-let effectIndex = 0;
 
 jest.mock('react', () => {
   const actual = jest.requireActual('react');
@@ -40,7 +39,6 @@ jest.mock('react', () => {
     useCallback: (fn: (...args: unknown[]) => unknown) => fn,
     useEffect: (effect: () => void | (() => void), deps?: unknown[]) => {
       hookEffects.push({ effect, deps });
-      effectIndex += 1;
     },
   };
 });
@@ -51,7 +49,6 @@ function resetHarness() {
   hookRefs = [];
   hookEffects = [];
   refIndex = 0;
-  effectIndex = 0;
 }
 
 function runEffects() {

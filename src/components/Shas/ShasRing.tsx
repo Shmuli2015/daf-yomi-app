@@ -29,7 +29,7 @@ export default function ShasRing({ progress, percentage }: ShasRingProps) {
       easing: Easing.out(Easing.cubic),
       useNativeDriver: false,
     }).start();
-  }, [progress]);
+  }, [dashOffset, progress]);
 
   return (
     <View style={styles.ringContainer}>
