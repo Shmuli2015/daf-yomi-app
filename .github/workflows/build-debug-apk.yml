@@ -17,7 +17,7 @@ jobs:
     permissions:
       contents: read
     env:
-      GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.jvmargs=-Xmx3500m -Dorg.gradle.vfs.watch=false -Dorg.gradle.project.reactNativeArchitectures=arm64-v8a -Dorg.gradle.project.android.enableMinifyInReleaseBuilds=true -Dorg.gradle.project.android.enableShrinkResourcesInReleaseBuilds=true"
+      GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.jvmargs=-Xmx3500m -Dorg.gradle.vfs.watch=false -Dorg.gradle.project.reactNativeArchitectures=arm64-v8a -Dorg.gradle.project.android.enableMinifyInReleaseBuilds=true -Dorg.gradle.project.android.enableShrinkResourcesInReleaseBuilds=true -Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000"
       ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a
     steps:
       - name: Check Telegram secrets
@@ -59,7 +59,20 @@ jobs:
         run: npm ci
 
       - name: Build debug APK
-        run: npx --yes eas-cli@16.32.0 build --platform android --profile debug --local --non-interactive
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2; do
+            if npx --yes eas-cli@16.32.0 build --platform android --profile debug --local --non-interactive; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 2 ]; then
+              exit 1
+            fi
+            echo "Build debug APK attempt ${attempt} failed; retrying in 15s..."
+            rm -f ./*.apk
+            sleep 15
+          done
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           EXPO_PUBLIC_SENTRY_DSN: ${{ secrets.EXPO_PUBLIC_SENTRY_DSN }}
