@@ -17,24 +17,6 @@ export const createPersonalHomeStyles = (theme: Theme) =>
       textAlign: 'center',
       writingDirection: 'rtl',
     },
-    headerDates: {
-      gap: 2,
-      alignItems: 'center',
-    },
-    headerHebrewDate: {
-      fontSize: 17,
-      fontWeight: '800',
-      color: theme.colors.textPrimary,
-      textAlign: 'center',
-      writingDirection: 'rtl',
-    },
-    headerSecondaryDate: {
-      fontSize: 13,
-      fontWeight: '600',
-      color: theme.colors.textSecondary,
-      textAlign: 'center',
-      writingDirection: 'rtl',
-    },
     headerPaceChip: {
       alignSelf: 'center',
       flexDirection: 'row',

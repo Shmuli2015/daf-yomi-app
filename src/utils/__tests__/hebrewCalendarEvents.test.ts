@@ -90,4 +90,39 @@ describe('hebrewCalendarEvents', () => {
       expect(info.isRoshChodesh).toBe(false);
     }
   });
+
+  it('formats Chanukah days accurately in a 30-day Kislev year (5787)', () => {
+    const expected = [
+      { hd: new HDate(24, 9, 5787), label: 'ערב חנוכה' },
+      { hd: new HDate(25, 9, 5787), label: 'א׳ דחנוכה' },
+      { hd: new HDate(26, 9, 5787), label: 'ב׳ דחנוכה' },
+      { hd: new HDate(27, 9, 5787), label: 'ג׳ דחנוכה' },
+      { hd: new HDate(28, 9, 5787), label: 'ד׳ דחנוכה' },
+      { hd: new HDate(29, 9, 5787), label: 'ה׳ דחנוכה' },
+      { hd: new HDate(30, 9, 5787), label: 'ו׳ דחנוכה' },
+      { hd: new HDate(1, 10, 5787), label: 'ז׳ דחנוכה' },
+      { hd: new HDate(2, 10, 5787), label: 'זאת חנוכה' },
+    ];
+
+    for (const { hd, label } of expected) {
+      const info = getHebrewDayEventInfo(hd);
+      expect(info.isHoliday).toBe(true);
+      expect(info.badgeLabel).toBe('מועד');
+      if (info.isShabbat) {
+        expect(info.eventName).toContain(label);
+        expect(info.eventName).toContain('פרשת');
+      } else {
+        expect(info.eventName).toBe(label);
+      }
+    }
+
+    expect(getHebrewDayEventInfo(new HDate(3, 10, 5787)).isHoliday).toBe(false);
+  });
+
+  it('formats Chanukah days accurately in a 29-day Kislev year (5784)', () => {
+    expect(getHebrewDayEventInfo(new HDate(1, 10, 5784)).eventName).toContain('ו׳ דחנוכה');
+    expect(getHebrewDayEventInfo(new HDate(2, 10, 5784)).eventName).toContain('ז׳ דחנוכה');
+    expect(getHebrewDayEventInfo(new HDate(3, 10, 5784)).eventName).toContain('זאת חנוכה');
+    expect(getHebrewDayEventInfo(new HDate(4, 10, 5784)).isHoliday).toBe(false);
+  });
 });

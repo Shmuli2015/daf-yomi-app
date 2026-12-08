@@ -2,12 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { HDate } from '@hebcal/core';
-import { format } from 'date-fns';
-import { he } from 'date-fns/locale/he';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store/useAppStore';
 import { triggerSelection } from '../utils/haptics';
+import { getHomeDateInfo } from '../utils/homeDateInfo';
 import { countRemainingPersonalUnits } from '../utils/personalPace';
 import {
   formatPersonalPaceLabel,
@@ -55,18 +53,9 @@ export function usePersonalOnlyHome(
     })),
   );
 
-  const hebrewDateStr = useMemo(() => new HDate(studyDate).renderGematriya(), [studyDate]);
-  const weekdayStr = useMemo(
-    () => format(studyDate, 'EEEE', { locale: he }),
+  const { hebrewDateStr, gregorianDateStr, eventName } = useMemo(
+    () => getHomeDateInfo(studyDate),
     [studyDate],
-  );
-  const secularDateStr = useMemo(
-    () => (showSecularDate ? format(studyDate, 'dd/MM/yyyy') : null),
-    [studyDate, showSecularDate],
-  );
-  const gregorianDateStr = useMemo(
-    () => (secularDateStr ? `${weekdayStr} · ${secularDateStr}` : weekdayStr),
-    [weekdayStr, secularDateStr],
   );
   const paceLabel = useMemo(() => formatPersonalPaceLabel(config), [config]);
 
@@ -264,9 +253,9 @@ export function usePersonalOnlyHome(
     streak,
     last7Days,
     hebrewDateStr,
-    weekdayStr,
-    secularDateStr,
     gregorianDateStr,
+    eventName,
+    showSecularDate,
     paceLabel,
     pinnedMasechtot,
     otherPinnedMasechtot,
