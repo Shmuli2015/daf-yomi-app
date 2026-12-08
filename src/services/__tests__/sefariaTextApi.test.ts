@@ -228,4 +228,51 @@ describe('sefariaTextApi', () => {
     expect(page.commentaries[9]?.map((item) => item.commentator)).toEqual(['tosafot']);
     expect(page.commentaries[9]?.[0].he).toContain('תוספות על שורה י');
   });
+
+  it('recreates cache directory after invalidateSefariaTextMemoryCache', async () => {
+    mockNetwork();
+    await fetchSefariaPageText('Berachot', 2, 'a');
+
+    invalidateSefariaTextMemoryCache();
+    files.clear();
+    (FileSystem.getInfoAsync as jest.Mock).mockResolvedValue({ exists: false, size: 0 });
+
+    await fetchSefariaPageText('Berachot', 2, 'a');
+    expect(FileSystem.makeDirectoryAsync).toHaveBeenCalledWith(
+      'file:///files/sefaria-text/',
+      { intermediates: true },
+    );
+  });
+
+  it('does not abort a second caller when the first caller aborts a shared in-flight request', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+      await gate;
+      return {
+        ok: true,
+        json: async () => jsonForUrl(String(input)),
+      };
+    }) as unknown as typeof fetch;
+
+    const firstController = new AbortController();
+    const secondController = new AbortController();
+
+    const firstPromise = fetchSefariaPageText('Berachot', 2, 'a', true, {
+      signal: firstController.signal,
+    });
+    const secondPromise = fetchSefariaPageText('Berachot', 2, 'a', true, {
+      signal: secondController.signal,
+    });
+
+    firstController.abort();
+    release();
+
+    await expect(firstPromise).rejects.toMatchObject({ name: 'AbortError' });
+    const secondPage = await secondPromise;
+    expect(secondPage.tref).toBe('Berakhot.2a');
+  });
 });

@@ -38,8 +38,18 @@ interface ChavrutaMasechetMemory {
   complete: boolean;
 }
 
+export const CHAVRUTA_DISK_WRITE_ERROR_MESSAGE = 'ביאור חברותא לא נשמר במכשיר';
+
+export class ChavrutaDiskWriteError extends Error {
+  constructor() {
+    super(CHAVRUTA_DISK_WRITE_ERROR_MESSAGE);
+    this.name = 'ChavrutaDiskWriteError';
+  }
+}
+
 interface FetchChavrutaAmudOptions {
   forceRefresh?: boolean;
+  awaitDiskCache?: boolean;
 }
 
 const CACHE_DIR = `${FileSystem.documentDirectory ?? FileSystem.cacheDirectory ?? ''}chavruta/`;
@@ -49,7 +59,7 @@ let cacheDirReady = false;
 const memoryCache = new Map<string, ChavrutaMasechetMemory>();
 const rawHtml = new Map<string, string>();
 const htmlInFlight = new Map<string, Promise<string>>();
-const fullParseInFlight = new Map<string, Promise<void>>();
+const fullParseInFlight = new Map<string, Promise<boolean>>();
 const parseTokens = new Map<string, { cancelled: boolean }>();
 const writeChain = new Map<string, Promise<void>>();
 
@@ -131,7 +141,7 @@ function rememberAmud(masechetEn: string, page: ChavrutaAmud, complete = false):
   if (complete) {
     existing.complete = true;
   }
-  memoryCache.set(masechetEn, existing);
+  setMemoryCacheEntry(masechetEn, existing);
 }
 
 export function invalidateChavrutaMemoryCache(masechetEn?: string): void {
@@ -146,6 +156,7 @@ export function invalidateChavrutaMemoryCache(masechetEn?: string): void {
     return;
   }
 
+  cacheDirReady = false;
   cancelParseToken();
   memoryCache.clear();
   rawHtml.clear();
@@ -207,7 +218,7 @@ async function readCachedAmud(
   return null;
 }
 
-async function writeCachedMasechet(masechetEn: string, amudim: ChavrutaAmud[]): Promise<void> {
+async function writeCachedMasechet(masechetEn: string, amudim: ChavrutaAmud[]): Promise<boolean> {
   try {
     await ensureCacheDir();
     const directory = masechetDir(masechetEn);
@@ -230,7 +241,9 @@ async function writeCachedMasechet(masechetEn: string, amudim: ChavrutaAmud[]): 
       keys,
     };
     await FileSystem.writeAsStringAsync(manifestPath(masechetEn), JSON.stringify(manifest));
+    return true;
   } catch {
+    return false;
   }
 }
 
@@ -283,7 +296,7 @@ async function getMasechetHtml(masechetEn: string, forceRefresh: boolean): Promi
   }
 }
 
-function startFullParse(masechetEn: string, html: string): Promise<void> {
+function startFullParse(masechetEn: string, html: string): Promise<boolean> {
   const pending = fullParseInFlight.get(masechetEn);
   if (pending) {
     return pending;
@@ -296,25 +309,27 @@ function startFullParse(masechetEn: string, html: string): Promise<void> {
   const token = { cancelled: false };
   parseTokens.set(masechetEn, token);
 
-  const promise = (async () => {
+  const promise = (async (): Promise<boolean> => {
     await new Promise<void>((resolve) => setTimeout(resolve, 60));
     if (token.cancelled) {
-      return;
+      return false;
     }
     const amudim = parseChavrutaDocument(html);
     if (amudim.length === 0) {
       throw new Error('לא ניתן לפענח את ביאור חברותא למסכת זו');
     }
+    let written = false;
     await enqueueMasechetWrite(masechetEn, async () => {
       if (token.cancelled) {
         return;
       }
-      await writeCachedMasechet(masechetEn, amudim);
+      written = await writeCachedMasechet(masechetEn, amudim);
       if (token.cancelled) {
         if (parseTokens.get(masechetEn) === token || !parseTokens.has(masechetEn)) {
           await deleteCachedMasechet(masechetEn);
           memoryCache.delete(masechetEn);
         }
+        written = false;
         return;
       }
       setMemoryCacheEntry(masechetEn, {
@@ -324,6 +339,7 @@ function startFullParse(masechetEn: string, html: string): Promise<void> {
       rawHtml.delete(masechetEn);
       releaseChavrutaHeadingCache(html);
     });
+    return written;
   })();
 
   fullParseInFlight.set(masechetEn, promise);
@@ -362,24 +378,42 @@ export async function fetchChavrutaAmud(
   }
 
   const forceRefresh = options.forceRefresh === true;
+  const awaitDiskCache = options.awaitDiskCache === true;
   if (forceRefresh) {
     invalidateChavrutaMemoryCache(normalized);
     await deleteCachedMasechet(normalized);
   } else {
-    const remembered = memoryCache.get(normalized)?.amudim.get(
+    const memEntry = memoryCache.get(normalized);
+    const remembered = memEntry?.amudim.get(
       amudMapKey(resolved.dafNum, resolved.amud),
     );
     if (remembered) {
-      return toPageData(normalized, remembered);
+      if (!awaitDiskCache) {
+        return toPageData(normalized, remembered);
+      }
+      const pendingParse = fullParseInFlight.get(normalized);
+      if (pendingParse) {
+        const wrote = await pendingParse;
+        if (!wrote) {
+          throw new ChavrutaDiskWriteError();
+        }
+        return toPageData(normalized, remembered);
+      }
+      if (await readManifest(normalized)) {
+        return toPageData(normalized, remembered);
+      }
     }
 
-    const cached = await readCachedAmud(normalized, resolved.dafNum, resolved.amud);
-    if (cached) {
-      rememberAmud(normalized, cached);
-      return toPageData(normalized, cached);
+    const manifest = await readManifest(normalized);
+    if (manifest) {
+      const cached = await readCachedAmud(normalized, resolved.dafNum, resolved.amud);
+      if (cached) {
+        rememberAmud(normalized, cached);
+        return toPageData(normalized, cached);
+      }
     }
 
-    if (memoryCache.get(normalized)?.complete) {
+    if (memEntry?.complete && (!awaitDiskCache || manifest)) {
       throw new Error('לא נמצא ביאור חברותא לעמוד זה');
     }
   }
@@ -387,12 +421,21 @@ export async function fetchChavrutaAmud(
   const html = await getMasechetHtml(normalized, forceRefresh);
   const page = parseChavrutaAmudFromHtml(html, resolved.dafNum, resolved.amud);
   if (!page) {
-    void startFullParse(normalized, html);
+    const parsePromise = startFullParse(normalized, html);
+    if (awaitDiskCache) {
+      await parsePromise;
+    }
     throw new Error('לא נמצא ביאור חברותא לעמוד זה');
   }
 
   rememberAmud(normalized, page);
-  void startFullParse(normalized, html);
+  const parsePromise = startFullParse(normalized, html);
+  if (awaitDiskCache) {
+    const wrote = await parsePromise;
+    if (!wrote) {
+      throw new ChavrutaDiskWriteError();
+    }
+  }
   return toPageData(normalized, page);
 }
 

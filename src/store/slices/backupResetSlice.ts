@@ -29,11 +29,11 @@ export const createBackupResetSlice: AppSliceCreator<BackupResetSlice> = (
   importBackup: (data, mode) => {
     const wasPersonalOnly = isPersonalOnlyMode(get().settings);
     importFullBackupTransaction(data, mode);
-    get().refreshHistory();
     get().refreshSettings();
     get().refreshPersonalTrack();
+    get().refreshHistory();
     set({ personalDailyGoals: getPersonalDailyGoals() });
-    if (wasPersonalOnly || isPersonalOnlyMode(get().settings)) {
+    if (mode === 'replace' || wasPersonalOnly || isPersonalOnlyMode(get().settings)) {
       void rescheduleStudyReminders();
     }
   },
@@ -55,14 +55,16 @@ export const createBackupResetSlice: AppSliceCreator<BackupResetSlice> = (
 
   resetPersonalTrackState: () => {
     resetPersonalTrackRecords();
-    const { history } = get();
-    const cache = buildProgressCache(history, []);
+    get().refreshSettings();
+    const { history, recordByDate, settings } = get();
+    const cache = buildProgressCache(history, [], recordByDate, settings);
     set({
       personalTrackRecords: [],
       personalDailyGoals: [],
       activePersonalMasechet: null,
       pinnedPersonalMasechtot: [],
       progressCache: cache,
+      streak: cache.streak,
     });
   },
 

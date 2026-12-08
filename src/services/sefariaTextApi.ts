@@ -100,6 +100,7 @@ function writeMemoryCache(key: string, data: SefariaPageData): void {
 }
 
 export function invalidateSefariaTextMemoryCache(): void {
+  cacheDirReady = false;
   memoryCache.clear();
   inFlight.clear();
 }
@@ -447,7 +448,6 @@ async function loadSefariaPage(
   dafNum: number,
   amud: Amud,
   identity: NonNullable<ReturnType<typeof resolveSefariaCacheIdentity>>,
-  signal?: AbortSignal,
 ): Promise<SefariaLoadResult> {
   const { tref, plainGemara, shekalim, mishnah, sharedAmud } = identity;
   const memKey = memoryCacheKey(tref, plainGemara);
@@ -489,7 +489,7 @@ async function loadSefariaPage(
         : { plainGemara };
 
   const [data, chapters] = await Promise.all([
-    fetchFromNetwork(tref, { ...networkOptions, signal }),
+    fetchFromNetwork(tref, networkOptions),
     skipIndexChapters ? Promise.resolve([]) : fetchSefariaChapters(chapterSource).catch(() => []),
   ]);
 
@@ -551,7 +551,7 @@ export async function fetchSefariaPageText(
 
   throwIfAborted(options.signal);
   const pending = inFlight.get(memKey);
-  const promise = pending ?? loadSefariaPage(masechetEn, dafNum, amud, identity, options.signal);
+  const promise = pending ?? loadSefariaPage(masechetEn, dafNum, amud, identity);
   if (!pending) {
     inFlight.set(memKey, promise);
     void promise.then(

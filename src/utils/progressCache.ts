@@ -71,20 +71,47 @@ function findShasMasechet(name: string) {
   );
 }
 
-function generateHistoryHash(history: DailyRecord[], personalRecords: PersonalTrackRecord[] = []): string {
-  const progressSum = history.reduce((sum, r) => sum + getRecordProgress(r), 0);
-  const personalLearnedCount = personalRecords.filter(r => r.status === 'learned').length;
-  const personalPartialCount = personalRecords.filter(r => r.status === 'partial').length;
+function hashStringValue(input: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function generateHistoryHash(
+  history: DailyRecord[],
+  personalRecords: PersonalTrackRecord[] = [],
+  dafTodayStr = '',
+): string {
+  let progressSum = 0;
+  let historyFingerprint = 0;
+  for (let i = 0; i < history.length; i += 1) {
+    const r = history[i];
+    const progress = getRecordProgress(r);
+    progressSum += progress;
+    const statusWeight = r.status === 'learned' ? 3 : r.status === 'partial' ? 1 : 0;
+    const amudWeight = r.amud === 'a' ? 7 : r.amud === 'b' ? 11 : 1;
+    const entryHash = hashStringValue(`${r.date}|${statusWeight}|${amudWeight}|${r.percentage ?? 0}`);
+    historyFingerprint = (historyFingerprint + entryHash) % 1000000007;
+  }
+
+  let personalLearnedCount = 0;
+  let personalPartialCount = 0;
   let personalFingerprint = 0;
   for (let i = 0; i < personalRecords.length; i += 1) {
     const r = personalRecords[i];
+    if (r.status === 'learned') personalLearnedCount += 1;
+    else if (r.status === 'partial') personalPartialCount += 1;
     const statusWeight = r.status === 'learned' ? 3 : r.status === 'partial' ? 1 : 0;
     const amudWeight = r.amud === 'a' ? 7 : r.amud === 'b' ? 11 : 1;
-    personalFingerprint = (personalFingerprint + r.daf_num * statusWeight * amudWeight + r.masechet.length) % 1000000007;
+    const entryHash = hashStringValue(`${r.masechet}|${r.daf_num}|${statusWeight}|${amudWeight}`);
+    personalFingerprint = (personalFingerprint + entryHash) % 1000000007;
   }
   const firstDate = history[0]?.date || '';
   const lastDate = history[history.length - 1]?.date || '';
-  return `${history.length}-${progressSum.toFixed(2)}-${firstDate}-${lastDate}-${personalRecords.length}-${personalLearnedCount}-${personalPartialCount}-${personalFingerprint}`;
+  return `${dafTodayStr}-${history.length}-${progressSum.toFixed(2)}-${historyFingerprint}-${firstDate}-${lastDate}-${personalRecords.length}-${personalLearnedCount}-${personalPartialCount}-${personalFingerprint}`;
 }
 
 function calculateStreak(
@@ -132,7 +159,9 @@ export function buildProgressCache(
   existingHistoryByDate?: Map<string, DailyRecord>,
   existingSettings?: SettingsRecord | null,
 ): ProgressCache {
-  const historyHash = generateHistoryHash(history, personalRecords);
+  const settings = existingSettings ?? getSettings();
+  const dafTodayStr = getDateStr(getDafDayDate(new Date(), settings));
+  const historyHash = generateHistoryHash(history, personalRecords, dafTodayStr);
   
   if (cachedResult && cachedResult.historyHash === historyHash) {
     return cachedResult;
@@ -372,7 +401,9 @@ export function updateMasechetProgressInCache(
   const totalPercentage = Math.round((totalLearnedCount / totalPages) * 100);
 
   const streak = calculateStreak(historyByDate, existingSettings);
-  const historyHash = generateHistoryHash(history, personalRecords);
+  const settings = existingSettings ?? getSettings();
+  const dafTodayStr = getDateStr(getDafDayDate(new Date(), settings));
+  const historyHash = generateHistoryHash(history, personalRecords, dafTodayStr);
 
   const updatedCache: ProgressCache = {
     historyHash,

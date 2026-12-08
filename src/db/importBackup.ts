@@ -17,6 +17,7 @@ import { db } from './connection';
 import { getAllRecords } from './dailyRecords';
 import { migrateDailyDafColumns, migratePersonalTrackColumns } from './migrations';
 import { getPersonalTrackRecords } from './personalTrack';
+import { applyMergePersonalTrackRecords } from './personalTrackMerge';
 import { applyMergePersonalDailyGoals, applyReplacePersonalDailyGoals } from './personalDailyGoal';
 import type { DailyRecordInput, FullBackupInput, SettingsInput } from './types';
 
@@ -62,57 +63,68 @@ export function replaceAllRecords(records: DailyRecordInput[]) {
   });
 }
 
+function applyMergeDailyRecords(records: DailyRecordInput[]) {
+  const existingByDate = new Map(getAllRecords().map((record) => [record.date, record]));
+  for (const incoming of records) {
+    const existing = existingByDate.get(incoming.date);
+    if (!existing) {
+      insertDailyRecord(incoming);
+      existingByDate.set(incoming.date, {
+        id: -1,
+        date: incoming.date,
+        masechet: incoming.masechet,
+        daf: incoming.daf,
+        status: incoming.status,
+        percentage: incoming.percentage ?? 0,
+        amud: incoming.amud ?? null,
+        learnedAt: incoming.learnedAt,
+        stop_point: incoming.stop_point ?? null,
+      });
+      continue;
+    }
+
+    const existingTime = Date.parse(existing.learnedAt);
+    const incomingTime = Date.parse(incoming.learnedAt);
+    const incomingWins =
+      Number.isFinite(incomingTime) &&
+      (!Number.isFinite(existingTime) || incomingTime >= existingTime);
+    const winner: DailyRecordInput = incomingWins
+      ? {
+          ...incoming,
+          stop_point:
+            incoming.status === 'partial'
+              ? (incoming.stop_point ?? existing.stop_point ?? null)
+              : null,
+        }
+      : {
+          date: existing.date,
+          masechet: existing.masechet,
+          daf: existing.daf,
+          status: existing.status,
+          percentage: existing.percentage,
+          amud: existing.amud,
+          learnedAt: existing.learnedAt,
+          stop_point: existing.stop_point ?? null,
+        };
+
+    updateDailyRecordFromBackup(winner);
+    existingByDate.set(incoming.date, {
+      ...existing,
+      masechet: winner.masechet,
+      daf: winner.daf,
+      status: winner.status,
+      percentage: winner.percentage ?? 0,
+      amud: winner.amud ?? null,
+      learnedAt: winner.learnedAt,
+      stop_point: winner.stop_point ?? null,
+    });
+  }
+}
+
 export function importRecords(records: DailyRecordInput[]) {
   migrateDailyDafColumns();
   db.withTransactionSync(() => {
-    const existingByDate = new Map(getAllRecords().map((record) => [record.date, record]));
-    for (const incoming of records) {
-      const existing = existingByDate.get(incoming.date);
-      if (!existing) {
-        insertDailyRecord(incoming);
-        existingByDate.set(incoming.date, {
-          id: -1,
-          date: incoming.date,
-          masechet: incoming.masechet,
-          daf: incoming.daf,
-          status: incoming.status,
-          percentage: incoming.percentage ?? 0,
-          amud: incoming.amud ?? null,
-          learnedAt: incoming.learnedAt,
-          stop_point: incoming.stop_point ?? null,
-        });
-        continue;
-      }
-
-      const existingTime = Date.parse(existing.learnedAt);
-      const incomingTime = Date.parse(incoming.learnedAt);
-      const winner =
-        Number.isFinite(incomingTime) &&
-        (!Number.isFinite(existingTime) || incomingTime >= existingTime)
-          ? incoming
-          : {
-              date: existing.date,
-              masechet: existing.masechet,
-              daf: existing.daf,
-              status: existing.status,
-              percentage: existing.percentage,
-              amud: existing.amud,
-              learnedAt: existing.learnedAt,
-              stop_point: existing.stop_point ?? null,
-            };
-
-      updateDailyRecordFromBackup(winner);
-      existingByDate.set(incoming.date, {
-        ...existing,
-        masechet: winner.masechet,
-        daf: winner.daf,
-        status: winner.status,
-        percentage: winner.percentage ?? 0,
-        amud: winner.amud ?? null,
-        learnedAt: winner.learnedAt,
-        stop_point: winner.stop_point ?? null,
-      });
-    }
+    applyMergeDailyRecords(records);
   });
 }
 
@@ -139,96 +151,10 @@ export function importFullBackupTransaction(data: FullBackupInput, mode: 'replac
       if (data.personalDailyGoals) {
         applyMergePersonalDailyGoals(data.personalDailyGoals);
       }
-      const existingByDate = new Map(getAllRecords().map((record) => [record.date, record]));
-      for (const incoming of data.records) {
-        const existing = existingByDate.get(incoming.date);
-        if (!existing) {
-          insertDailyRecord(incoming);
-          existingByDate.set(incoming.date, {
-            id: -1,
-            date: incoming.date,
-            masechet: incoming.masechet,
-            daf: incoming.daf,
-            status: incoming.status,
-            percentage: incoming.percentage ?? 0,
-            amud: incoming.amud ?? null,
-            learnedAt: incoming.learnedAt,
-          });
-          continue;
-        }
-
-        const existingTime = Date.parse(existing.learnedAt);
-        const incomingTime = Date.parse(incoming.learnedAt);
-        const winner =
-          Number.isFinite(incomingTime) &&
-          (!Number.isFinite(existingTime) || incomingTime >= existingTime)
-            ? incoming
-            : {
-                date: existing.date,
-                masechet: existing.masechet,
-                daf: existing.daf,
-                status: existing.status,
-                percentage: existing.percentage,
-                amud: existing.amud,
-                learnedAt: existing.learnedAt,
-              };
-
-        updateDailyRecordFromBackup(winner);
-        existingByDate.set(incoming.date, {
-          ...existing,
-          masechet: winner.masechet,
-          daf: winner.daf,
-          status: winner.status,
-          percentage: winner.percentage ?? 0,
-          amud: winner.amud ?? null,
-          learnedAt: winner.learnedAt,
-        });
-      }
+      applyMergeDailyRecords(data.records);
 
       if (data.personalTrackRecords) {
-        const now = new Date().toISOString();
-        const existingPersonal = new Map(
-          getPersonalTrackRecords().map((record) => [`${record.masechet}_${record.daf_num}`, record]),
-        );
-        for (const r of data.personalTrackRecords) {
-          const key = `${r.masechet}_${r.daf_num}`;
-          const existing = existingPersonal.get(key);
-          if (!existing) {
-            db.runSync(
-              'INSERT INTO personal_track_daf (masechet, daf_num, status, amud, learnedAt, stop_point) VALUES (?, ?, ?, ?, ?, ?)',
-              [r.masechet, r.daf_num, r.status, r.amud ?? null, r.learnedAt || now, r.stop_point ?? null]
-            );
-            existingPersonal.set(key, {
-              id: -1,
-              masechet: r.masechet,
-              daf_num: r.daf_num,
-              status: r.status,
-              amud: r.amud ?? null,
-              learnedAt: r.learnedAt || now,
-              stop_point: r.stop_point ?? null,
-            });
-          } else {
-            const existingTime = Date.parse(existing.learnedAt);
-            const incomingTime = Date.parse(r.learnedAt);
-            const incomingWins =
-              Number.isFinite(incomingTime) &&
-              (!Number.isFinite(existingTime) || incomingTime >= existingTime);
-            if (incomingWins) {
-              const mergedStopPoint = r.stop_point ?? existing.stop_point ?? null;
-              db.runSync(
-                'UPDATE personal_track_daf SET status = ?, amud = ?, learnedAt = ?, stop_point = ? WHERE masechet = ? AND daf_num = ?',
-                [r.status, r.amud ?? null, r.learnedAt || now, mergedStopPoint, r.masechet, r.daf_num]
-              );
-              existingPersonal.set(key, {
-                ...existing,
-                status: r.status,
-                amud: r.amud ?? null,
-                learnedAt: r.learnedAt || now,
-                stop_point: mergedStopPoint,
-              });
-            }
-          }
-        }
+        applyMergePersonalTrackRecords(data.personalTrackRecords, getPersonalTrackRecords());
       }
 
       if (

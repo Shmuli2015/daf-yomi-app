@@ -30,6 +30,27 @@ import { buildProgressCache } from '../../utils/progressCache';
 import { derivePinnedState } from '../storeHelpers';
 import type { AppSliceCreator, AppState, SettingsSlice } from '../types';
 
+function syncAfterDafDayBoundaryChange(
+  get: () => AppState,
+  set: (partial: Partial<AppState>) => void,
+  wasOnToday: boolean,
+) {
+  get().refreshSettings();
+  const nextSettings = get().settings ?? getSettings();
+  if (wasOnToday) {
+    get().setCurrentDate(getDafDayDate(new Date(), nextSettings));
+  }
+  if (get().progressCache) {
+    const cache = buildProgressCache(
+      get().history,
+      isPersonalTrackEnabled(nextSettings) ? get().personalTrackRecords : [],
+      get().recordByDate,
+      nextSettings,
+    );
+    set({ progressCache: cache, streak: cache.streak });
+  }
+}
+
 export const createSettingsSlice: AppSliceCreator<SettingsSlice> = (
   set,
   get,
@@ -51,6 +72,7 @@ export const createSettingsSlice: AppSliceCreator<SettingsSlice> = (
         get().history,
         nextEnabled ? get().personalTrackRecords : [],
         get().recordByDate,
+        settings,
       );
       patch.progressCache = cache;
       patch.streak = cache.streak;
@@ -174,12 +196,7 @@ export const createSettingsSlice: AppSliceCreator<SettingsSlice> = (
     if (mode === 'weekly') {
       persistEnsureDafDayStartSchedules();
     }
-    get().refreshSettings();
-    if (wasOnToday) {
-      get().setCurrentDate(
-        getDafDayDate(new Date(), get().settings ?? getSettings()),
-      );
-    }
+    syncAfterDafDayBoundaryChange(get, set, wasOnToday);
   },
 
   setDafDayStartTime: (hour: number, minute: number) => {
@@ -188,12 +205,7 @@ export const createSettingsSlice: AppSliceCreator<SettingsSlice> = (
       getDateStr(get().currentDate) ===
       getDateStr(getDafDayDate(new Date(), previousSettings));
     persistDafDayStartTime(hour, minute);
-    get().refreshSettings();
-    if (wasOnToday) {
-      get().setCurrentDate(
-        getDafDayDate(new Date(), get().settings ?? getSettings()),
-      );
-    }
+    syncAfterDafDayBoundaryChange(get, set, wasOnToday);
   },
 
   setDafDayStartSchedules: (schedules) => {
@@ -202,12 +214,7 @@ export const createSettingsSlice: AppSliceCreator<SettingsSlice> = (
       getDateStr(get().currentDate) ===
       getDateStr(getDafDayDate(new Date(), previousSettings));
     persistDafDayStartSchedules(schedules);
-    get().refreshSettings();
-    if (wasOnToday) {
-      get().setCurrentDate(
-        getDafDayDate(new Date(), get().settings ?? getSettings()),
-      );
-    }
+    syncAfterDafDayBoundaryChange(get, set, wasOnToday);
   },
 
   markBackupExported: () => {
