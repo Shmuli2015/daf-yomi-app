@@ -354,4 +354,43 @@ describe('importBackup', () => {
     const args = (db.runSync as jest.Mock).mock.calls[0][1] as unknown[];
     expect(args[args.length - 1]).toBe('{"unit":"daf","studyDays":"everyDay","queuedNextMasechet":null}');
   });
+
+  it('importFullBackupTransaction merge preserves local daily stop_point when local record is newer', () => {
+    (getAllRecords as jest.Mock).mockReturnValue([
+      {
+        id: 1,
+        date: '2026-09-24',
+        masechet: 'ברכות',
+        daf: 'ב',
+        status: 'partial',
+        percentage: 50,
+        amud: 'a',
+        learnedAt: '2026-09-24T15:00:00.000Z',
+        stop_point: 'רש״י ד״ה מאימתי',
+      },
+    ]);
+
+    importFullBackupTransaction(
+      {
+        records: [
+          {
+            date: '2026-09-24',
+            masechet: 'ברכות',
+            daf: 'ב',
+            status: 'partial',
+            percentage: 50,
+            amud: 'a',
+            learnedAt: '2026-09-24T10:00:00.000Z',
+          },
+        ],
+        settings: settingsInput(),
+      },
+      'merge',
+    );
+
+    expect(db.runSync).toHaveBeenCalledWith(
+      'UPDATE daily_daf SET masechet = ?, daf = ?, status = ?, percentage = ?, amud = ?, learnedAt = ?, stop_point = ? WHERE date = ?',
+      ['ברכות', 'ב', 'partial', 50, 'a', '2026-09-24T15:00:00.000Z', 'רש״י ד״ה מאימתי', '2026-09-24'],
+    );
+  });
 });

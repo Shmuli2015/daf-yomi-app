@@ -125,7 +125,12 @@ describe('offlinePrefetch', () => {
       concurrency: 1,
     });
 
-    expect(fetchChavrutaAmud).toHaveBeenCalled();
+    expect(fetchChavrutaAmud).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(Number),
+      expect.any(String),
+      { awaitDiskCache: true },
+    );
   });
 
   it('reports ready status when all targets are cached', async () => {

@@ -437,4 +437,32 @@ describe('backup security and validation', () => {
       expect(result.data.personalDailyGoals?.[0]?.completedAt).toBeNull();
     }
   });
+
+  it('preserves daily record stop_point through buildBackupData and parseBackupJson', () => {
+    (getAllRecords as jest.Mock).mockReturnValue([
+      {
+        id: 1,
+        date: '2026-09-24',
+        masechet: 'ברכות',
+        daf: 'ב',
+        status: 'partial',
+        percentage: 50,
+        amud: 'a',
+        learnedAt: '2026-09-24T12:30:00.000Z',
+        stop_point: 'אמצע עמוד א',
+      },
+    ]);
+    (getSettings as jest.Mock).mockReturnValue({ id: 1, ...validBackupBase.settings });
+    (getPersonalTrackRecords as jest.Mock).mockReturnValue([]);
+    (getPersonalDailyGoals as jest.Mock).mockReturnValue([]);
+
+    const built = buildBackupData();
+    expect(built.records[0]?.stop_point).toBe('אמצע עמוד א');
+
+    const parsed = parseBackupJson(JSON.stringify(built));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.data.records[0]?.stop_point).toBe('אמצע עמוד א');
+    }
+  });
 });

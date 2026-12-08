@@ -164,6 +164,11 @@ function validateBackupRecord(raw: unknown): BackupRecord | null {
   const amud =
     r.amud === 'a' || r.amud === 'b' ? r.amud : null;
 
+  const stopPoint =
+    typeof r.stop_point === 'string' && r.stop_point.trim().length <= 500
+      ? r.stop_point.trim()
+      : null;
+
   return {
     date: r.date,
     masechet,
@@ -172,6 +177,7 @@ function validateBackupRecord(raw: unknown): BackupRecord | null {
     percentage,
     amud,
     learnedAt: r.learnedAt,
+    ...(stopPoint ? { stop_point: stopPoint } : {}),
   };
 }
 

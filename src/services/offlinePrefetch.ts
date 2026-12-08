@@ -12,7 +12,11 @@ import {
   type DafLocation,
 } from '../utils/dafNavigation';
 import { getMasechetDafim, isAmudAvailable } from '../utils/shas';
-import { fetchChavrutaAmud, hasCachedChavrutaMasechet } from './chavrutaApi';
+import {
+  ChavrutaDiskWriteError,
+  fetchChavrutaAmud,
+  hasCachedChavrutaMasechet,
+} from './chavrutaApi';
 import {
   fetchSefariaPageText,
   hasCachedSefariaPageText,
@@ -133,6 +137,19 @@ export function buildOfflinePrefetchChavrutaTargets(targets: DafLocation[]): Daf
   return chavrutaTargets;
 }
 
+function isDiskWriteError(error: unknown): boolean {
+  if (typeof SefariaDiskWriteError === 'function' && error instanceof SefariaDiskWriteError) {
+    return true;
+  }
+  if (typeof ChavrutaDiskWriteError === 'function' && error instanceof ChavrutaDiskWriteError) {
+    return true;
+  }
+  return (
+    error instanceof Error &&
+    (error.name === 'SefariaDiskWriteError' || error.name === 'ChavrutaDiskWriteError')
+  );
+}
+
 async function runPool<T>(
   items: T[],
   concurrency: number,
@@ -165,7 +182,7 @@ async function runPool<T>(
         successCount += 1;
       } catch (error) {
         failureCount += 1;
-        if (error instanceof SefariaDiskWriteError) {
+        if (isDiskWriteError(error)) {
           diskWriteFailureCount += 1;
         }
       } finally {
@@ -290,7 +307,9 @@ async function runPrefetchForTargets(
     chavrutaTargets,
     1,
     async (loc) => {
-      await fetchChavrutaAmud(loc.masechetEn, loc.dafNum, loc.amud);
+      await fetchChavrutaAmud(loc.masechetEn, loc.dafNum, loc.amud, {
+        awaitDiskCache: true,
+      });
     },
     markSettled,
     options.shouldCancel,

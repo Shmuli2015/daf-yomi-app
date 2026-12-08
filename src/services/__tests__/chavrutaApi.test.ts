@@ -220,4 +220,67 @@ describe('chavrutaApi', () => {
     expect(page.paragraphs[0].text).toContain('אחרי ניקוי');
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
   });
+
+  it('awaits disk cache write when awaitDiskCache is true', async () => {
+    mockFetchHtml(twoAmudHtml());
+
+    await fetchChavrutaAmud('Berachot', 2, 'a', { awaitDiskCache: true });
+
+    expect(files.has('file:///files/chavruta/Berachot/manifest.json')).toBe(true);
+    expect(files.has('file:///files/chavruta/Berachot/2a.json')).toBe(true);
+    expect(files.has('file:///files/chavruta/Berachot/2b.json')).toBe(true);
+  });
+
+  it('throws ChavrutaDiskWriteError when awaitDiskCache is true and disk write fails', async () => {
+    mockFetchHtml(chavrutaHtml('טקסט'));
+    (FileSystem.writeAsStringAsync as jest.Mock).mockRejectedValue(new Error('disk full'));
+
+    await expect(
+      fetchChavrutaAmud('Berachot', 2, 'a', { awaitDiskCache: true }),
+    ).rejects.toMatchObject({ name: 'ChavrutaDiskWriteError' });
+  });
+
+  it('ignores cached amud files when manifest version is outdated', async () => {
+    files.set(
+      'file:///files/chavruta/Berachot/manifest.json',
+      JSON.stringify({
+        v: CHAVRUTA_CACHE_VERSION - 1,
+        masechetEn: 'Berachot',
+        keys: ['2a'],
+      }),
+    );
+    files.set(
+      'file:///files/chavruta/Berachot/2a.json',
+      JSON.stringify({
+        dafNum: 2,
+        amud: 'a',
+        titleHe: 'ישן',
+        paragraphs: [{ text: 'גרסה ישנה', footnoteRefs: [] }],
+        footnotes: [],
+      }),
+    );
+    mockFetchHtml(chavrutaHtml('גרסה חדשה'));
+
+    const page = await fetchChavrutaAmud('Berachot', 2, 'a');
+    expect(page.paragraphs[0].text).toContain('גרסה חדשה');
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('recreates cache directory after invalidateChavrutaMemoryCache', async () => {
+    mockFetchHtml(chavrutaHtml());
+    await fetchChavrutaAmud('Berachot', 2, 'a', { awaitDiskCache: true });
+
+    invalidateChavrutaMemoryCache();
+    files.clear();
+    (FileSystem.getInfoAsync as jest.Mock).mockResolvedValue({ exists: false, size: 0 });
+    (FileSystem.makeDirectoryAsync as jest.Mock).mockClear();
+
+    mockFetchHtml(chavrutaHtml('חדש'));
+    await fetchChavrutaAmud('Berachot', 2, 'a', { awaitDiskCache: true });
+
+    expect(FileSystem.makeDirectoryAsync).toHaveBeenCalledWith(
+      'file:///files/chavruta/',
+      { intermediates: true },
+    );
+  });
 });

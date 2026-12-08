@@ -155,5 +155,120 @@ describe('progressCache utils', () => {
       ]);
       expect(cache.streak).toBe(2);
     });
+
+    it('recalculates streak when daf day boundary changes', () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date(2026, 5, 10, 21, 0, 0));
+      try {
+        const records: DailyRecord[] = [
+          {
+            id: 1,
+            date: '2026-06-09',
+            masechet: 'ברכות',
+            daf: "דף ב'",
+            status: 'learned',
+            percentage: 100,
+            amud: null,
+            learnedAt: '2026-06-09T10:00:00.000Z',
+          },
+        ];
+
+        const midnightCache = buildProgressCache(records, [], undefined, {
+          daf_day_start_mode: 'midnight',
+        } as never);
+        expect(midnightCache.streak).toBe(1);
+
+        const earlyEveningCache = buildProgressCache(records, [], undefined, {
+          daf_day_start_mode: 'custom_hour',
+          daf_day_start_hour: 22,
+          daf_day_start_minute: 0,
+        } as never);
+        expect(earlyEveningCache.streak).toBe(1);
+
+        jest.setSystemTime(new Date(2026, 5, 11, 10, 0, 0));
+        const nextDayCache = buildProgressCache(records, [], undefined, {
+          daf_day_start_mode: 'midnight',
+        } as never);
+        expect(nextDayCache.streak).toBe(0);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+  });
+
+  it('does not return stale cache when swapping two equal-weight dafim', () => {
+    const firstHistory: DailyRecord[] = [
+      {
+        id: 1,
+        date: '2020-01-05',
+        masechet: 'ברכות',
+        daf: 'ב',
+        status: 'learned',
+        percentage: 100,
+        amud: null,
+        learnedAt: '2020-01-05T10:00:00.000Z',
+      },
+      {
+        id: 2,
+        date: '2020-01-06',
+        masechet: 'ברכות',
+        daf: 'ג',
+        status: 'learned',
+        percentage: 100,
+        amud: null,
+        learnedAt: '2020-01-06T10:00:00.000Z',
+      },
+      {
+        id: 3,
+        date: '2020-03-08',
+        masechet: 'שבת',
+        daf: 'ב',
+        status: 'missed',
+        percentage: 0,
+        amud: null,
+        learnedAt: '2020-03-08T10:00:00.000Z',
+      },
+    ];
+
+    const secondHistory: DailyRecord[] = [
+      {
+        id: 1,
+        date: '2020-01-05',
+        masechet: 'ברכות',
+        daf: 'ב',
+        status: 'learned',
+        percentage: 100,
+        amud: null,
+        learnedAt: '2020-01-05T10:00:00.000Z',
+      },
+      {
+        id: 2,
+        date: '2020-01-06',
+        masechet: 'ברכות',
+        daf: 'ג',
+        status: 'missed',
+        percentage: 0,
+        amud: null,
+        learnedAt: '2020-01-06T10:00:00.000Z',
+      },
+      {
+        id: 3,
+        date: '2020-03-08',
+        masechet: 'שבת',
+        daf: 'ב',
+        status: 'learned',
+        percentage: 100,
+        amud: null,
+        learnedAt: '2020-03-08T10:00:00.000Z',
+      },
+    ];
+
+    const firstCache = buildProgressCache(firstHistory, []);
+    const secondCache = buildProgressCache(secondHistory, []);
+
+    expect(firstCache.masechetProgress.get('ברכות')?.learned).toBe(2);
+    expect(firstCache.masechetProgress.get('שבת')?.learned).toBe(0);
+    expect(secondCache.masechetProgress.get('ברכות')?.learned).toBe(1);
+    expect(secondCache.masechetProgress.get('שבת')?.learned).toBe(1);
   });
 });
