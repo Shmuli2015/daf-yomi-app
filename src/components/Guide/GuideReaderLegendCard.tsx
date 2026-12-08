@@ -43,6 +43,18 @@ const READER_LEGEND_ITEMS: ReaderIconItem[] = [
     hint: 'איתור מילים בטקסט',
   },
   {
+    id: 'nikud',
+    icon: 'text-outline',
+    label: 'ניקוד בגמרא',
+    hint: 'הדלקה וכיבוי ניקוד',
+  },
+  {
+    id: 'fontSize',
+    icon: 'resize-outline',
+    label: 'גודל גופן',
+    hint: 'הקטנה והגדלה (A- / A+)',
+  },
+  {
     id: 'help',
     icon: 'help-circle-outline',
     label: 'עזרה לקורא',
