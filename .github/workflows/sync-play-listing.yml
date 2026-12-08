@@ -1,0 +1,46 @@
+name: Sync Play Store Listing
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'assets/play-screenshots/**'
+      - 'store/google-play/he/**'
+  workflow_dispatch:
+    inputs:
+      sync_screenshots:
+        description: 'Sync phone screenshots from assets/play-screenshots'
+        required: false
+        default: true
+        type: boolean
+      sync_descriptions:
+        description: 'Sync Hebrew descriptions from store/google-play/he'
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: sync-play-listing
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22
+
+      - name: Sync Google Play screenshots and Hebrew descriptions
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          SYNC_PLAY_SCREENSHOTS: ${{ github.event_name != 'workflow_dispatch' || inputs.sync_screenshots }}
+          SYNC_PLAY_DESCRIPTIONS: ${{ github.event_name != 'workflow_dispatch' || inputs.sync_descriptions }}
+        run: node scripts/syncPlayListing.js
