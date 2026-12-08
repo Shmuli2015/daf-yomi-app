@@ -6,7 +6,9 @@ export const META_MAX_LENGTH = 64;
 export const GUIDE_QUESTION_SUBJECT_PREFIX = 'מסע דף, שאלה מהמדריך: ';
 
 const CONTROL_CHARS = /[\u0000-\u001F\u007F]/;
+const DISALLOWED_EMAIL_CHARS = /[,;<>()"\\]/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_LOCAL_MAX_LENGTH = 64;
 
 const IMAGE_EXTENSIONS = {
   'image/jpeg': 'jpg',
@@ -65,17 +67,36 @@ export function resolveSupportSubject(categorySubject: string, guideTopic: strin
 }
 
 export function isValidReplyEmail(value: string): boolean {
-  if (!value || !isWithinEmailLength(value) || hasControlChars(value)) {
+  if (
+    !value ||
+    !isWithinEmailLength(value) ||
+    hasControlChars(value) ||
+    DISALLOWED_EMAIL_CHARS.test(value)
+  ) {
     return false;
   }
   if (!EMAIL_PATTERN.test(value)) {
     return false;
   }
   const [localPart, domain] = value.split('@');
-  if (!localPart || !domain || localPart.length === 0 || domain.length < 3) {
+  if (
+    !localPart ||
+    !domain ||
+    localPart.length === 0 ||
+    localPart.length > EMAIL_LOCAL_MAX_LENGTH ||
+    domain.length < 3
+  ) {
     return false;
   }
-  if (!domain.includes('.') || domain.startsWith('.') || domain.endsWith('.')) {
+  if (localPart.startsWith('.') || localPart.endsWith('.') || localPart.includes('..')) {
+    return false;
+  }
+  if (
+    !domain.includes('.') ||
+    domain.startsWith('.') ||
+    domain.endsWith('.') ||
+    domain.includes('..')
+  ) {
     return false;
   }
   return true;

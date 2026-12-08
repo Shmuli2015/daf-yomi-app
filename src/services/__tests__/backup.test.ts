@@ -404,4 +404,37 @@ describe('backup security and validation', () => {
     );
     expect(result.ok).toBe(false);
   });
+
+  it('clamps out-of-range notification times and strips oversized completedAt', () => {
+    const craftedBase = {
+      ...validBackupBase,
+      settings: {
+        ...validBackupBase.settings,
+        notification_hour: 99,
+        notification_minute: -15,
+      },
+      personalDailyGoals: [
+        {
+          date: '2026-09-24',
+          masechet: 'Berakhot',
+          unit: 'daf',
+          daf_num: 2,
+          amud: null,
+          status: 'done',
+          completedAt: 'x'.repeat(150),
+        },
+      ],
+    };
+    const signed = {
+      ...craftedBase,
+      checksum: computeBackupDocumentChecksum(craftedBase),
+    };
+    const result = parseBackupJson(JSON.stringify(signed));
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.settings.notification_hour).toBe(23);
+      expect(result.data.settings.notification_minute).toBe(0);
+      expect(result.data.personalDailyGoals?.[0]?.completedAt).toBeNull();
+    }
+  });
 });

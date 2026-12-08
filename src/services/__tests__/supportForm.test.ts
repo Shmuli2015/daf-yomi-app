@@ -92,6 +92,14 @@ describe('supportForm', () => {
         phone: '',
       }),
     ).toBeNull();
+    expect(
+      buildSupportFormPayload({
+        category: 'bug',
+        message: 'הודעה תקינה',
+        replyEmail: 'user@example.com,other@example.com',
+        phone: '',
+      }),
+    ).toBeNull();
   });
 
   it('maps missing configuration and rate limits', async () => {

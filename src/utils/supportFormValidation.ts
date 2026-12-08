@@ -23,6 +23,10 @@ export const SUPPORT_FORM_SUBJECTS: Record<SupportFormCategory, string> = {
 export const SUPPORT_FORM_MESSAGE_MAX_LENGTH = 4000;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CONTROL_CHARS = /[\u0000-\u001F\u007F]/;
+const DISALLOWED_EMAIL_CHARS = /[,;<>()"\\]/;
+const EMAIL_MAX_LENGTH = 254;
+const EMAIL_LOCAL_MAX_LENGTH = 64;
 
 export function isSupportFormCategory(value: unknown): value is SupportFormCategory {
   return value === 'bug' || value === 'question' || value === 'suggestion';
@@ -30,10 +34,38 @@ export function isSupportFormCategory(value: unknown): value is SupportFormCateg
 
 export function isValidSupportEmail(raw: string): boolean {
   const trimmed = raw.trim();
-  if (!trimmed) {
+  if (
+    !trimmed ||
+    trimmed.length > EMAIL_MAX_LENGTH ||
+    CONTROL_CHARS.test(trimmed) ||
+    DISALLOWED_EMAIL_CHARS.test(trimmed)
+  ) {
     return false;
   }
-  return EMAIL_PATTERN.test(trimmed);
+  if (!EMAIL_PATTERN.test(trimmed)) {
+    return false;
+  }
+  const [localPart, domain] = trimmed.split('@');
+  if (
+    !localPart ||
+    !domain ||
+    localPart.length > EMAIL_LOCAL_MAX_LENGTH ||
+    domain.length < 3
+  ) {
+    return false;
+  }
+  if (localPart.startsWith('.') || localPart.endsWith('.') || localPart.includes('..')) {
+    return false;
+  }
+  if (
+    !domain.includes('.') ||
+    domain.startsWith('.') ||
+    domain.endsWith('.') ||
+    domain.includes('..')
+  ) {
+    return false;
+  }
+  return true;
 }
 
 export function normalizeIsraeliPhoneInput(raw: string): string {

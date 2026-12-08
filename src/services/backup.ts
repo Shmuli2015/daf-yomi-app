@@ -181,14 +181,18 @@ function validateBackupSettings(raw: unknown): BackupSettings | null {
 
   const num = (key: string, fallback: number) =>
     typeof s[key] === 'number' && Number.isFinite(s[key] as number) ? (s[key] as number) : fallback;
+  const clampedInt = (key: string, min: number, max: number, fallback: number) => {
+    const rawValue = num(key, fallback);
+    return Math.max(min, Math.min(max, Math.round(rawValue)));
+  };
   const nullableStr = (key: string, maxLen = MAX_SETTING_SHORT_STRING) =>
     typeof s[key] === 'string' && (s[key] as string).length <= maxLen ? (s[key] as string) : null;
   const enumStr = (key: string, allowed: Set<string>, fallback: string) =>
     typeof s[key] === 'string' && allowed.has(s[key] as string) ? (s[key] as string) : fallback;
 
   return {
-    notification_hour: num('notification_hour', 7),
-    notification_minute: num('notification_minute', 30),
+    notification_hour: clampedInt('notification_hour', 0, 23, 7),
+    notification_minute: clampedInt('notification_minute', 0, 59, 30),
     show_secular_date: num('show_secular_date', 1),
     show_confetti: num('show_confetti', 1),
     notifications_enabled: num('notifications_enabled', 1),
@@ -291,7 +295,10 @@ function validatePersonalDailyGoal(raw: unknown): PersonalDailyGoalRecord | null
     daf_num: r.daf_num,
     amud: r.amud === 'a' || r.amud === 'b' ? r.amud : null,
     status: r.status,
-    completedAt: typeof r.completedAt === 'string' ? r.completedAt : null,
+    completedAt:
+      typeof r.completedAt === 'string' && r.completedAt.length <= 100
+        ? r.completedAt
+        : null,
   };
 }
 

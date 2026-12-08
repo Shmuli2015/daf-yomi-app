@@ -14,6 +14,7 @@ import {
   ApkInstallError,
   downloadAndInstallApk,
   getDownloadPageUrl,
+  isTrustedApkDownloadUrl,
   openUnknownSourcesSettings,
   type DownloadProgress,
 } from '../services/apkInstall';
@@ -56,7 +57,7 @@ export function AppUpdateModal({
     try {
       await Linking.openURL(getDownloadPageUrl());
     } catch {
-      if (offer?.downloadUrl) {
+      if (offer?.downloadUrl && isTrustedApkDownloadUrl(offer.downloadUrl)) {
         await Linking.openURL(offer.downloadUrl);
       }
     }
