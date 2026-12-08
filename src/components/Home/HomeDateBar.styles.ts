@@ -1,7 +1,7 @@
-import { Platform, StyleSheet } from 'react-native';
-import { useTheme } from '../../theme';
+import { StyleSheet } from 'react-native';
+import type { Theme } from '../../theme';
 
-export const createHomeDateBarStyles = (theme: ReturnType<typeof useTheme>) =>
+export const createHomeDateBarStyles = (theme: Theme) =>
   StyleSheet.create({
     container: {
       paddingHorizontal: 20,
@@ -27,27 +27,6 @@ export const createHomeDateBarStyles = (theme: ReturnType<typeof useTheme>) =>
       alignItems: 'center',
       flex: 1,
       paddingHorizontal: 8,
-    },
-    hebrewDate: {
-      color: theme.colors.textPrimary,
-      fontSize: 17,
-      fontWeight: '800',
-      textAlign: Platform.OS === 'web' ? 'right' : 'left',
-      writingDirection: 'rtl',
-    },
-    gregorianDate: {
-      color: theme.colors.textSecondary,
-      fontSize: 13,
-      fontWeight: '500',
-      marginTop: 2,
-    },
-    eventName: {
-      color: theme.colors.accent,
-      fontSize: 12,
-      fontWeight: '700',
-      marginTop: 4,
-      textAlign: Platform.OS === 'web' ? 'right' : 'left',
-      writingDirection: 'rtl',
     },
   });
 

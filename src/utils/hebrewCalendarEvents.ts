@@ -10,6 +10,29 @@ export interface HebrewDayEventInfo {
 
 const NIKUD_REGEX = /[\u0591-\u05C7]/g;
 
+const CHANUKAH_DAY_LABELS = [
+  'א׳ דחנוכה',
+  'ב׳ דחנוכה',
+  'ג׳ דחנוכה',
+  'ד׳ דחנוכה',
+  'ה׳ דחנוכה',
+  'ו׳ דחנוכה',
+  'ז׳ דחנוכה',
+] as const;
+
+function getChanukahEventName(hdate: HDate): string | undefined {
+  const month = hdate.getMonth();
+  if (month !== 9 && month !== 10) return undefined;
+  const chanukahStartAbs = new HDate(25, 9, hdate.getFullYear()).abs();
+  const dayOffset = hdate.abs() - chanukahStartAbs;
+  if (dayOffset === -1) return 'ערב חנוכה';
+  if (dayOffset >= 0 && dayOffset < CHANUKAH_DAY_LABELS.length) {
+    return CHANUKAH_DAY_LABELS[dayOffset];
+  }
+  if (dayOffset === 7) return 'זאת חנוכה';
+  return undefined;
+}
+
 function formatParshaName(raw: string): string {
   return raw
     .replace(/\u05BE/g, ' ')
@@ -70,7 +93,9 @@ export function getHebrewDayEventInfo(hdate: HDate): HebrewDayEventInfo {
     )
   );
 
-  const holidayEvents = uniqueEventNames.filter(
+  const chanukahEvent = getChanukahEventName(hdate);
+
+  const filteredHolidayEvents = uniqueEventNames.filter(
     (name) =>
       !name.includes('ראש חודש') &&
       !name.includes('הבדלה') &&
@@ -79,8 +104,13 @@ export function getHebrewDayEventInfo(hdate: HDate): HebrewDayEventInfo {
       !name.includes('כפור קטן') &&
       !name.includes('חג הבנות') &&
       !name.includes('סליחות') &&
-      !name.includes('מעשר בהמה')
+      !name.includes('מעשר בהמה') &&
+      !name.includes('חנוכה')
   );
+
+  const holidayEvents = chanukahEvent
+    ? [chanukahEvent, ...filteredHolidayEvents]
+    : filteredHolidayEvents;
 
   const roshChodeshEvent = uniqueEventNames.find((name) => name.includes('ראש חודש'));
   const isHoliday = holidayEvents.length > 0;

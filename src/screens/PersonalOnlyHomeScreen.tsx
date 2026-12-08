@@ -6,6 +6,7 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import HomeContent from '../components/HomeContent';
 import ScreenTopGradient from '../components/ScreenTopGradient';
 import HomeConfettiOverlay from '../components/Home/HomeConfettiOverlay';
+import HomeDailyQuoteCard from '../components/Home/HomeDailyQuoteCard';
 import PersonalTrackSection from '../components/PersonalTrack/PersonalTrackSection';
 import PersonalHomeHeader from '../components/PersonalHome/PersonalHomeHeader';
 import PersonalDayCard from '../components/PersonalHome/PersonalDayCard';
@@ -46,8 +47,9 @@ export default function PersonalOnlyHomeScreen({ navigation }: PersonalOnlyHomeS
         >
           <PersonalHomeHeader
             hebrewDateStr={home.hebrewDateStr}
-            weekdayStr={home.weekdayStr}
-            secularDateStr={home.secularDateStr}
+            gregorianDateStr={home.gregorianDateStr}
+            eventName={home.eventName}
+            showSecularDate={home.showSecularDate}
             paceLabel={home.paceLabel}
             onPressPace={home.handlePressPace}
           />
@@ -73,6 +75,8 @@ export default function PersonalOnlyHomeScreen({ navigation }: PersonalOnlyHomeS
               onPressChoose={() => modals.openPersonalPicker('queueNext')}
             />
           )}
+
+          <HomeDailyQuoteCard />
 
           {home.otherPinnedMasechtot.length > 0 && (
             <PersonalTrackSection

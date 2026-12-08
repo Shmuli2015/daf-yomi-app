@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme';
+import HomeDateDisplay from './HomeDateDisplay';
 import { createHomeDateBarStyles } from './HomeDateBar.styles';
 
 interface HomeDateBarProps {
@@ -27,7 +28,6 @@ const HomeDateBar = React.memo(function HomeDateBar({
 }: HomeDateBarProps) {
   const theme = useTheme();
   const styles = useMemo(() => createHomeDateBarStyles(theme), [theme]);
-  const cleanHebrewDate = hebrewDateStr.replace(/[\u0591-\u05C7]/g, '');
 
   return (
     <View style={styles.container}>
@@ -49,9 +49,12 @@ const HomeDateBar = React.memo(function HomeDateBar({
           accessibilityRole="button"
           accessibilityLabel={isToday ? 'התאריך של היום' : 'חזור להיום'}
         >
-          <Text style={styles.hebrewDate}>{cleanHebrewDate}</Text>
-          {showSecularDate && <Text style={styles.gregorianDate}>{gregorianDateStr}</Text>}
-          {eventName ? <Text style={styles.eventName}>{eventName}</Text> : null}
+          <HomeDateDisplay
+            hebrewDateStr={hebrewDateStr}
+            gregorianDateStr={gregorianDateStr}
+            eventName={eventName}
+            showSecularDate={showSecularDate}
+          />
         </TouchableOpacity>
 
         <TouchableOpacity

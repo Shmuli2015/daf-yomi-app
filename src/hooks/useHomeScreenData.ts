@@ -1,8 +1,5 @@
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { HDate } from '@hebcal/core';
-import { format } from 'date-fns';
-import { he } from 'date-fns/locale/he';
 import { useAppStore } from '../store/useAppStore';
 import { getDafDayDate } from '../utils/dafDayBoundary';
 import { buildLast7Days } from '../utils/last7Days';
@@ -12,7 +9,7 @@ import { formatMasechetEndCountdown, getDaysUntilMasechetEnd } from '../utils/ma
 import { getStudyStatus, getPartialAmud, getStopPoint } from '../utils/dafStatus';
 import { isPersonalTrackEnabled } from '../utils/personalTrack';
 import { shouldShowYesterdayNudge } from '../utils/yesterdayNudge';
-import { getHebrewDayEventInfo } from '../utils/hebrewCalendarEvents';
+import { getHomeDateInfo } from '../utils/homeDateInfo';
 import { useHomeDateNav } from './useHomeDateNav';
 import { HALF_DAF_TIP_VERSION } from '../constants/halfDafTip';
 
@@ -116,13 +113,10 @@ export function useHomeScreenData(nudgeDismissedFor: string | null) {
 
   const partialAmud = getPartialAmud(todayRecord);
   const stopPoint = getStopPoint(todayRecord);
-  const hDate = useMemo(() => new HDate(currentDate), [currentDate]);
-  const hebrewDateStr = useMemo(() => hDate.renderGematriya(), [hDate]);
-  const gregorianDateStr = useMemo(
-    () => `${format(currentDate, 'EEEE', { locale: he })} · ${format(currentDate, 'dd/MM/yyyy')}`,
+  const { hebrewDateStr, gregorianDateStr, eventName } = useMemo(
+    () => getHomeDateInfo(currentDate),
     [currentDate],
   );
-  const eventName = useMemo(() => getHebrewDayEventInfo(hDate).eventName, [hDate]);
 
   const shasProgress = useMemo(
     () => ({

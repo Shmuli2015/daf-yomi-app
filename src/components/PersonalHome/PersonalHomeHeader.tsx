@@ -2,35 +2,38 @@ import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme';
+import HomeDateDisplay from '../Home/HomeDateDisplay';
 import { createPersonalHomeStyles } from './PersonalHome.styles';
 
 interface PersonalHomeHeaderProps {
   hebrewDateStr: string;
-  weekdayStr: string;
-  secularDateStr: string | null;
+  gregorianDateStr: string;
+  eventName?: string;
+  showSecularDate?: boolean;
   paceLabel: string;
   onPressPace: () => void;
 }
 
 const PersonalHomeHeader = React.memo(function PersonalHomeHeader({
   hebrewDateStr,
-  weekdayStr,
-  secularDateStr,
+  gregorianDateStr,
+  eventName,
+  showSecularDate = true,
   paceLabel,
   onPressPace,
 }: PersonalHomeHeaderProps) {
   const theme = useTheme();
   const styles = useMemo(() => createPersonalHomeStyles(theme), [theme]);
-  const cleanHebrewDate = hebrewDateStr.replace(/[\u0591-\u05C7]/g, '');
-  const secondaryDate = secularDateStr ? `${weekdayStr} · ${secularDateStr}` : weekdayStr;
 
   return (
     <View style={styles.header}>
       <Text style={styles.headerTitle}>הלימוד שלי</Text>
-      <View style={styles.headerDates}>
-        <Text style={styles.headerHebrewDate}>{cleanHebrewDate}</Text>
-        <Text style={styles.headerSecondaryDate}>{secondaryDate}</Text>
-      </View>
+      <HomeDateDisplay
+        hebrewDateStr={hebrewDateStr}
+        gregorianDateStr={gregorianDateStr}
+        eventName={eventName}
+        showSecularDate={showSecularDate}
+      />
       <TouchableOpacity
         style={styles.headerPaceChip}
         onPress={onPressPace}
