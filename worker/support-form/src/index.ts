@@ -53,6 +53,7 @@ const ATTACHMENT_MAX_COUNT = 3;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX = 5;
 const RATE_LIMIT_MAP_MAX_ENTRIES = 500;
+const RESEND_TIMEOUT_MS = 15_000;
 
 const CATEGORY_LABELS: Record<SupportFormCategory, string> = {
   bug: 'באג',
@@ -125,6 +126,14 @@ function pruneExpiredRateLimits(now: number): void {
       rateLimitByIp.delete(key);
     }
   }
+  if (rateLimitByIp.size >= RATE_LIMIT_MAP_MAX_ENTRIES) {
+    for (const key of rateLimitByIp.keys()) {
+      rateLimitByIp.delete(key);
+      if (rateLimitByIp.size < RATE_LIMIT_MAP_MAX_ENTRIES) {
+        break;
+      }
+    }
+  }
 }
 
 function isMemoryRateLimited(ip: string): boolean {
@@ -144,17 +153,21 @@ function isMemoryRateLimited(ip: string): boolean {
 }
 
 async function isRateLimited(ip: string, env: Env): Promise<boolean> {
+  if (env.SUPPORT_RATE_LIMITER) {
+    const { success } = await env.SUPPORT_RATE_LIMITER.limit({ key: ip });
+    if (!success) {
+      return true;
+    }
+  } else if (isMemoryRateLimited(ip)) {
+    return true;
+  }
   if (env.SUPPORT_GLOBAL_RATE_LIMITER) {
     const globalResult = await env.SUPPORT_GLOBAL_RATE_LIMITER.limit({ key: 'global' });
     if (!globalResult.success) {
       return true;
     }
   }
-  if (env.SUPPORT_RATE_LIMITER) {
-    const { success } = await env.SUPPORT_RATE_LIMITER.limit({ key: ip });
-    return !success;
-  }
-  return isMemoryRateLimited(ip);
+  return false;
 }
 
 function isAttachmentContentType(value: unknown): value is SupportFormAttachmentContentType {
@@ -496,14 +509,20 @@ export default {
       }));
     }
 
-    const resendResponse = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(emailPayload),
-    });
+    let resendResponse: Response;
+    try {
+      resendResponse = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(emailPayload),
+        signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
+      });
+    } catch {
+      return jsonResponse(request, { ok: false, error: 'send_failed' }, 502);
+    }
 
     if (resendResponse.status === 429) {
       return jsonResponse(request, { ok: false, error: 'rate_limited' }, 429);

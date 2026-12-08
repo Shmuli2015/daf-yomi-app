@@ -41,6 +41,9 @@ function resolveSentryRelease(): string | undefined {
 type SentryBeforeSendEvent = Parameters<NonNullable<Sentry.ReactNativeOptions['beforeSend']>>[0];
 type SentryBreadcrumb = Parameters<NonNullable<Sentry.ReactNativeOptions['beforeBreadcrumb']>>[0];
 
+const LOCAL_URI_PATTERN = /\b(?:content|file):\/\/[^\s'"<>]+/gi;
+const EMAIL_PATTERN = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+
 function sanitizeUrl(url: string): string {
   if (url.startsWith('content://') || url.startsWith('file://')) {
     return '[redacted-local-uri]';
@@ -48,21 +51,41 @@ function sanitizeUrl(url: string): string {
   return url.split('?')[0];
 }
 
-function sanitizeSentryEvent(event: SentryBeforeSendEvent): SentryBeforeSendEvent {
+export function scrubSensitiveText(value: string): string {
+  return value
+    .replace(LOCAL_URI_PATTERN, '[redacted-local-uri]')
+    .replace(EMAIL_PATTERN, '[redacted-email]');
+}
+
+export function sanitizeSentryEvent(event: SentryBeforeSendEvent): SentryBeforeSendEvent {
   if (event.request?.url) {
     event.request.url = sanitizeUrl(event.request.url);
+  }
+  if (typeof event.message === 'string') {
+    event.message = scrubSensitiveText(event.message);
+  }
+  if (event.exception?.values) {
+    event.exception.values = event.exception.values.map((entry) =>
+      typeof entry.value === 'string'
+        ? { ...entry, value: scrubSensitiveText(entry.value) }
+        : entry,
+    );
   }
   return event;
 }
 
-function sanitizeSentryBreadcrumb(breadcrumb: SentryBreadcrumb): SentryBreadcrumb {
-  if (breadcrumb.data && typeof breadcrumb.data.url === 'string') {
-    breadcrumb.data = {
-      ...breadcrumb.data,
-      url: sanitizeUrl(breadcrumb.data.url),
+export function sanitizeSentryBreadcrumb(breadcrumb: SentryBreadcrumb): SentryBreadcrumb {
+  const next = { ...breadcrumb };
+  if (typeof next.message === 'string') {
+    next.message = scrubSensitiveText(next.message);
+  }
+  if (next.data && typeof next.data.url === 'string') {
+    next.data = {
+      ...next.data,
+      url: sanitizeUrl(next.data.url),
     };
   }
-  return breadcrumb;
+  return next;
 }
 
 export function initSentry(): boolean {

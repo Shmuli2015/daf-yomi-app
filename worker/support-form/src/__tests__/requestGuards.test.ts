@@ -51,11 +51,15 @@ describe('support form request guards', () => {
     expect(subject.length).toBeLessThanOrEqual(SUBJECT_MAX_LENGTH);
   });
 
-  it('rejects reply emails with control characters or empty labels', () => {
+  it('rejects reply emails with control characters, delimiters, or invalid labels', () => {
     expect(isValidReplyEmail('user@example.com')).toBe(true);
     expect(isValidReplyEmail('user\u0000@example.com')).toBe(false);
     expect(isValidReplyEmail('@example.com')).toBe(false);
     expect(isValidReplyEmail('user@com')).toBe(false);
+    expect(isValidReplyEmail('user@example.com,other@example.com')).toBe(false);
+    expect(isValidReplyEmail('user<test>@example.com')).toBe(false);
+    expect(isValidReplyEmail('user..name@example.com')).toBe(false);
+    expect(isValidReplyEmail('user@example..com')).toBe(false);
   });
 
   it('accepts a jpeg and rejects bytes that are not an image', () => {
