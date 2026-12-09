@@ -41,6 +41,7 @@ interface SegmentCardProps {
   searchQuery?: string;
   isActiveSearchMatch?: boolean;
   activeSearchOccurrenceIndex?: number | null;
+  gemaraMatchTexts?: ReadonlyArray<string>;
 }
 
 const SegmentCard = React.memo(function SegmentCard({
@@ -66,6 +67,7 @@ const SegmentCard = React.memo(function SegmentCard({
   searchQuery = '',
   isActiveSearchMatch = false,
   activeSearchOccurrenceIndex = null,
+  gemaraMatchTexts,
 }: SegmentCardProps) {
   const theme = useTheme();
   const styles = useMemo(() => createSegmentCardStyles(theme), [theme]);
@@ -185,6 +187,7 @@ const SegmentCard = React.memo(function SegmentCard({
               commentaryBorderColor={accentBorder ?? theme.colors.accentBorder}
               isSepia={isSepia}
               isDark={isDark}
+              gemaraMatchTexts={gemaraMatchTexts}
             />
           </View>
         </AccordionSlideContent>

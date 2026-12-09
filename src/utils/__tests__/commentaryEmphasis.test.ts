@@ -212,6 +212,15 @@ describe('prepareCommentaryText', () => {
     ).toBe('**והילכתא** [וההלכה היא]');
   });
 
+  it('does not add nested brackets for small tags inside open square brackets', () => {
+    expect(
+      prepareCommentaryText(
+        '<b>"למענך" מבעי ליה</b> <small>[צריך,</small> ראוי <small>היה לו</small> לומר<small>],</small>',
+        'steinsaltz',
+      ),
+    ).toBe('**"למענך" מבעי ליה** [צריך, ראוי היה לו לומר],');
+  });
+
   it('does not bold across parentheses when matching gemara lemmas', () => {
     const gemara = ['מלוה על פה אינו גובה מן היורשין'];
     expect(
@@ -240,6 +249,11 @@ describe('stripSteinsaltzSectionLetters', () => {
 
   it('does not strip a letter that is part of the commentary', () => {
     expect(stripSteinsaltzSectionLetters('אמר רב חננאל')).toBe('אמר רב חננאל');
+  });
+
+  it('does not strip rabbi or divine name abbreviations at paragraph start', () => {
+    expect(stripSteinsaltzSectionLetters("ר' יוחנן אמר")).toBe("ר' יוחנן אמר");
+    expect(stripSteinsaltzSectionLetters("ה' הוא האלוקים")).toBe("ה' הוא האלוקים");
   });
 });
 

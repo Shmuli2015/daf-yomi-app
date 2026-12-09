@@ -20,6 +20,7 @@ import { mishnahSpanFlags } from '../../utils/commentaryEmphasis';
 import { mishnahJoinRoles } from '../../utils/mishnahJoin';
 import { insertChapterBoundaries } from '../../utils/chapterBoundaries';
 import { classicCommentatorKeysForTref, filterCommentaries } from '../../utils/sefariaCommentators';
+import { gemaraTextsAroundSegment } from '../../utils/steinsaltzGemaraEmphasis';
 import { useScrollProgress } from '../../hooks/useScrollProgress';
 import { scrollReaderTo } from '../../utils/readerScroll';
 import { useReaderPosition } from '../../hooks/useReaderPosition';
@@ -31,6 +32,7 @@ import {
 } from './SefariaTextContainer.styles';
 
 const EMPTY_COMMENTARIES: never[] = [];
+const EMPTY_GEMARA_TEXTS: ReadonlyArray<string> = [];
 
 export function extractBlockKey(block: SefariaBlock, index: number): string {
   return block.kind === 'paragraph' ? `segment-${block.item.index}` : `${block.kind}-${index}`;
@@ -133,6 +135,16 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
         : {},
     [data],
   );
+
+  const scopedGemaraByIndex = useMemo(() => {
+    const map = new Map<number, ReadonlyArray<string>>();
+    if (!data?.segments?.length) return map;
+    const allGemara = data.segments.map((segment) => segment.he);
+    data.segments.forEach((segment, arrayIndex) => {
+      map.set(segment.index, gemaraTextsAroundSegment(allGemara, arrayIndex));
+    });
+    return map;
+  }, [data?.segments]);
 
   const blocks = useMemo(
     () =>
@@ -361,6 +373,9 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
       const commList = isParagraph
         ? classicCommentaries[segmentIndex] ?? EMPTY_COMMENTARIES
         : EMPTY_COMMENTARIES;
+      const scopedGemara = isParagraph
+        ? scopedGemaraByIndex.get(segmentIndex) ?? EMPTY_GEMARA_TEXTS
+        : EMPTY_GEMARA_TEXTS;
       const isExpanded = isParagraph && state.expandedIndices.has(segmentIndex);
       const isClosing = isParagraph && state.closingIndex === segmentIndex;
       const isActiveSearchMatch =
@@ -385,6 +400,7 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
           activeSearchOccurrenceIndex={
             isActiveSearchMatch ? state.activeSearchOccurrenceIndex : null
           }
+          gemaraMatchTexts={scopedGemara}
         />
       );
     },
@@ -398,6 +414,7 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
       mishnahJoins,
       mishnahMarks,
       palette,
+      scopedGemaraByIndex,
     ],
   );
 

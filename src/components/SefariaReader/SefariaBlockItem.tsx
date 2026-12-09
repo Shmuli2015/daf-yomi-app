@@ -25,6 +25,7 @@ interface SefariaBlockItemProps {
   searchQuery?: string;
   isActiveSearchMatch?: boolean;
   activeSearchOccurrenceIndex?: number | null;
+  gemaraMatchTexts?: ReadonlyArray<string>;
 }
 
 function areBlockItemPropsEqual(
@@ -46,6 +47,7 @@ function areBlockItemPropsEqual(
   if (prev.onCardHeight !== next.onCardHeight) return false;
   if (prev.onCommentaryLayout !== next.onCommentaryLayout) return false;
   if (prev.collapseScroll !== next.collapseScroll) return false;
+  if (prev.gemaraMatchTexts !== next.gemaraMatchTexts) return false;
   return true;
 }
 
@@ -65,6 +67,7 @@ const SefariaBlockItem = React.memo(function SefariaBlockItem({
   searchQuery,
   isActiveSearchMatch,
   activeSearchOccurrenceIndex,
+  gemaraMatchTexts,
 }: SefariaBlockItemProps) {
   if (block.kind === 'chapterStart') {
     return (
@@ -112,6 +115,7 @@ const SefariaBlockItem = React.memo(function SefariaBlockItem({
       searchQuery={searchQuery}
       isActiveSearchMatch={isActiveSearchMatch}
       activeSearchOccurrenceIndex={activeSearchOccurrenceIndex}
+      gemaraMatchTexts={gemaraMatchTexts}
     />
   );
 }, areBlockItemPropsEqual);

@@ -181,7 +181,12 @@ export default function PersonalTrackBanner({
               </View>
             </View>
 
-            <View style={styles.footerRow}>
+            <View
+              style={[
+                styles.footerRow,
+                isNextDafPartial && !hideMarkButton && styles.footerRowStacked,
+              ]}
+            >
               {nextDafNum ? (
                 <View style={styles.nextDafInfo}>
                   <Text style={styles.nextDafLabel}>הדף הבא:</Text>
@@ -200,7 +205,7 @@ export default function PersonalTrackBanner({
                       accessibilityLabel="עריכת נקודת עצירה או סימון לימוד"
                     >
                       <Ionicons name="bookmark" size={12} color={theme.colors.accent} />
-                      <Text style={styles.partialStopPointText}>
+                      <Text style={styles.partialStopPointText} numberOfLines={1}>
                         {nextDafStopPoint
                           ? `נעצר: ${nextDafStopPoint}`
                           : formatPartialAmudLabel(nextDafAmud)}
@@ -217,7 +222,10 @@ export default function PersonalTrackBanner({
 
               {nextDafNum && !hideMarkButton && (
                 <TouchableOpacity
-                  style={styles.quickMarkBtn}
+                  style={[
+                    styles.quickMarkBtn,
+                    isNextDafPartial && styles.quickMarkBtnFullWidth,
+                  ]}
                   onPress={() => onToggleDafLearned(masechet.en, nextDafNum)}
                   onLongPress={() => setShowMarkModal(true)}
                   activeOpacity={0.8}

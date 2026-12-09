@@ -6,7 +6,7 @@ import {
   prepareSteinsaltzPlainText,
   stripEmDash,
 } from '../../utils/commentaryEmphasis';
-import { buildHighlightSpans } from '../../utils/textSearch';
+import { buildRunHighlightSpans } from '../../utils/textSearch';
 import { rtlBodyTextProps, rtlNestedRunStyle } from '../../utils/rtlBodyText';
 import { useTheme } from '../../theme';
 import type { SefariaCommentatorKey } from '../../utils/sefariaCommentators';
@@ -44,7 +44,10 @@ export default function CommentaryBodyText({
           : sanitized;
     return parseCommentaryRuns(prepared);
   }, [commentator, gemaraMatchTexts, text]);
-  let occurrenceCursor = -1;
+  const runHighlights = useMemo(
+    () => (hasSearchQuery ? buildRunHighlightSpans(runs, searchQuery) : null),
+    [hasSearchQuery, runs, searchQuery],
+  );
 
   return (
     <Text style={baseStyle} selectable {...rtlBodyTextProps}>
@@ -55,7 +58,7 @@ export default function CommentaryBodyText({
           ? [rtlNestedRunStyle, styles.gemaraRun, { color: accentColor }]
           : rtlNestedRunStyle;
 
-        if (!hasSearchQuery) {
+        if (!runHighlights) {
           return (
             <Text key={runIndex} style={runStyle}>
               {run.text}
@@ -63,18 +66,15 @@ export default function CommentaryBodyText({
           );
         }
 
-        const spans = buildHighlightSpans(run.text, searchQuery);
+        const spans = runHighlights[runIndex] ?? [];
         return (
           <Text key={runIndex} style={runStyle}>
             {spans.map((span, spanIndex) => {
               const isMatch = span.isMatch;
-              if (isMatch) {
-                occurrenceCursor += 1;
-              }
               const isActiveMatch =
                 isMatch &&
                 activeOccurrenceIndex != null &&
-                occurrenceCursor === activeOccurrenceIndex;
+                span.occurrenceIndex === activeOccurrenceIndex;
 
               return (
                 <Text
