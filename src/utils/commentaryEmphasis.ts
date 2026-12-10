@@ -40,6 +40,7 @@ const STEINSALTZ_LETTER_HEADING_RE = new RegExp(
 );
 const STEINSALTZ_LETTER_BOLD_RE = /^\u200F?\*\*[\u05D0-\u05EA](?:[\.\u05F3'\u05F4])?\*\*\s*/;
 const STEINSALTZ_LETTER_PLAIN_RE = /^\u200F?[\u05D0-\u05EA](?:[\.\u05F3'\u05F4])?\s+/;
+const STEINSALTZ_PLAIN_ABBREV_RE = /^\u200F?[רה][\u05F3'\u05F4]\s+/;
 
 const MISHNAH_SPAN_OPEN_RE = new RegExp(
   `^(?:${heLetters('מתני')}${GERESH}|${heLetters('משנה')}\\s*:|${HEBREW_LETTER_PREFIX}${heLetters('משנה')}\\*\\*)`,
@@ -174,15 +175,30 @@ function shouldInsertMatniLabel(html: string, stripped: string): boolean {
   return !EXISTING_SECTION_HEADING_RE.test(inner);
 }
 
-function protectSmallTagContent(html: string): string {
-  return html.replace(/<small(?:\s[^>]*)?>([\s\S]*?)<\/small>/gi, (_match, inner: string) => {
-    const stripped = String(inner).replace(/<[^>]+>/g, '').trim();
-    if (!stripped) return '';
-    if (/[\[\]()]/.test(stripped)) {
-      return stripped;
+function hasUnclosedSquareBracket(text: string): boolean {
+  let depth = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    if (text[i] === '[') {
+      depth += 1;
+    } else if (text[i] === ']' && depth > 0) {
+      depth -= 1;
     }
-    return `[${stripped}]`;
-  });
+  }
+  return depth > 0;
+}
+
+function protectSmallTagContent(html: string): string {
+  return html.replace(
+    /<small(?:\s[^>]*)?>([\s\S]*?)<\/small>/gi,
+    (_match, inner: string, offset: number, full: string) => {
+      const stripped = String(inner).replace(/<[^>]+>/g, '').trim();
+      if (!stripped) return '';
+      if (/[\[\]()]/.test(stripped) || hasUnclosedSquareBracket(full.slice(0, offset))) {
+        return stripped;
+      }
+      return `[${stripped}]`;
+    },
+  );
 }
 
 export function cleanCommentaryHtml(html: string): string {
@@ -269,6 +285,9 @@ function stripSteinsaltzSectionLetter(block: string): string {
   }
   if (STEINSALTZ_LETTER_BOLD_RE.test(block)) {
     return block.replace(STEINSALTZ_LETTER_BOLD_RE, '');
+  }
+  if (STEINSALTZ_PLAIN_ABBREV_RE.test(block)) {
+    return block;
   }
   return block.replace(STEINSALTZ_LETTER_PLAIN_RE, '');
 }

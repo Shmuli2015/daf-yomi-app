@@ -12,6 +12,7 @@ interface InlineCommentaryCardProps {
   fontSize: number;
   isSepia?: boolean;
   isDark?: boolean;
+  gemaraMatchTexts?: ReadonlyArray<string>;
 }
 
 function InlineCommentaryCard({
@@ -20,6 +21,7 @@ function InlineCommentaryCard({
   fontSize,
   isSepia,
   isDark,
+  gemaraMatchTexts,
 }: InlineCommentaryCardProps) {
   const theme = useTheme();
   const styles = useMemo(() => createInlineCommentaryCardStyles(theme), [theme]);
@@ -48,6 +50,7 @@ function InlineCommentaryCard({
           },
         ]}
         accentColor={accentColor}
+        gemaraMatchTexts={item.commentator === 'steinsaltz' ? gemaraMatchTexts : undefined}
       />
     </View>
   );

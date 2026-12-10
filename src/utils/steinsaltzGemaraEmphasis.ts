@@ -2,8 +2,13 @@ const NIKUD_RE = /[\u0591-\u05C7]/g;
 const HEBREW_WORD_RE = /[\u05D0-\u05EA][\u05D0-\u05EA\u0591-\u05C7\u05F3\u05F4']*/g;
 const MIN_MATCH_WORDS = 3;
 const STANDALONE_MATCH_WORDS = 7;
+const MIN_ZERO_HIT_UNBOLD_WORDS = 3;
+const MIN_LOW_OVERLAP_UNBOLD_WORDS = 4;
+const MIN_BOLD_OVERLAP_RATIO = 0.25;
+const MIN_PAREN_OVERLAP_RATIO = 0.5;
 const GLOSS_RE = /\[[^\]]*\]|\([^)]*\)/g;
-const CONNECTOR_ONLY_RE = /^[\s"'\u05F3\u05F4\u201C\u201D\-\u2013,.:;?!]*$/;
+const CONNECTOR_ONLY_RE = /^[\s"'\u05F3\u05F4\u201C\u201D\-\u2013,:]*$/;
+const QUOTE_INTRO_RE = /,\s*["\u201C\u201D]/;
 export const GEMARA_SEGMENT_BOUNDARY = '§';
 const DEFAULT_SEGMENT_WINDOW = 1;
 
@@ -179,7 +184,9 @@ function findMatchRanges(text: string, corpus: string): MatchRange[] {
 }
 
 function isOnlyConnectors(segment: string): boolean {
-  return CONNECTOR_ONLY_RE.test(segment.replace(GLOSS_RE, ''));
+  const withoutGloss = segment.replace(GLOSS_RE, '');
+  if (QUOTE_INTRO_RE.test(withoutGloss)) return false;
+  return CONNECTOR_ONLY_RE.test(withoutGloss);
 }
 
 function touchesExistingEmphasis(
@@ -220,6 +227,114 @@ function emphasizePlainAgainstGemara(
   return result;
 }
 
+function buildGemaraWordSet(corpus: string): Set<string> {
+  const words = new Set<string>();
+  for (const token of corpus.split(' ')) {
+    if (token && token !== GEMARA_SEGMENT_BOUNDARY) {
+      words.add(token);
+    }
+  }
+  return words;
+}
+
+function countGemaraWordHits(
+  text: string,
+  wordSet: ReadonlySet<string>,
+): { count: number; hits: number } {
+  const words = tokenizeHebrewWords(text);
+  let hits = 0;
+  for (const word of words) {
+    if (wordSet.has(word.norm)) {
+      hits += 1;
+    }
+  }
+  return { count: words.length, hits };
+}
+
+function shouldKeepBoldSentence(segment: string, wordSet: ReadonlySet<string>): boolean {
+  const { count, hits } = countGemaraWordHits(segment, wordSet);
+  if (count === 0) return false;
+  if (count >= MIN_ZERO_HIT_UNBOLD_WORDS && hits === 0) return false;
+  if (count >= MIN_LOW_OVERLAP_UNBOLD_WORDS && hits / count < MIN_BOLD_OVERLAP_RATIO) {
+    return false;
+  }
+  return true;
+}
+
+function splitPreservingSentenceGaps(text: string): Array<{ text: string; isGap: boolean }> {
+  const parts: Array<{ text: string; isGap: boolean }> = [];
+  const boundaryRe = /([.!?]["״'׳]?)(\s+)/g;
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+  while ((match = boundaryRe.exec(text))) {
+    const sentenceEnd = match.index + match[1].length;
+    if (sentenceEnd > cursor) {
+      parts.push({ text: text.slice(cursor, sentenceEnd), isGap: false });
+    }
+    parts.push({ text: match[2], isGap: true });
+    cursor = sentenceEnd + match[2].length;
+  }
+  if (cursor < text.length) {
+    parts.push({ text: text.slice(cursor), isGap: false });
+  }
+  return parts;
+}
+
+function wrapBoldPreservingOuterSpace(segment: string): string {
+  const leading = segment.match(/^\s*/)?.[0] ?? '';
+  const trailing = segment.match(/\s*$/)?.[0] ?? '';
+  const core = segment.slice(leading.length, segment.length - trailing.length);
+  if (!core) return segment;
+  return `${leading}**${core}**${trailing}`;
+}
+
+function sanitizeBoldSegment(inner: string, wordSet: ReadonlySet<string>): string {
+  const rawTokens: Array<{ text: string; bold: boolean; isGap: boolean }> = [];
+  const parenParts = inner.split(/(\([^)]*\))/g);
+
+  for (const chunk of parenParts) {
+    if (!chunk) continue;
+    if (chunk.startsWith('(') && chunk.endsWith(')')) {
+      const { count, hits } = countGemaraWordHits(chunk, wordSet);
+      const keepBold = count === 0 ? false : hits / count >= MIN_PAREN_OVERLAP_RATIO;
+      rawTokens.push({ text: chunk, bold: keepBold, isGap: false });
+      continue;
+    }
+
+    for (const part of splitPreservingSentenceGaps(chunk)) {
+      if (part.isGap) {
+        rawTokens.push({ text: part.text, bold: false, isGap: true });
+      } else {
+        rawTokens.push({
+          text: part.text,
+          bold: shouldKeepBoldSentence(part.text, wordSet),
+          isGap: false,
+        });
+      }
+    }
+  }
+
+  for (let i = 1; i < rawTokens.length - 1; i += 1) {
+    if (rawTokens[i].isGap && rawTokens[i - 1].bold && rawTokens[i + 1].bold) {
+      rawTokens[i].bold = true;
+    }
+  }
+
+  const merged: Array<{ text: string; bold: boolean }> = [];
+  for (const token of rawTokens) {
+    const prev = merged[merged.length - 1];
+    if (prev && prev.bold === token.bold) {
+      prev.text += token.text;
+    } else {
+      merged.push({ text: token.text, bold: token.bold });
+    }
+  }
+
+  return merged
+    .map((entry) => (entry.bold ? wrapBoldPreservingOuterSpace(entry.text) : entry.text))
+    .join('');
+}
+
 export function emphasizeSteinsaltzFromGemara(
   steinsaltzText: string,
   gemaraTexts: ReadonlyArray<string>,
@@ -229,7 +344,18 @@ export function emphasizeSteinsaltzFromGemara(
   const corpus = buildGemaraMatchCorpus(gemaraTexts);
   if (!corpus.trim()) return steinsaltzText;
 
-  const parts = steinsaltzText.split(/(\*\*[\s\S]+?\*\*)/g);
+  const wordSet = buildGemaraWordSet(corpus);
+  const sanitized = steinsaltzText
+    .split(/(\*\*[\s\S]+?\*\*)/g)
+    .map((part) => {
+      if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
+        return sanitizeBoldSegment(part.slice(2, -2), wordSet);
+      }
+      return part;
+    })
+    .join('');
+
+  const parts = sanitized.split(/(\*\*[\s\S]+?\*\*)/g);
   return parts
     .map((part, index) => {
       if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {

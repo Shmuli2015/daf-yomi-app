@@ -147,6 +147,52 @@ describe('emphasizeSteinsaltzFromGemara', () => {
     const input = 'כאן כתוב ארבע חמש שש בפירוש';
     expect(emphasizeSteinsaltzFromGemara(input, splitGemara)).toBe(input);
   });
+
+  it('strips false bold from citation and commentary transition (Berakhot 7b seg 7)', () => {
+    const berakhotGemara = [
+      'ואילו בני אף על גב דעל כרחיה שקליה יוסף לבכירותיה מניה דכתיב ובחללו יצועי אביו נתנה בכרתו לבני יוסף אפילו הכי לא אקנא ביה דכתיב וישמע ראובן ויצלהו מידם',
+    ];
+    const input =
+      '**"וישמע ראובן ויצלהו מידם** ויאמר לא נכנו נפש **" (בראשית לז, כא). ועוד בענייני מדרש שמות. מוזכר שמה של**';
+    expect(emphasizeSteinsaltzFromGemara(input, berakhotGemara)).toBe(
+      '**"וישמע ראובן ויצלהו מידם** ויאמר לא נכנו נפש " (בראשית לז, כא). ועוד בענייני מדרש שמות. מוזכר שמה של',
+    );
+  });
+
+  it('does not emphasize quoted paraphrase after gloss and comma (Berakhot 7b seg 1)', () => {
+    const berakhotGemara = [
+      'אמר רב אף דניאל לא נענה אלא בשביל אברהם שנאמר ועתה שמע אלהינו אל תפלת עבדך ואל תחנוניו והאר פניך על מקדשך השמם למען אדני למענך מבעי ליה',
+    ];
+    const input =
+      '**"למענך" מבעי ליה** [צריך, ראוי היה לו לומר], "והאר פניך על מקדשך השמם למענך".';
+    expect(emphasizeSteinsaltzFromGemara(input, berakhotGemara)).toBe(input);
+  });
+
+  it('splits trailing commentary out of a valid bold gemara quote (Berakhot 6a seg 21)', () => {
+    const berakhotGemara = [
+      'ומי כעמך ישראל גוי אחד בארץ אמר להם הקדוש ברוך הוא לישראל אתם עשיתוני חטיבה אחת בעולם',
+    ];
+    const input =
+      '**"ומי כעמך ישראל גוי אחד בארץ". הרי שהקדוש ברוך הוא משתבח בישראל, ולכן כתוב שבחם ב"תפילין של רבון העולם".**';
+    expect(emphasizeSteinsaltzFromGemara(input, berakhotGemara)).toBe(
+      '**"ומי כעמך ישראל גוי אחד בארץ".** הרי שהקדוש ברוך הוא משתבח בישראל, ולכן כתוב שבחם ב"תפילין של רבון העולם".',
+    );
+  });
+
+  it('unwraps parenthetical biblical citations inside bold runs (Berakhot 6a seg 23)', () => {
+    const berakhotGemara = ['וגו ולתתך עליון על כל הגוים'];
+    const input = '**" וגו\' (דברים ד, לד), "ולתתך עליון**';
+    expect(emphasizeSteinsaltzFromGemara(input, berakhotGemara)).toBe(
+      '**" וגו\'** (דברים ד, לד)**, "ולתתך עליון**',
+    );
+  });
+
+  it('keeps real three-word gemara with spelling split', () => {
+    const gemaraWithSplit = ['ואיבעית אימא מהכא'];
+    expect(emphasizeSteinsaltzFromGemara('**ואי בעית אימא**', gemaraWithSplit)).toBe(
+      '**ואי בעית אימא**',
+    );
+  });
 });
 
 describe('prepareSteinsaltzPlainText with gemara matching', () => {

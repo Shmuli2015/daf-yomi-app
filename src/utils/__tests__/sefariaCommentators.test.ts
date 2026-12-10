@@ -120,9 +120,13 @@ describe('classicCommentatorKeysForTref', () => {
     expect(classicCommentatorKeysForTref('Mishnah_Middot.4.5-5.4')).toEqual(['bartenura', 'rambam']);
   });
 
-  it('returns Mefaresh and Rosh for Tamid trefs', () => {
-    expect(classicCommentatorKeysForTref('Tamid.25b')).toEqual(['mefaresh', 'rosh']);
-    expect(classicCommentatorKeysForTref('Tamid.26a')).toEqual(['mefaresh', 'rosh']);
+  it('returns Mefaresh, Rosh and Steinsaltz for Tamid trefs', () => {
+    expect(classicCommentatorKeysForTref('Tamid.25b')).toEqual(['mefaresh', 'rosh', 'steinsaltz']);
+    expect(classicCommentatorKeysForTref('Tamid.26a')).toEqual(['mefaresh', 'rosh', 'steinsaltz']);
+  });
+
+  it('returns Rashi, Tosafot and Steinsaltz for Bavli trefs', () => {
+    expect(classicCommentatorKeysForTref('Berakhot.7b')).toEqual(['rashi', 'tosafot', 'steinsaltz']);
   });
 });
 

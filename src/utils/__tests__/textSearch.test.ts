@@ -1,5 +1,6 @@
 import {
   buildHighlightSpans,
+  buildRunHighlightSpans,
   countHighlightMatches,
   searchInSegments,
 } from '../textSearch';
@@ -30,6 +31,22 @@ describe('textSearch', () => {
       { segmentId: '0', segmentIndex: 0, occurrenceIndex: 0 },
       { segmentId: '2', segmentIndex: 2, occurrenceIndex: 0 },
       { segmentId: '2', segmentIndex: 2, occurrenceIndex: 1 },
+    ]);
+  });
+
+  it('highlights a single-token match that crosses bold and plain run boundaries with a shared occurrenceIndex', () => {
+    const runs = [{ text: 'אברהם, ש' }, { text: 'כן ' }, { text: 'נאמר' }];
+    const spansByRun = buildRunHighlightSpans(runs, 'שכן');
+    expect(spansByRun[0]).toEqual([
+      { text: 'אברהם, ', isMatch: false, occurrenceIndex: null },
+      { text: 'ש', isMatch: true, occurrenceIndex: 0 },
+    ]);
+    expect(spansByRun[1]).toEqual([
+      { text: 'כן', isMatch: true, occurrenceIndex: 0 },
+      { text: ' ', isMatch: false, occurrenceIndex: null },
+    ]);
+    expect(spansByRun[2]).toEqual([
+      { text: 'נאמר', isMatch: false, occurrenceIndex: null },
     ]);
   });
 });

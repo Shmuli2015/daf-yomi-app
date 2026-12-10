@@ -65,7 +65,7 @@ export interface SefariaPageData {
 }
 
 const CACHE_DIR = `${FileSystem.documentDirectory ?? FileSystem.cacheDirectory ?? ''}sefaria-text/`;
-export const SEFARIA_TEXT_CACHE_VERSION = 24;
+export const SEFARIA_TEXT_CACHE_VERSION = 25;
 const MEMORY_CACHE_MAX = 24;
 const memoryCache = new Map<string, SefariaPageData>();
 const inFlight = new Map<string, Promise<SefariaLoadResult>>();
@@ -405,7 +405,9 @@ export async function hasCachedSefariaPageText(
     if (!fileInfo.exists || (fileInfo.size ?? 0) <= 100) {
       return false;
     }
-    return true;
+    const content = await FileSystem.readAsStringAsync(cachePath);
+    const page = readDiskPage(JSON.parse(content) as SefariaPageData & { v?: number });
+    return page !== null;
   } catch {
     return false;
   }
@@ -501,6 +503,10 @@ async function loadSefariaPage(
       data.segments.length,
       sharedAmud ? 'תמיד' : masechetHe,
     );
+  }
+
+  if (data.failedCommentators.length > 0) {
+    return { data, savedToDisk: false };
   }
 
   const cacheData: SefariaPageData = {

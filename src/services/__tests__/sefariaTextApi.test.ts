@@ -2,6 +2,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import {
   SEFARIA_TEXT_CACHE_VERSION,
   fetchSefariaPageText,
+  hasCachedSefariaPageText,
   invalidateSefariaTextMemoryCache,
 } from '../sefariaTextApi';
 
@@ -274,5 +275,39 @@ describe('sefariaTextApi', () => {
     await expect(firstPromise).rejects.toMatchObject({ name: 'AbortError' });
     const secondPage = await secondPromise;
     expect(secondPage.tref).toBe('Berakhot.2a');
+  });
+
+  it('does not cache partial pages when a commentator fails to load', async () => {
+    globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('Steinsaltz_on_')) {
+        throw new Error('network timeout');
+      }
+      return {
+        ok: true,
+        json: async () => jsonForUrl(url),
+      };
+    }) as unknown as typeof fetch;
+
+    const page = await fetchSefariaPageText('Berachot', 2, 'a');
+    expect(page.failedCommentators).toEqual(['steinsaltz']);
+    expect(FileSystem.writeAsStringAsync).not.toHaveBeenCalled();
+    expect(await hasCachedSefariaPageText('Berachot', 2, 'a')).toBe(false);
+  });
+
+  it('treats disk cache files with an older cache version as uncached', async () => {
+    const stalePayload = JSON.stringify({
+      tref: 'Berakhot.2a',
+      titleHe: 'ברכות',
+      titleEn: 'Berakhot.2a',
+      segments: [{ index: 0, ref: 'Berakhot.2a:1', he: 'אמר רב יהודה' }],
+      commentaries: {},
+      chapterEvents: [],
+      failedCommentators: [],
+      v: SEFARIA_TEXT_CACHE_VERSION - 1,
+    });
+    files.set('file:///files/sefaria-text/Berakhot_2a.json', stalePayload);
+
+    expect(await hasCachedSefariaPageText('Berachot', 2, 'a')).toBe(false);
   });
 });

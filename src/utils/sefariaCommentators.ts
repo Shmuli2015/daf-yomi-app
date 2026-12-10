@@ -11,7 +11,11 @@ export type SefariaCommentatorKey =
   | 'mefaresh'
   | 'rosh';
 
-export const CLASSIC_COMMENTATOR_KEYS: readonly SefariaCommentatorKey[] = ['rashi', 'tosafot'];
+export const CLASSIC_COMMENTATOR_KEYS: readonly SefariaCommentatorKey[] = [
+  'rashi',
+  'tosafot',
+  'steinsaltz',
+];
 
 export const SHEKALIM_COMMENTATOR_KEYS: readonly SefariaCommentatorKey[] = [
   'korbanHaEdah',
@@ -22,7 +26,11 @@ export const SHEKALIM_COMMENTATOR_KEYS: readonly SefariaCommentatorKey[] = [
 
 export const MISHNAH_COMMENTATOR_KEYS: readonly SefariaCommentatorKey[] = ['bartenura', 'rambam'];
 
-export const TAMID_COMMENTATOR_KEYS: readonly SefariaCommentatorKey[] = ['mefaresh', 'rosh'];
+export const TAMID_COMMENTATOR_KEYS: readonly SefariaCommentatorKey[] = [
+  'mefaresh',
+  'rosh',
+  'steinsaltz',
+];
 
 const BAVLI_COMMENTARY_LINE_RANGE = '1-99';
 

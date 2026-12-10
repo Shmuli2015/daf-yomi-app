@@ -138,16 +138,26 @@ export const createPersonalTrackBannerStyles = (theme: ReturnType<typeof useThem
     },
     footerRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       justifyContent: 'space-between',
       alignItems: 'center',
+      rowGap: 10,
+      columnGap: 10,
       paddingTop: 12,
       borderTopWidth: 1,
       borderTopColor: theme.colors.border + '60',
     },
+    footerRowStacked: {
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      gap: 10,
+    },
     nextDafInfo: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
       gap: 6,
+      flexShrink: 1,
     },
     nextDafLabel: {
       fontSize: 13,
@@ -170,15 +180,19 @@ export const createPersonalTrackBannerStyles = (theme: ReturnType<typeof useThem
       borderWidth: 1,
       borderColor: theme.colors.accent + '30',
       marginStart: 4,
+      maxWidth: '100%',
+      flexShrink: 1,
     },
     partialStopPointText: {
       fontSize: 11,
       fontWeight: '700',
       color: theme.colors.accent,
+      flexShrink: 1,
       textAlign: Platform.OS === 'web' ? 'right' : 'left',
       writingDirection: 'rtl',
     },
     completedInfo: {
+      flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
@@ -187,6 +201,7 @@ export const createPersonalTrackBannerStyles = (theme: ReturnType<typeof useThem
       fontSize: 13,
       fontWeight: '700',
       color: theme.colors.accent,
+      flexShrink: 1,
     },
     quickMarkBtn: {
       backgroundColor: theme.colors.accent,
@@ -196,6 +211,12 @@ export const createPersonalTrackBannerStyles = (theme: ReturnType<typeof useThem
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
+      flexShrink: 0,
+    },
+    quickMarkBtnFullWidth: {
+      width: '100%',
+      justifyContent: 'center',
+      paddingVertical: 10,
     },
     quickMarkText: {
       color: theme.colors.white,

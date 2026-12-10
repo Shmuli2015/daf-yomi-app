@@ -238,7 +238,11 @@ const SteinsaltzTextContainer = React.memo(function SteinsaltzTextContainer({
     );
   }
 
-  if (error || !data) {
+  const steinsaltzLoadFailed = Boolean(
+    data && paragraphs.length === 0 && data.failedCommentators?.includes('steinsaltz'),
+  );
+
+  if (error || !data || steinsaltzLoadFailed) {
     return (
       <View style={[styles.centerContainer, { backgroundColor: palette.backgroundColor }]}>
         <Ionicons name="cloud-offline-outline" size={48} color={palette.subTextColor} />

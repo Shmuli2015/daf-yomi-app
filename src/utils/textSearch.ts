@@ -64,6 +64,84 @@ export function buildHighlightSpans(
     .filter((segment) => segment.text.length > 0);
 }
 
+export interface RunHighlightSpan {
+  text: string;
+  isMatch: boolean;
+  occurrenceIndex: number | null;
+}
+
+export function buildRunHighlightSpans(
+  runs: ReadonlyArray<{ text: string }>,
+  query: string,
+): RunHighlightSpan[][] {
+  if (runs.length === 0) {
+    return [];
+  }
+  const fullText = runs.map((run) => run.text).join('');
+  const globalSpans = buildHighlightSpans(fullText, query);
+
+  const ranges: Array<{
+    start: number;
+    end: number;
+    isMatch: boolean;
+    occurrenceIndex: number | null;
+  }> = [];
+  let offset = 0;
+  let occurrenceCursor = 0;
+  for (const span of globalSpans) {
+    const start = offset;
+    const end = start + span.text.length;
+    ranges.push({
+      start,
+      end,
+      isMatch: span.isMatch,
+      occurrenceIndex: span.isMatch ? occurrenceCursor : null,
+    });
+    if (span.isMatch) {
+      occurrenceCursor += 1;
+    }
+    offset = end;
+  }
+
+  const result: RunHighlightSpan[][] = [];
+  let runStart = 0;
+  let rangeIndex = 0;
+
+  for (const run of runs) {
+    const runEnd = runStart + run.text.length;
+    const runSpans: RunHighlightSpan[] = [];
+
+    while (rangeIndex < ranges.length && ranges[rangeIndex].end <= runStart) {
+      rangeIndex += 1;
+    }
+
+    let cursor = rangeIndex;
+    while (cursor < ranges.length && ranges[cursor].start < runEnd) {
+      const range = ranges[cursor];
+      const sliceStart = Math.max(runStart, range.start);
+      const sliceEnd = Math.min(runEnd, range.end);
+      if (sliceEnd > sliceStart) {
+        runSpans.push({
+          text: fullText.slice(sliceStart, sliceEnd),
+          isMatch: range.isMatch,
+          occurrenceIndex: range.occurrenceIndex,
+        });
+      }
+      if (range.end <= runEnd) {
+        cursor += 1;
+      } else {
+        break;
+      }
+    }
+
+    rangeIndex = cursor;
+    result.push(runSpans);
+    runStart = runEnd;
+  }
+
+  return result;
+}
+
 export function countHighlightMatches(text: string, query: string): number {
   return countRegexMatches(text, highlightRegexForQuery(query));
 }

@@ -5,7 +5,12 @@ import type { SefariaCommentaryItem } from '../../services/sefariaTextApi';
 import { useTheme } from '../../theme';
 import CommentaryFilterChips from './CommentaryFilterChips';
 import InlineCommentaryCard from './InlineCommentaryCard';
-import { buildCommentaryFilterTabs } from '../../utils/commentaryFilters';
+import {
+  buildCommentaryFilterTabs,
+  defaultCommentaryFilterTab,
+  filterInlineCommentaries,
+  shouldShowCommentaryFilterChips,
+} from '../../utils/commentaryFilters';
 import { getReaderThemePalette } from '../../utils/readerTheme';
 import { createInlineCommentarySectionStyles } from './InlineCommentarySection.styles';
 
@@ -17,6 +22,7 @@ interface InlineCommentarySectionProps {
   commentaryBorderColor: string;
   isSepia?: boolean;
   isDark?: boolean;
+  gemaraMatchTexts?: ReadonlyArray<string>;
 }
 
 export default function InlineCommentarySection({
@@ -27,17 +33,26 @@ export default function InlineCommentarySection({
   commentaryBorderColor,
   isSepia,
   isDark,
+  gemaraMatchTexts,
 }: InlineCommentarySectionProps) {
   const theme = useTheme();
   const styles = useMemo(() => createInlineCommentarySectionStyles(theme), [theme]);
-  const [activeTab, setActiveTab] = useState<string>('all');
+  const [selectedTab, setSelectedTab] = useState<string | null>(null);
 
   const filterTabs = useMemo(() => buildCommentaryFilterTabs(commentaries), [commentaries]);
+  const defaultTab = useMemo(() => defaultCommentaryFilterTab(commentaries), [commentaries]);
+  const activeTab = useMemo(() => {
+    if (selectedTab && filterTabs.some((tab) => tab.id === selectedTab)) {
+      return selectedTab;
+    }
+    return defaultTab;
+  }, [defaultTab, filterTabs, selectedTab]);
 
-  const filteredCommentaries = useMemo(() => {
-    if (activeTab === 'all') return commentaries;
-    return commentaries.filter((item) => item.commentator === activeTab);
-  }, [commentaries, activeTab]);
+  const filteredCommentaries = useMemo(
+    () => filterInlineCommentaries(commentaries, activeTab),
+    [commentaries, activeTab],
+  );
+  const showFilterChips = shouldShowCommentaryFilterChips(filterTabs);
 
   const { subTextColor } = getReaderThemePalette(
     isSepia ? 'sepia' : isDark ? 'dark' : 'light',
@@ -53,11 +68,11 @@ export default function InlineCommentarySection({
         },
       ]}
     >
-      {filterTabs.length > 2 && (
+      {showFilterChips && (
         <CommentaryFilterChips
           tabs={filterTabs}
           activeTab={activeTab}
-          onSelectTab={setActiveTab}
+          onSelectTab={setSelectedTab}
           accentColor={accentColor}
         />
       )}
@@ -79,6 +94,7 @@ export default function InlineCommentarySection({
               fontSize={fontSize}
               isSepia={isSepia}
               isDark={isDark}
+              gemaraMatchTexts={gemaraMatchTexts}
             />
           ))}
         </View>
