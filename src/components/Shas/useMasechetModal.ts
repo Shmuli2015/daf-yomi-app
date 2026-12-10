@@ -1,7 +1,10 @@
 import { useState, useMemo, useCallback, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store/useAppStore';
-import { maybeRequestStoreReview, maybeRequestStoreReviewForStreak } from '../../services/storeReview';
+import {
+  maybeRequestStoreReview,
+  maybeRequestStoreReviewForProgress,
+} from '../../services/storeReview';
 import { SHAS_MASECHTOT, numberToGematria } from '../../data/shas';
 import { getDafDateStr, getMasechetDafim } from '../../utils/shas';
 import { getStudyStatus, getPartialAmud, getStopPoint, type AmudSide } from '../../utils/dafStatus';
@@ -163,10 +166,18 @@ export function useMasechetModal({
     if (effectiveMode === 'personal') {
       void triggerImpact('light');
       const isAlreadyLearned = personalLearnedSet.has(dafNum);
-      if (!isAlreadyLearned && personalLearnedSet.size + 1 === dafimArray.length) {
+      const isCompleting = !isAlreadyLearned && personalLearnedSet.size + 1 === dafimArray.length;
+      if (isCompleting) {
         setShowSiyum(true);
       }
       togglePersonalDafLearned(masechet.en, dafNum);
+      if (!isAlreadyLearned && !isCompleting) {
+        const state = useAppStore.getState();
+        maybeRequestStoreReviewForProgress(
+          state.streak,
+          state.progressCache?.totalShasProgress.learnedCount ?? 0,
+        );
+      }
       return;
     }
 
@@ -188,7 +199,11 @@ export function useMasechetModal({
       if (learnedBefore + 1 === dafimArray.length) {
         setShowSiyum(true);
       } else {
-        maybeRequestStoreReviewForStreak(useAppStore.getState().streak);
+        const state = useAppStore.getState();
+        maybeRequestStoreReviewForProgress(
+          state.streak,
+          state.progressCache?.totalShasProgress.learnedCount ?? 0,
+        );
         if (settings?.show_confetti) {
           setTimeout(() => setShowConfetti(true), 200);
         }

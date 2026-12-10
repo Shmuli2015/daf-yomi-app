@@ -17,6 +17,8 @@ import {
   setShowConfetti as persistShowConfetti,
   setShowPersonalTrackBanner as persistShowPersonalTrackBanner,
   setShowSecularDate as persistShowSecularDate,
+  setStoreReviewCardStatus as persistStoreReviewCardStatus,
+  snoozeStoreReviewCard as persistSnoozeStoreReviewCard,
   setUpdateAutoPromptEnabled as persistUpdateAutoPromptSetting,
   updateReaderFontSize as persistReaderFontSize,
   updateReaderTheme as persistReaderTheme,
@@ -224,6 +226,37 @@ export const createSettingsSlice: AppSliceCreator<SettingsSlice> = (
 
   dismissHalfDafTip: () => {
     persistDismissedHalfDafTip();
+    get().refreshSettings();
+  },
+
+  setStoreReviewCardStatus: (status) => {
+    persistStoreReviewCardStatus(status);
+    const current = get().settings;
+    if (current) {
+      set({
+        settings: {
+          ...current,
+          store_review_card_status: status,
+          store_review_card_snoozed_until: null,
+        },
+      });
+      return;
+    }
+    get().refreshSettings();
+  },
+
+  snoozeStoreReviewCard: (untilIso) => {
+    persistSnoozeStoreReviewCard(untilIso);
+    const current = get().settings;
+    if (current) {
+      set({
+        settings: {
+          ...current,
+          store_review_card_snoozed_until: untilIso,
+        },
+      });
+      return;
+    }
     get().refreshSettings();
   },
 });

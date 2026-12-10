@@ -7,7 +7,7 @@ import {
   resetMigrationColumnChecks,
 } from './migrations';
 
-const CURRENT_SCHEMA_VERSION = 2;
+const CURRENT_SCHEMA_VERSION = 3;
 let walConfigured = false;
 
 function readUserVersion(): number {
@@ -182,6 +182,15 @@ export function initDB() {
   }
   if (!columns.includes('store_review_streak7_prompted')) {
     db.execSync('ALTER TABLE settings ADD COLUMN store_review_streak7_prompted INTEGER DEFAULT 0;');
+  }
+  if (!columns.includes('store_review_learned5_prompted')) {
+    db.execSync('ALTER TABLE settings ADD COLUMN store_review_learned5_prompted INTEGER DEFAULT 0;');
+  }
+  if (!columns.includes('store_review_card_status')) {
+    db.execSync('ALTER TABLE settings ADD COLUMN store_review_card_status TEXT DEFAULT NULL;');
+  }
+  if (!columns.includes('store_review_card_snoozed_until')) {
+    db.execSync('ALTER TABLE settings ADD COLUMN store_review_card_snoozed_until TEXT DEFAULT NULL;');
   }
   if (!columns.includes('reader_theme')) {
     db.execSync("ALTER TABLE settings ADD COLUMN reader_theme TEXT DEFAULT 'system';");

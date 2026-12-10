@@ -230,6 +230,9 @@ export function importSettingsFromBackup(settings: SettingsInput) {
       daf_day_start_schedules = ?,
       last_store_review_prompt_at = ?,
       store_review_streak7_prompted = ?,
+      store_review_learned5_prompted = ?,
+      store_review_card_status = ?,
+      store_review_card_snoozed_until = ?,
       reader_theme = ?,
       store_migration_snooze_until = ?,
       study_focus_mode = ?,
@@ -274,6 +277,11 @@ export function importSettingsFromBackup(settings: SettingsInput) {
       ),
       settings.last_store_review_prompt_at ?? null,
       settings.store_review_streak7_prompted === 1 ? 1 : 0,
+      settings.store_review_learned5_prompted === 1 ? 1 : 0,
+      settings.store_review_card_status === 'rated' || settings.store_review_card_status === 'dismissed'
+        ? settings.store_review_card_status
+        : null,
+      settings.store_review_card_snoozed_until ?? null,
       settings.reader_theme || 'system',
       settings.store_migration_snooze_until ?? null,
       normalizeStudyFocusMode(settings.study_focus_mode),

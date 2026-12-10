@@ -7,6 +7,7 @@ import HomeContent from '../components/HomeContent';
 import ScreenTopGradient from '../components/ScreenTopGradient';
 import HomeConfettiOverlay from '../components/Home/HomeConfettiOverlay';
 import HomeDailyQuoteCard from '../components/Home/HomeDailyQuoteCard';
+import HomeStoreReviewCard from '../components/Home/HomeStoreReviewCard';
 import PersonalTrackSection from '../components/PersonalTrack/PersonalTrackSection';
 import PersonalHomeHeader from '../components/PersonalHome/PersonalHomeHeader';
 import PersonalDayCard from '../components/PersonalHome/PersonalDayCard';
@@ -104,6 +105,8 @@ export default function PersonalOnlyHomeScreen({ navigation }: PersonalOnlyHomeS
             onPressShas={home.handlePressShas}
             onSelectDay={home.handleSelectDay}
           />
+
+          <HomeStoreReviewCard streakOverride={home.streak} />
         </ScrollView>
       </SafeAreaView>
 

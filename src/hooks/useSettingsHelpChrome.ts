@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { Linking } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { SUPPORT_EMAIL, PRIVACY_POLICY_URL } from '../supportContact';
-import { PLAY_STORE_APP_URL } from '../utils/shareDownloadLink';
+import { openPlayStoreReviewPage } from '../services/storeReview';
 import type { SettingsFeedback } from './useSettingsFeedback';
 
 type UseSettingsHelpChromeParams = {
@@ -47,7 +47,7 @@ export function useSettingsHelpChrome({
 
   const openRateApp = useCallback(async () => {
     try {
-      await Linking.openURL(PLAY_STORE_APP_URL);
+      await openPlayStoreReviewPage();
     } catch {
       onFeedback?.({
         title: 'לא ניתן לפתוח את החנות',

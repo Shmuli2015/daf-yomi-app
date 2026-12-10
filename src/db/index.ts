@@ -7,6 +7,7 @@ export type {
   PersonalTrackRecord,
   SettingsInput,
   SettingsRecord,
+  StoreReviewCardStatus,
 } from './types';
 
 export { initDB, resetDB } from './init';
@@ -52,6 +53,8 @@ export {
   setReaderViewMode,
   setSeenAppVersion,
   setStoreMigrationSnoozeUntil,
+  setStoreReviewCardStatus,
+  snoozeStoreReviewCard,
   setShowCalendarDaf,
   setShowChavrutaNotes,
   setShowConfetti,

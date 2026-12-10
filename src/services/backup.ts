@@ -11,6 +11,7 @@ import {
   getPersonalDailyGoals,
   type DailyRecord,
   type SettingsRecord,
+  type StoreReviewCardStatus,
   type PersonalTrackRecord,
   type PersonalDailyGoalRecord,
 } from '../db/database';
@@ -239,6 +240,12 @@ function validateBackupSettings(raw: unknown): BackupSettings | null {
     daf_day_start_schedules: nullableStr('daf_day_start_schedules', MAX_SETTING_JSON_STRING),
     last_store_review_prompt_at: nullableStr('last_store_review_prompt_at'),
     store_review_streak7_prompted: num('store_review_streak7_prompted', 0),
+    store_review_learned5_prompted: num('store_review_learned5_prompted', 0),
+    store_review_card_status:
+      s.store_review_card_status === 'rated' || s.store_review_card_status === 'dismissed'
+        ? (s.store_review_card_status as StoreReviewCardStatus)
+        : null,
+    store_review_card_snoozed_until: nullableStr('store_review_card_snoozed_until'),
     reader_theme: enumStr('reader_theme', ALLOWED_READER_THEMES, 'system'),
     auto_backup_enabled: 0,
     auto_backup_interval: normalizeAutoBackupInterval(s.auto_backup_interval),

@@ -11,6 +11,7 @@ import YesterdayNudge from '../components/Home/YesterdayNudge';
 import HomeModals from '../components/Home/HomeModals';
 import HomeConfettiOverlay from '../components/Home/HomeConfettiOverlay';
 import HomeDailyQuoteCard from '../components/Home/HomeDailyQuoteCard';
+import HomeStoreReviewCard from '../components/Home/HomeStoreReviewCard';
 import HomeUpcomingMasechetBanner from '../components/Home/HomeUpcomingMasechetBanner';
 import { createHomeScreenStyles } from '../components/Home/homeScreen.styles';
 import { formatProgressCount } from '../utils/dafStatus';
@@ -239,6 +240,8 @@ export default function DafYomiHomeScreen({ navigation }: DafYomiHomeScreenProps
             onPressShas={handlePressShas}
             onSelectDay={handleSelectDay}
           />
+
+          <HomeStoreReviewCard />
         </ScrollView>
       </SafeAreaView>
 
