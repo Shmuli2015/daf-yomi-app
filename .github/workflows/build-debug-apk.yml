@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in 1 2; do
-            if npx eas-cli build --platform android --profile debug --local --non-interactive; then
+            if npx --yes eas-cli@16.32.0 build --platform android --profile debug --local --non-interactive; then
               exit 0
             fi
             if [ "$attempt" -eq 2 ]; then
