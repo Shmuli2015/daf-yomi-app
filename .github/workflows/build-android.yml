@@ -129,35 +129,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup Node
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Setup Java
-        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
-        with:
-          distribution: zulu
-          java-version: '17'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
-        with:
-          packages: 'platform-tools'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
-
-      - name: Install dependencies
-        run: npm ci
+      - name: Setup Android build
+        uses: ./.github/actions/setup-android-build
 
       - name: Build APK
         shell: bash
         run: |
           set -euo pipefail
           for attempt in 1 2; do
-            if npx --yes eas-cli@16.32.0 build --platform android --profile preview --local --non-interactive; then
+            if npx eas-cli build --platform android --profile preview --local --non-interactive; then
               exit 0
             fi
             if [ "$attempt" -eq 2 ]; then
@@ -210,35 +190,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup Node
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Setup Java
-        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
-        with:
-          distribution: zulu
-          java-version: '17'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
-        with:
-          packages: 'platform-tools'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
-
-      - name: Install dependencies
-        run: npm ci
+      - name: Setup Android build
+        uses: ./.github/actions/setup-android-build
 
       - name: Build AAB
         shell: bash
         run: |
           set -euo pipefail
           for attempt in 1 2; do
-            if npx --yes eas-cli@16.32.0 build --platform android --profile production --local --non-interactive; then
+            if npx eas-cli build --platform android --profile production --local --non-interactive; then
               exit 0
             fi
             if [ "$attempt" -eq 2 ]; then
@@ -395,26 +355,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Keep only the latest release
-        shell: bash
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          KEEP_TAG: ${{ needs.gate.outputs.tag }}
-        run: |
-          set -euo pipefail
-          echo "Fetching releases..."
-          while read -r tag; do
-            if [ -z "$tag" ] || [ "$tag" = "$KEEP_TAG" ]; then
-              continue
-            fi
-            if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo "Skipping non-semver release tag: $tag"
-              continue
-            fi
-            echo "Deleting older release: $tag"
-            gh release delete "$tag" -y || echo "Warning: failed to delete $tag"
-          done < <(gh release list --limit 100 --json tagName --jq '.[].tagName')
-
       - name: Write publish summary (GitHub ok)
         env:
           VERSION: ${{ needs.gate.outputs.version }}
@@ -481,3 +421,29 @@ jobs:
         shell: bash
         run: |
           echo "- Google Play: skipped" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep only the latest releases
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KEEP_TAG: ${{ needs.gate.outputs.tag }}
+          KEEP_COUNT: '2'
+        run: |
+          set -euo pipefail
+          kept=1
+          while read -r tag; do
+            if [ -z "$tag" ] || [ "$tag" = "$KEEP_TAG" ]; then
+              continue
+            fi
+            if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Skipping non-semver release tag: $tag"
+              continue
+            fi
+            if [ "$kept" -lt "$KEEP_COUNT" ]; then
+              kept=$((kept + 1))
+              echo "Keeping release: $tag"
+              continue
+            fi
+            echo "Deleting older release: $tag"
+            gh release delete "$tag" -y || echo "Warning: failed to delete $tag"
+          done < <(gh release list --limit 100 --json tagName --jq '.[].tagName')
