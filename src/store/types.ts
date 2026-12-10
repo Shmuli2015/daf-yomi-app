@@ -4,6 +4,7 @@ import type {
   PersonalDailyGoalRecord,
   PersonalTrackRecord,
   SettingsRecord,
+  StoreReviewCardStatus,
 } from '../db/types';
 import type { BackupData } from '../services/backup';
 import type { DafDayStartDaySchedule } from '../utils/dafDayBoundary';
@@ -128,6 +129,8 @@ export interface SettingsSlice {
   setDafDayStartSchedules: (schedules: DafDayStartDaySchedule[]) => void;
   markBackupExported: () => void;
   dismissHalfDafTip: () => void;
+  setStoreReviewCardStatus: (status: StoreReviewCardStatus | null) => void;
+  snoozeStoreReviewCard: (untilIso: string) => void;
 }
 
 export interface BackupResetSlice {

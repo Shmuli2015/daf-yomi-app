@@ -1,6 +1,9 @@
 import { useCallback, useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
-import { maybeRequestStoreReview, maybeRequestStoreReviewForStreak } from '../services/storeReview';
+import {
+  maybeRequestStoreReview,
+  maybeRequestStoreReviewForProgress,
+} from '../services/storeReview';
 import { getDafDayYesterday } from '../utils/dafDayBoundary';
 import { getDateStr, getDafByDate } from '../utils/dafYomi';
 import { triggerImpact } from '../utils/haptics';
@@ -52,7 +55,11 @@ export function useHomeMarking({
 
   const requestReviewIfStreakMilestone = useCallback((learnedNow: boolean) => {
     if (!learnedNow) return;
-    maybeRequestStoreReviewForStreak(useAppStore.getState().streak);
+    const state = useAppStore.getState();
+    maybeRequestStoreReviewForProgress(
+      state.streak,
+      state.progressCache?.totalShasProgress.learnedCount ?? 0,
+    );
   }, []);
 
   const handleToggle = useCallback(() => {
@@ -129,7 +136,11 @@ export function useHomeMarking({
     const dafInfo = getDafByDate(yesterday);
     setDafStudyStatus(getDateStr(yesterday), dafInfo.masechet, dafInfo.daf, 'learned');
     announceAccessibility(`דף אתמול מסכת ${dafInfo.masechet} דף ${dafInfo.daf} סומן כנלמד`);
-    maybeRequestStoreReviewForStreak(useAppStore.getState().streak);
+    const state = useAppStore.getState();
+    maybeRequestStoreReviewForProgress(
+      state.streak,
+      state.progressCache?.totalShasProgress.learnedCount ?? 0,
+    );
   }, [setDafStudyStatus]);
 
   const closeSiyum = useCallback(() => {

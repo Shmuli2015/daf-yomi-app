@@ -32,6 +32,8 @@ export interface PersonalDailyGoalRecord {
   completedAt: string | null;
 }
 
+export type StoreReviewCardStatus = 'rated' | 'dismissed';
+
 export interface SettingsRecord {
   id: number;
   notification_hour: number;
@@ -70,6 +72,9 @@ export interface SettingsRecord {
   daf_day_start_schedules: string | null;
   last_store_review_prompt_at: string | null;
   store_review_streak7_prompted: number;
+  store_review_learned5_prompted: number;
+  store_review_card_status: StoreReviewCardStatus | null;
+  store_review_card_snoozed_until: string | null;
   reader_theme: string;
   auto_backup_enabled: number;
   auto_backup_interval: string;

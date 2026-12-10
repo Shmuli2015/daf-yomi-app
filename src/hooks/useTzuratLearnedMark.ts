@@ -1,7 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store/useAppStore';
-import { maybeRequestStoreReview, maybeRequestStoreReviewForStreak } from '../services/storeReview';
+import {
+  maybeRequestStoreReview,
+  maybeRequestStoreReviewForProgress,
+} from '../services/storeReview';
 import { getPartialAmud, getStopPoint, getStudyStatus } from '../utils/dafStatus';
 import { getDafDateStr } from '../utils/shas';
 import { isTamidStartDaf } from '../utils/mishnahOnlySefaria';
@@ -193,6 +196,13 @@ export function useTzuratLearnedMark({
       if (mode === 'personal') {
         celebrateIfNeeded(isCompleting);
         markPersonalDafLearned(masechetEn, dafNum);
+        if (!isCompleting) {
+          const state = useAppStore.getState();
+          maybeRequestStoreReviewForProgress(
+            state.streak,
+            state.progressCache?.totalShasProgress.learnedCount ?? 0,
+          );
+        }
         return;
       }
 
@@ -200,7 +210,11 @@ export function useTzuratLearnedMark({
       celebrateIfNeeded(isCompleting);
       setDafStudyStatus(dateStr, dafYomiMasechetHe, dafHeStr, 'learned');
       if (!isCompleting) {
-        maybeRequestStoreReviewForStreak(useAppStore.getState().streak);
+        const state = useAppStore.getState();
+        maybeRequestStoreReviewForProgress(
+          state.streak,
+          state.progressCache?.totalShasProgress.learnedCount ?? 0,
+        );
       }
     },
     [
@@ -250,7 +264,11 @@ export function useTzuratLearnedMark({
     if (dateStr && dafYomiMasechetHe) {
       toggleAnyDafLearned(dateStr, dafYomiMasechetHe, dafHeStr);
       if (!isCompleting) {
-        maybeRequestStoreReviewForStreak(useAppStore.getState().streak);
+        const state = useAppStore.getState();
+        maybeRequestStoreReviewForProgress(
+          state.streak,
+          state.progressCache?.totalShasProgress.learnedCount ?? 0,
+        );
       }
     }
   }, [

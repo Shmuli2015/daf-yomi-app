@@ -4,6 +4,10 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store/useAppStore';
+import {
+  maybeRequestStoreReview,
+  maybeRequestStoreReviewForProgress,
+} from '../services/storeReview';
 import { triggerSelection } from '../utils/haptics';
 import { getHomeDateInfo } from '../utils/homeDateInfo';
 import { countRemainingPersonalUnits } from '../utils/personalPace';
@@ -149,14 +153,24 @@ export function usePersonalOnlyHome(
     if (plan?.kind !== 'learn') return;
     void triggerSelection();
     if (plan.goal.status !== 'done') {
+      const isCompletingMasechet = remainingUnits === 1;
       if (useAppStore.getState().settings?.show_confetti === 1) {
         setShowConfetti(true);
       }
       applyGoalMark();
+      if (isCompletingMasechet) {
+        void maybeRequestStoreReview('siyum');
+      } else {
+        const state = useAppStore.getState();
+        maybeRequestStoreReviewForProgress(
+          streak + 1,
+          state.progressCache?.totalShasProgress.learnedCount ?? 0,
+        );
+      }
       return;
     }
     setShowUnmarkConfirm(true);
-  }, [plan, applyGoalMark]);
+  }, [plan, remainingUnits, streak, applyGoalMark]);
 
   const handleConfirmUnmark = useCallback(() => {
     applyGoalUnmark();

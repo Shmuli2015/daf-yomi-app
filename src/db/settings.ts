@@ -20,7 +20,7 @@ import { clampReaderFontSize, READER_FONT_SIZE_DEFAULT } from '../utils/readerFo
 import { clampReaderViewMode, READER_VIEW_MODE_DEFAULT } from '../utils/readerViewMode';
 import { db } from './connection';
 import { ensureReaderFontSizeColumn, ensureReaderThemeColumn } from './migrations';
-import type { SettingsRecord } from './types';
+import type { SettingsRecord, StoreReviewCardStatus } from './types';
 
 export function getSettings(): SettingsRecord {
   ensureReaderFontSizeColumn();
@@ -77,6 +77,9 @@ export function createDefaultSettingsRecord(): SettingsRecord {
     daf_day_start_schedules: null,
     last_store_review_prompt_at: null,
     store_review_streak7_prompted: 0,
+    store_review_learned5_prompted: 0,
+    store_review_card_status: null,
+    store_review_card_snoozed_until: null,
     reader_theme: 'system',
     auto_backup_enabled: 0,
     auto_backup_interval: 'weekly',
@@ -264,17 +267,37 @@ export function setAutoBackupIssue(issue: AutoBackupIssue | null) {
   );
 }
 
-export function markStoreReviewPrompted(reason: 'siyum' | 'streak7') {
+export function markStoreReviewPrompted(reason: 'siyum' | 'streak7' | 'learned5') {
+  const nowIso = new Date().toISOString();
   if (reason === 'streak7') {
     db.runSync(
       'UPDATE settings SET last_store_review_prompt_at = ?, store_review_streak7_prompted = 1 WHERE id = 1',
-      [new Date().toISOString()],
+      [nowIso],
     );
     return;
   }
-  db.runSync('UPDATE settings SET last_store_review_prompt_at = ? WHERE id = 1', [
-    new Date().toISOString(),
-  ]);
+  if (reason === 'learned5') {
+    db.runSync(
+      'UPDATE settings SET last_store_review_prompt_at = ?, store_review_learned5_prompted = 1 WHERE id = 1',
+      [nowIso],
+    );
+    return;
+  }
+  db.runSync('UPDATE settings SET last_store_review_prompt_at = ? WHERE id = 1', [nowIso]);
+}
+
+export function setStoreReviewCardStatus(status: StoreReviewCardStatus | null) {
+  db.runSync(
+    'UPDATE settings SET store_review_card_status = ?, store_review_card_snoozed_until = NULL WHERE id = 1',
+    [status],
+  );
+}
+
+export function snoozeStoreReviewCard(untilIso: string) {
+  db.runSync(
+    'UPDATE settings SET store_review_card_snoozed_until = ? WHERE id = 1',
+    [untilIso],
+  );
 }
 
 export function setNotificationSoundEnabled(enabled: boolean) {
