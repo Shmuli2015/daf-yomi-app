@@ -390,6 +390,9 @@ export function isChavrutaMishnahTitle(titleHe: string): boolean {
 
 function detectInitialChavrutaMishnahState(blocks: ChavrutaBlock[]): boolean {
   for (const block of blocks) {
+    if (block.kind === 'chapterEnd' || block.kind === 'chapterStart') {
+      return false;
+    }
     if (block.kind === 'sectionHeader') {
       return !isChavrutaMishnahTitle(block.titleHe);
     }
@@ -400,6 +403,10 @@ function detectInitialChavrutaMishnahState(blocks: ChavrutaBlock[]): boolean {
 export function chavrutaMishnahFlags(blocks: ChavrutaBlock[]): boolean[] {
   let inMishnah = detectInitialChavrutaMishnahState(blocks);
   return blocks.map((block) => {
+    if (block.kind === 'chapterEnd' || block.kind === 'chapterStart') {
+      inMishnah = false;
+      return false;
+    }
     if (block.kind === 'sectionHeader') {
       inMishnah = isChavrutaMishnahTitle(block.titleHe);
       return false;

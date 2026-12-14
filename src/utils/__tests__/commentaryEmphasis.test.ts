@@ -1,4 +1,5 @@
 import {
+  alignedMishnahSpanFlags,
   cleanCommentaryHtml,
   emphasizeGemaraSectionLabels,
   emphasizeRashiDibur,
@@ -417,5 +418,62 @@ describe('mishnahSpanFlags', () => {
         'הֶמְשֵׁךְ הַגְּמָרָא',
       ]),
     ).toEqual([false, false, false, true, true, false, false]);
+  });
+});
+
+describe('alignedMishnahSpanFlags', () => {
+  it('follows gemara mishnah spans when steinsaltz omits a mishnah heading before gemara', () => {
+    const gemara = [
+      'קַבְּלָן הֲוָה',
+      'אִיבָּעֵית אֵימָא',
+      '**מַתְנִי׳** הַמַּקְדִּישׁ נְכָסָיו',
+      '**גְּמָ׳** לְמָה לִי לְמֵימַר',
+    ];
+    const steinsaltz = [
+      { text: 'ומשיבים: לא סתם ערב', segmentIndex: 0 },
+      { text: 'ומתרצים, איבעית אימא', segmentIndex: 1 },
+      { text: 'המקדיש כל נכסיו', segmentIndex: 2 },
+      { text: '**גמרא** ושואלים, למה לי למימר', segmentIndex: 3 },
+    ];
+
+    expect(alignedMishnahSpanFlags(steinsaltz, gemara)).toEqual([false, false, true, false]);
+  });
+
+  it('ignores stray trailing mishnah headings on gemara segments across chapter boundaries', () => {
+    const gemara = [
+      'וְאַיְּידֵי דִּתְנָא רֵישָׁא',
+      'הֲדַרַן עֲלָךְ אֵין מַקְדִּישִׁין.',
+      '**מַתְנִי׳** הַמַּקְדִּישׁ אֶת שָׂדֵהוּ',
+      'מַעֲשֶׂה בְּאֶחָד שֶׁהִקְדִּישׁ שָׂדֵהוּ',
+      '**גְּמָ׳** הַמַּקְדִּישׁ שָׂדֵהוּ',
+    ];
+    const steinsaltz = [
+      { text: 'ולפי דרך זו **א משנה** המקדיש את שדהו', segmentIndex: 0 },
+      null,
+      null,
+      { text: '(שדה אחוזתו) בשעה שאין היובל', segmentIndex: 2 },
+      { text: 'מעשה באחד שהקדיש שדהו', segmentIndex: 3 },
+      { text: '**גמרא** שנינו במשנה', segmentIndex: 4 },
+    ];
+
+    expect(alignedMishnahSpanFlags(steinsaltz, gemara)).toEqual([
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it('falls back to steinsaltz text flags when gemara texts are missing or out of bounds', () => {
+    const steinsaltz = [
+      { text: '**משנה** הָרוֹאֶה מָקוֹם', segmentIndex: 0 },
+      { text: 'הֶמְשֵׁךְ', segmentIndex: 1 },
+      { text: '**גמרא** מְנָא הָנֵי מִילֵּי', segmentIndex: 2 },
+    ];
+
+    expect(alignedMishnahSpanFlags(steinsaltz, [])).toEqual([true, true, false]);
+    expect(alignedMishnahSpanFlags(steinsaltz, ['קטע אחד'])).toEqual([true, true, false]);
   });
 });

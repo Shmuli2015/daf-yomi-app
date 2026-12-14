@@ -508,6 +508,28 @@ describe('parseChavrutaDocument', () => {
     expect(chavrutaMishnahFlags(blocks)).toEqual([true, true, false, false]);
   });
 
+  it('does not mark preceding gemara as mishnah across a chapter boundary before a gemara header', () => {
+    const blocks: ChavrutaBlock[] = [
+      { kind: 'paragraph', text: 'סוף הגמרא של הפרק הקודם', footnoteRefs: [] },
+      { kind: 'chapterEnd', titleHe: 'אין מקדישין' },
+      { kind: 'chapterStart', titleHe: 'פרק המקדיש שדהו' },
+      { kind: 'paragraph', text: 'המקדיש את שדהו', footnoteRefs: [] },
+      { kind: 'sectionHeader', titleHe: 'גמרא' },
+      { kind: 'paragraph', text: 'אומרים לבעלים פתח אתה', footnoteRefs: [] },
+    ];
+    expect(chavrutaMishnahFlags(blocks)).toEqual([false, false, false, false, false, false]);
+  });
+
+  it('resets active mishnah state on chapter end', () => {
+    const blocks: ChavrutaBlock[] = [
+      { kind: 'sectionHeader', titleHe: 'מתניתין' },
+      { kind: 'paragraph', text: 'משנה בסוף הפרק', footnoteRefs: [] },
+      { kind: 'chapterEnd', titleHe: 'פרק ראשון' },
+      { kind: 'paragraph', text: 'פסקת המשך לאחר סיום הפרק', footnoteRefs: [] },
+    ];
+    expect(chavrutaMishnahFlags(blocks)).toEqual([false, true, false, false]);
+  });
+
   it('links a nobr footnote marker that includes a Hebrew letter', () => {
     const html = `
       <u>דף ב - א</u>
