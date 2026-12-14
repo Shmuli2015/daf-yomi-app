@@ -113,6 +113,33 @@ export function mishnahSpanFlags(parts: ReadonlyArray<string | null>): boolean[]
   });
 }
 
+export interface AlignedSpanPart {
+  text: string;
+  segmentIndex?: number;
+}
+
+export function alignedMishnahSpanFlags(
+  parts: ReadonlyArray<AlignedSpanPart | null>,
+  gemaraTexts: ReadonlyArray<string>,
+): boolean[] {
+  const canAlign =
+    gemaraTexts.length > 0 &&
+    parts.every(
+      (part) =>
+        part == null ||
+        (part.segmentIndex != null &&
+          part.segmentIndex >= 0 &&
+          part.segmentIndex < gemaraTexts.length),
+    );
+
+  if (!canAlign) {
+    return mishnahSpanFlags(parts.map((part) => (part ? part.text : null)));
+  }
+
+  const gemaraFlags = mishnahSpanFlags(gemaraTexts);
+  return parts.map((part) => (part ? gemaraFlags[part.segmentIndex!] : false));
+}
+
 export function stripEmDash(text: string): string {
   if (!text) return '';
   return text

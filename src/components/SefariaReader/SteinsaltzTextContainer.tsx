@@ -15,7 +15,7 @@ import type { SefariaPageData } from '../../services/sefariaTextApi';
 import { insertChapterBoundaries } from '../../utils/chapterBoundaries';
 import { collectCommentariesWithIndex } from '../../utils/sefariaCommentators';
 import { useTheme } from '../../theme';
-import { mishnahSpanFlags } from '../../utils/commentaryEmphasis';
+import { alignedMishnahSpanFlags } from '../../utils/commentaryEmphasis';
 import { mishnahJoinRoles } from '../../utils/mishnahJoin';
 import { gemaraTextsAroundSegment } from '../../utils/steinsaltzGemaraEmphasis';
 import type { ReaderTheme } from './ReaderToolbar';
@@ -138,9 +138,24 @@ const SteinsaltzTextContainer = React.memo(function SteinsaltzTextContainer({
     clearSavedPosition();
     scrollToTop();
   }, [clearSavedPosition, scrollToTop]);
+  const segmentIndexByRef = useMemo(() => {
+    const map = new Map<string, number>();
+    paragraphs.forEach(({ index, item }) => {
+      map.set(item.ref, index);
+    });
+    return map;
+  }, [paragraphs]);
   const mishnahMarks = useMemo(
-    () => mishnahSpanFlags(blocks.map((block) => (block.kind === 'paragraph' ? block.item.he : null))),
-    [blocks],
+    () =>
+      alignedMishnahSpanFlags(
+        blocks.map((block) =>
+          block.kind === 'paragraph'
+            ? { text: block.item.he, segmentIndex: segmentIndexByRef.get(block.item.ref) }
+            : null,
+        ),
+        gemaraMatchTexts,
+      ),
+    [blocks, gemaraMatchTexts, segmentIndexByRef],
   );
   const mishnahJoins = useMemo(() => mishnahJoinRoles(mishnahMarks), [mishnahMarks]);
   const blockIndexBySegmentId = useMemo(() => {
