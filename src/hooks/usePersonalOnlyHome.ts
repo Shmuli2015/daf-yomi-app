@@ -76,6 +76,13 @@ export function usePersonalOnlyHome(
   const queuedNextMasechetHe = queuedNextMasechetEn
     ? getMasechetHeByEn(queuedNextMasechetEn)
     : null;
+  const goalStopPoint = useMemo(() => {
+    if (plan?.kind !== 'learn') return null;
+    const record = records.find(
+      (item) => item.masechet === plan.goal.masechet && item.daf_num === plan.goal.daf_num,
+    );
+    return record?.stop_point?.trim() || null;
+  }, [plan, records]);
 
   useEffect(() => {
     if (!queuedNextMasechetEn) return;
@@ -281,6 +288,7 @@ export function usePersonalOnlyHome(
     bannerRemainingLabel,
     queuedNextMasechetEn,
     queuedNextMasechetHe,
+    goalStopPoint,
     isBannerMasechetFinished: remainingUnits === 0,
     handleOpenGoalReader,
     handleOpenOffDayReader,

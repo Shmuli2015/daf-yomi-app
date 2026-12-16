@@ -76,6 +76,7 @@ export interface SettingsRecord {
   store_review_card_status: StoreReviewCardStatus | null;
   store_review_card_snoozed_until: string | null;
   reader_theme: string;
+  reader_line_height?: string;
   auto_backup_enabled: number;
   auto_backup_interval: string;
   auto_backup_file_uri: string | null;

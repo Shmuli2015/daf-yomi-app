@@ -3,6 +3,12 @@ import { View, Text, TouchableOpacity, LayoutChangeEvent } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import type { SefariaCommentaryItem, SefariaSegment } from '../../services/sefariaTextApi';
+import type { SefariaCommentatorKey } from '../../utils/sefariaCommentators';
+import {
+  getReaderLineHeightPx,
+  type ReaderLineHeight,
+} from '../../utils/readerLineHeight';
+import type { ReaderSegmentActionTarget } from '../../utils/readerSegmentShare';
 import { useTheme } from '../../theme';
 import { triggerImpact } from '../../utils/haptics';
 import { formatCommentaryBadgeLabel } from '../../utils/commentaryFilters';
@@ -22,6 +28,7 @@ interface SegmentCardProps {
   segment: SefariaSegment;
   commentaries: SefariaCommentaryItem[];
   fontSize: number;
+  lineHeight?: ReaderLineHeight;
   accentColor: string;
   accentLight?: string;
   accentBorder?: string;
@@ -40,14 +47,19 @@ interface SegmentCardProps {
   mishnahSurfaceColor?: string;
   searchQuery?: string;
   isActiveSearchMatch?: boolean;
+  activeSearchCommentator?: SefariaCommentatorKey | null;
   activeSearchOccurrenceIndex?: number | null;
   gemaraMatchTexts?: ReadonlyArray<string>;
+  preferredCommentaryTab?: string | null;
+  onSelectPreferredCommentaryTab?: (tabId: string) => void;
+  onOpenActions?: (target: ReaderSegmentActionTarget) => void;
 }
 
 const SegmentCard = React.memo(function SegmentCard({
   segment,
   commentaries,
   fontSize,
+  lineHeight = 'normal',
   accentColor,
   accentLight,
   accentBorder,
@@ -66,8 +78,12 @@ const SegmentCard = React.memo(function SegmentCard({
   mishnahSurfaceColor,
   searchQuery = '',
   isActiveSearchMatch = false,
+  activeSearchCommentator = null,
   activeSearchOccurrenceIndex = null,
   gemaraMatchTexts,
+  preferredCommentaryTab = null,
+  onSelectPreferredCommentaryTab,
+  onOpenActions,
 }: SegmentCardProps) {
   const theme = useTheme();
   const styles = useMemo(() => createSegmentCardStyles(theme), [theme]);
@@ -110,11 +126,17 @@ const SegmentCard = React.memo(function SegmentCard({
     {
       color: textColor,
       fontSize,
-      lineHeight: Math.round(fontSize * 1.6),
+      lineHeight: getReaderLineHeightPx(fontSize, lineHeight),
     },
   ];
 
   const hasLayoutListener = Boolean(onCardHeight || onCardLayout);
+
+  const handleLongPress = () => {
+    if (!onOpenActions) return;
+    triggerImpact('medium');
+    onOpenActions({ text: segment.he });
+  };
 
   return (
     <TouchableOpacity
@@ -127,6 +149,8 @@ const SegmentCard = React.memo(function SegmentCard({
         isActiveSearchMatch && { backgroundColor: activeSearchBg },
       ]}
       onPress={handleToggle}
+      onLongPress={onOpenActions ? handleLongPress : undefined}
+      delayLongPress={400}
       onLayout={hasLayoutListener ? handleCardLayout : undefined}
       activeOpacity={hasCommentary ? 0.75 : 1}
     >
@@ -149,6 +173,7 @@ const SegmentCard = React.memo(function SegmentCard({
           activeOccurrenceIndex={
             isActiveSearchMatch ? activeSearchOccurrenceIndex : null
           }
+          selectable={!onOpenActions}
         />
 
         {hasCommentary && (
@@ -180,6 +205,7 @@ const SegmentCard = React.memo(function SegmentCard({
             <InlineCommentarySection
               commentaries={commentaries}
               fontSize={fontSize}
+              lineHeight={lineHeight}
               accentColor={accentColor}
               commentarySurfaceColor={
                 commentarySurfaceColor ?? theme.colors.accentLight
@@ -188,6 +214,13 @@ const SegmentCard = React.memo(function SegmentCard({
               isSepia={isSepia}
               isDark={isDark}
               gemaraMatchTexts={gemaraMatchTexts}
+              preferredTab={preferredCommentaryTab}
+              onSelectPreferredTab={onSelectPreferredCommentaryTab}
+              searchQuery={searchQuery}
+              activeSearchCommentator={activeSearchCommentator}
+              activeSearchOccurrenceIndex={
+                activeSearchCommentator ? activeSearchOccurrenceIndex : null
+              }
             />
           </View>
         </AccordionSlideContent>

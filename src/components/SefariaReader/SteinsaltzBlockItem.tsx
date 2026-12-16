@@ -1,9 +1,19 @@
 import React, { useMemo } from 'react';
-import { View, type TextStyle, type ViewStyle } from 'react-native';
+import {
+  Pressable,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 import type { SefariaCommentaryItem } from '../../services/sefariaTextApi';
 import type { ContentBlock } from '../../utils/chapterBoundaries';
 import type { ReaderThemePalette } from '../../utils/readerTheme';
 import type { MishnahJoinRole } from '../../utils/mishnahJoin';
+import {
+  getReaderLineHeightPx,
+  type ReaderLineHeight,
+} from '../../utils/readerLineHeight';
+import type { ReaderSegmentActionTarget } from '../../utils/readerSegmentShare';
+import { triggerImpact } from '../../utils/haptics';
 import ChapterBoundaryMarker from '../ChapterBoundaryMarker';
 import CommentaryBodyText from './CommentaryBodyText';
 
@@ -12,6 +22,7 @@ export type SteinsaltzBlock = ContentBlock<SefariaCommentaryItem>;
 interface SteinsaltzBlockItemProps {
   block: SteinsaltzBlock;
   fontSize: number;
+  lineHeight?: ReaderLineHeight;
   palette: ReaderThemePalette;
   joinRole: MishnahJoinRole | null;
   mishnahJoinStyle: ViewStyle | null;
@@ -21,11 +32,13 @@ interface SteinsaltzBlockItemProps {
   searchQuery: string;
   activeSearchOccurrenceIndex: number | null;
   gemaraMatchTexts: ReadonlyArray<string>;
+  onOpenActions?: (target: ReaderSegmentActionTarget) => void;
 }
 
 const SteinsaltzBlockItem = React.memo(function SteinsaltzBlockItem({
   block,
   fontSize,
+  lineHeight = 'normal',
   palette,
   joinRole,
   mishnahJoinStyle,
@@ -35,6 +48,7 @@ const SteinsaltzBlockItem = React.memo(function SteinsaltzBlockItem({
   searchQuery,
   activeSearchOccurrenceIndex,
   gemaraMatchTexts,
+  onOpenActions,
 }: SteinsaltzBlockItemProps) {
   const textStyle = useMemo(
     () => [
@@ -42,10 +56,10 @@ const SteinsaltzBlockItem = React.memo(function SteinsaltzBlockItem({
       {
         color: palette.textColor,
         fontSize,
-        lineHeight: Math.round(fontSize * 1.7),
+        lineHeight: getReaderLineHeightPx(fontSize, lineHeight, 0.05),
       },
     ],
-    [fontSize, palette.textColor, paragraphTextStyle],
+    [fontSize, lineHeight, palette.textColor, paragraphTextStyle],
   );
 
   if (block.kind === 'chapterStart') {
@@ -71,8 +85,16 @@ const SteinsaltzBlockItem = React.memo(function SteinsaltzBlockItem({
     );
   }
 
+  const handleLongPress = () => {
+    if (!onOpenActions) return;
+    triggerImpact('medium');
+    onOpenActions({ text: block.item.he, sourceLabel: 'שטיינזלץ' });
+  };
+
   return (
-    <View
+    <Pressable
+      onLongPress={onOpenActions ? handleLongPress : undefined}
+      delayLongPress={400}
       style={[
         paragraphStyle,
         joinRole && mishnahJoinStyle
@@ -89,8 +111,9 @@ const SteinsaltzBlockItem = React.memo(function SteinsaltzBlockItem({
         searchQuery={searchQuery}
         activeOccurrenceIndex={isActiveSearchMatch ? activeSearchOccurrenceIndex : null}
         gemaraMatchTexts={gemaraMatchTexts}
+        selectable={!onOpenActions}
       />
-    </View>
+    </Pressable>
   );
 });
 

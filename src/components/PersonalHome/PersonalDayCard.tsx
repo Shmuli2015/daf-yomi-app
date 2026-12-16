@@ -19,6 +19,7 @@ interface PersonalDayCardProps {
   plan: PersonalDayPlan;
   studyDate: Date;
   stats: MasechetStats;
+  stopPoint?: string | null;
   queuedNextMasechetHe?: string | null;
   onOpenReader: () => void;
   onOpenOffDayReader: () => void;
@@ -31,6 +32,7 @@ export default function PersonalDayCard({
   plan,
   studyDate,
   stats,
+  stopPoint = null,
   queuedNextMasechetHe,
   onOpenReader,
   onOpenOffDayReader,
@@ -75,6 +77,8 @@ export default function PersonalDayCard({
       masechetHe={getMasechetHeByEn(plan.goal.masechet)}
       targetLabel={formatPersonalTargetLabel({ dafNum: plan.goal.daf_num, amud: plan.goal.amud })}
       status={plan.goal.status}
+      unit={plan.goal.unit}
+      stopPoint={stopPoint}
       learnedLabel={formatProgressCount(stats.learnedCount)}
       totalPages={stats.totalPages}
       percentage={stats.percentage}

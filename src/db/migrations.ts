@@ -2,10 +2,12 @@ import { db } from './connection';
 
 let readerFontSizeChecked = false;
 let readerThemeChecked = false;
+let readerLineHeightChecked = false;
 
 export function resetMigrationColumnChecks() {
   readerFontSizeChecked = false;
   readerThemeChecked = false;
+  readerLineHeightChecked = false;
 }
 
 export function migrateDailyDafColumns() {
@@ -57,4 +59,12 @@ export function ensureReaderThemeColumn() {
     db.execSync("ALTER TABLE settings ADD COLUMN reader_theme TEXT DEFAULT 'system';");
   }
   readerThemeChecked = true;
+}
+
+export function ensureReaderLineHeightColumn() {
+  if (readerLineHeightChecked) return;
+  if (!getSettingsColumnNames().includes('reader_line_height')) {
+    db.execSync("ALTER TABLE settings ADD COLUMN reader_line_height TEXT DEFAULT 'normal';");
+  }
+  readerLineHeightChecked = true;
 }

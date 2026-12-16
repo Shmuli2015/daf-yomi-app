@@ -42,8 +42,12 @@ export function useDafReader(initialLocation: DafLocation) {
   const persistViewMode = useAppStore(state => state.setReaderViewMode);
   const persistShowNotes = useAppStore(state => state.setShowChavrutaNotesEnabled);
   const persistGemaraNikud = useAppStore(state => state.setGemaraNikudEnabled);
-  const { fontSize, increase: handleIncreaseFontSize, decrease: handleDecreaseFontSize } =
-    useReaderFontSize();
+  const {
+    fontSize,
+    increase: handleIncreaseFontSize,
+    decrease: handleDecreaseFontSize,
+    reset: handleResetFontSize,
+  } = useReaderFontSize();
   const [sefariaData, setSefariaData] = useState<SefariaPageData | null>(null);
   const [sefariaLoading, setSefariaLoading] = useState(true);
   const [sefariaError, setSefariaError] = useState<string | null>(null);
@@ -224,6 +228,7 @@ export function useDafReader(initialLocation: DafLocation) {
     handleToggleViewMode,
     handleIncreaseFontSize,
     handleDecreaseFontSize,
+    handleResetFontSize,
     handleToggleNotes,
     handleToggleGemaraNikud,
     canPrevAmud,

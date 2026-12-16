@@ -17,9 +17,17 @@ import {
 import { parsePersonalPaceConfig, serializePersonalPaceConfig, type PersonalPaceConfig } from '../utils/personalPaceConfig';
 import { DEFAULT_STUDY_FOCUS_MODE, normalizeStudyFocusMode, type StudyFocusMode } from '../utils/studyFocusMode';
 import { clampReaderFontSize, READER_FONT_SIZE_DEFAULT } from '../utils/readerFontSize';
+import {
+  normalizeReaderLineHeight,
+  READER_LINE_HEIGHT_DEFAULT,
+} from '../utils/readerLineHeight';
 import { clampReaderViewMode, READER_VIEW_MODE_DEFAULT } from '../utils/readerViewMode';
 import { db } from './connection';
-import { ensureReaderFontSizeColumn, ensureReaderThemeColumn } from './migrations';
+import {
+  ensureReaderFontSizeColumn,
+  ensureReaderLineHeightColumn,
+  ensureReaderThemeColumn,
+} from './migrations';
 import type { SettingsRecord, StoreReviewCardStatus } from './types';
 
 export function getSettings(): SettingsRecord {
@@ -81,6 +89,7 @@ export function createDefaultSettingsRecord(): SettingsRecord {
     store_review_card_status: null,
     store_review_card_snoozed_until: null,
     reader_theme: 'system',
+    reader_line_height: READER_LINE_HEIGHT_DEFAULT,
     auto_backup_enabled: 0,
     auto_backup_interval: 'weekly',
     auto_backup_file_uri: null,
@@ -125,6 +134,7 @@ function normalizeSettingsRecord(row: SettingsRecord): SettingsRecord {
     daf_day_start_schedules: JSON.stringify(schedules),
     store_review_streak7_prompted: row.store_review_streak7_prompted === 1 ? 1 : 0,
     reader_theme: row.reader_theme || 'system',
+    reader_line_height: normalizeReaderLineHeight(row.reader_line_height),
     auto_backup_enabled: row.auto_backup_enabled === 1 ? 1 : 0,
     auto_backup_interval: normalizeAutoBackupInterval(row.auto_backup_interval),
     auto_backup_file_uri: row.auto_backup_file_uri || null,
@@ -169,6 +179,13 @@ export function updateReaderFontSize(size: number) {
 export function updateReaderTheme(theme: string) {
   ensureReaderThemeColumn();
   db.runSync('UPDATE settings SET reader_theme = ? WHERE id = 1', [theme]);
+}
+
+export function updateReaderLineHeight(lineHeight: string) {
+  ensureReaderLineHeightColumn();
+  db.runSync('UPDATE settings SET reader_line_height = ? WHERE id = 1', [
+    normalizeReaderLineHeight(lineHeight),
+  ]);
 }
 
 export function touchLastUpdateCheckAt() {

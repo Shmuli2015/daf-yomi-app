@@ -195,6 +195,9 @@ export function initDB() {
   if (!columns.includes('reader_theme')) {
     db.execSync("ALTER TABLE settings ADD COLUMN reader_theme TEXT DEFAULT 'system';");
   }
+  if (!columns.includes('reader_line_height')) {
+    db.execSync("ALTER TABLE settings ADD COLUMN reader_line_height TEXT DEFAULT 'normal';");
+  }
   if (!columns.includes('auto_backup_enabled')) {
     db.execSync('ALTER TABLE settings ADD COLUMN auto_backup_enabled INTEGER DEFAULT 0;');
   }

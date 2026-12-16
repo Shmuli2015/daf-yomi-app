@@ -1,4 +1,8 @@
-import { buildReaderSearchSegments } from '../readerSearchSegments';
+import {
+  buildCommentarySearchSegmentId,
+  buildReaderSearchSegments,
+  parseCommentarySearchSegmentId,
+} from '../readerSearchSegments';
 import type { ChavrutaPageData } from '../../services/chavrutaApi';
 import type { SefariaPageData } from '../../services/sefariaTextApi';
 
@@ -51,5 +55,32 @@ describe('buildReaderSearchSegments', () => {
 
   it('returns nothing for chavruta without data', () => {
     expect(buildReaderSearchSegments('chavruta' as never, null, null)).toEqual([]);
+  });
+
+  it('includes classic commentaries when includeCommentaries is enabled', () => {
+    const dataWithCommentaries = {
+      tref: 'Berakhot.2a',
+      segments: [{ index: 0, he: 'מאימתי קורין' }],
+      commentaries: {
+        0: [
+          { commentator: 'rashi', titleHe: 'רש״י', ref: 'Rashi.2a:1', he: 'תנא היכא קאי' },
+          { commentator: 'tosafot', titleHe: 'תוספות', ref: 'Tosafot.2a:1', he: 'מאימתי' },
+        ],
+      },
+    } as unknown as SefariaPageData;
+
+    const segments = buildReaderSearchSegments('classic', dataWithCommentaries, null, {
+      includeCommentaries: true,
+    });
+    expect(segments.map((s) => s.id)).toEqual([
+      '0',
+      buildCommentarySearchSegmentId(0, 'rashi'),
+      buildCommentarySearchSegmentId(0, 'tosafot'),
+    ]);
+    expect(parseCommentarySearchSegmentId(segments[1].id)).toEqual({
+      segmentIndex: 0,
+      commentator: 'rashi',
+    });
+    expect(parseCommentarySearchSegmentId('0')).toBeNull();
   });
 });

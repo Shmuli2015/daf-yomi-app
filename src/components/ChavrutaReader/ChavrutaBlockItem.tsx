@@ -1,8 +1,18 @@
 import React, { useMemo } from 'react';
-import { View, type TextStyle, type ViewStyle } from 'react-native';
+import {
+  Pressable,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 import type { ChavrutaBlock, ChavrutaFootnote } from '../../services/chavrutaApi';
 import type { ReaderThemePalette } from '../../utils/readerTheme';
 import type { MishnahJoinRole } from '../../utils/mishnahJoin';
+import {
+  getReaderLineHeightPx,
+  type ReaderLineHeight,
+} from '../../utils/readerLineHeight';
+import type { ReaderSegmentActionTarget } from '../../utils/readerSegmentShare';
+import { triggerImpact } from '../../utils/haptics';
 import ChapterBoundaryMarker from '../ChapterBoundaryMarker';
 import ChavrutaBodyText from './ChavrutaBodyText';
 import ChavrutaSectionHeader from './ChavrutaSectionHeader';
@@ -10,6 +20,7 @@ import ChavrutaSectionHeader from './ChavrutaSectionHeader';
 interface ChavrutaBlockItemProps {
   block: ChavrutaBlock;
   fontSize: number;
+  lineHeight?: ReaderLineHeight;
   palette: ReaderThemePalette;
   joinRole: MishnahJoinRole | null;
   mishnahJoinStyle: ViewStyle | null;
@@ -21,11 +32,13 @@ interface ChavrutaBlockItemProps {
   isActiveSearchMatch: boolean;
   searchQuery: string;
   activeSearchOccurrenceIndex: number | null;
+  onOpenActions?: (target: ReaderSegmentActionTarget) => void;
 }
 
 const ChavrutaBlockItem = React.memo(function ChavrutaBlockItem({
   block,
   fontSize,
+  lineHeight = 'normal',
   palette,
   joinRole,
   mishnahJoinStyle,
@@ -37,6 +50,7 @@ const ChavrutaBlockItem = React.memo(function ChavrutaBlockItem({
   isActiveSearchMatch,
   searchQuery,
   activeSearchOccurrenceIndex,
+  onOpenActions,
 }: ChavrutaBlockItemProps) {
   const textStyle = useMemo(
     () => [
@@ -44,10 +58,10 @@ const ChavrutaBlockItem = React.memo(function ChavrutaBlockItem({
       {
         color: palette.textColor,
         fontSize,
-        lineHeight: Math.round(fontSize * 1.7),
+        lineHeight: getReaderLineHeightPx(fontSize, lineHeight, 0.05),
       },
     ],
-    [fontSize, palette.textColor, paragraphTextStyle],
+    [fontSize, lineHeight, palette.textColor, paragraphTextStyle],
   );
 
   if (block.kind === 'chapterStart') {
@@ -77,8 +91,16 @@ const ChavrutaBlockItem = React.memo(function ChavrutaBlockItem({
     return <ChavrutaSectionHeader titleHe={block.titleHe} palette={palette} />;
   }
 
+  const handleLongPress = () => {
+    if (!onOpenActions) return;
+    triggerImpact('medium');
+    onOpenActions({ text: block.text, sourceLabel: 'חברותא' });
+  };
+
   return (
-    <View
+    <Pressable
+      onLongPress={onOpenActions ? handleLongPress : undefined}
+      delayLongPress={400}
       style={[
         paragraphStyle,
         joinRole && mishnahJoinStyle
@@ -97,8 +119,9 @@ const ChavrutaBlockItem = React.memo(function ChavrutaBlockItem({
         onPressFootnote={onPressFootnote}
         searchQuery={searchQuery}
         activeOccurrenceIndex={isActiveSearchMatch ? activeSearchOccurrenceIndex : null}
+        selectable={!onOpenActions}
       />
-    </View>
+    </Pressable>
   );
 });
 

@@ -59,6 +59,7 @@ export default function PersonalOnlyHomeScreen({ navigation }: PersonalOnlyHomeS
             plan={home.plan}
             studyDate={home.studyDate}
             stats={home.stats}
+            stopPoint={home.goalStopPoint}
             queuedNextMasechetHe={home.queuedNextMasechetHe}
             onOpenReader={home.handleOpenGoalReader}
             onOpenOffDayReader={home.handleOpenOffDayReader}

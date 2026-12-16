@@ -48,6 +48,10 @@ function isTargetLearned(
   return target.amud !== null && record.status === 'partial' && record.amud === target.amud;
 }
 
+function hasStopPoint(record: PersonalTrackRecord | undefined): boolean {
+  return Boolean(record?.stop_point?.trim());
+}
+
 function indexRecordsByDaf(
   masechet: string,
   records: PersonalTrackRecord[],
@@ -93,6 +97,7 @@ export function deriveGoalStatus(
   const record = indexRecordsByDaf(goal.masechet, records).get(goal.daf_num);
   if (isTargetLearned({ dafNum: goal.daf_num, amud: goal.amud }, record)) return 'done';
   if (goal.unit === 'daf' && record?.status === 'partial') return 'partial';
+  if (goal.unit === 'amud' && record?.status === 'partial' && hasStopPoint(record)) return 'partial';
   return 'pending';
 }
 

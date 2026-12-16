@@ -4,24 +4,34 @@ import type { SefariaCommentaryItem } from '../../services/sefariaTextApi';
 import { useTheme } from '../../theme';
 import CommentaryBodyText from './CommentaryBodyText';
 import { getReaderThemePalette } from '../../utils/readerTheme';
+import {
+  getReaderLineHeightPx,
+  type ReaderLineHeight,
+} from '../../utils/readerLineHeight';
 import { createInlineCommentaryCardStyles } from './InlineCommentaryCard.styles';
 
 interface InlineCommentaryCardProps {
   item: SefariaCommentaryItem;
   accentColor: string;
   fontSize: number;
+  lineHeight?: ReaderLineHeight;
   isSepia?: boolean;
   isDark?: boolean;
   gemaraMatchTexts?: ReadonlyArray<string>;
+  searchQuery?: string;
+  activeSearchOccurrenceIndex?: number | null;
 }
 
 function InlineCommentaryCard({
   item,
   accentColor,
   fontSize,
+  lineHeight = 'normal',
   isSepia,
   isDark,
   gemaraMatchTexts,
+  searchQuery = '',
+  activeSearchOccurrenceIndex = null,
 }: InlineCommentaryCardProps) {
   const theme = useTheme();
   const styles = useMemo(() => createInlineCommentaryCardStyles(theme), [theme]);
@@ -46,10 +56,12 @@ function InlineCommentaryCard({
           {
             color: textColor,
             fontSize: commentaryFontSize,
-            lineHeight: Math.round(commentaryFontSize * 1.55),
+            lineHeight: getReaderLineHeightPx(commentaryFontSize, lineHeight, -0.05),
           },
         ]}
         accentColor={accentColor}
+        searchQuery={searchQuery}
+        activeOccurrenceIndex={activeSearchOccurrenceIndex}
         gemaraMatchTexts={item.commentator === 'steinsaltz' ? gemaraMatchTexts : undefined}
       />
     </View>

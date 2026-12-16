@@ -9,7 +9,7 @@ interface UseScrollProgressOptions {
   fabThreshold?: number;
   resetKey?: string;
   initialOffset?: number;
-  onOffsetChange?: (offset: number) => void;
+  onOffsetChange?: (offset: number, progress?: number) => void;
   autoScrollActive?: boolean;
   autoScrollLevel?: AutoScrollSpeedLevel;
   autoScrollPaused?: boolean;
@@ -110,20 +110,17 @@ export function useScrollProgress({
         return;
       }
       pendingRestoreRef.current = false;
-      onOffsetChangeRef.current?.(scrollY);
       const deltaY = scrollY - lastScrollYRef.current;
       scrollYRef.current = scrollY;
       lastScrollYRef.current = scrollY;
       const maxScroll = contentSize.height - layoutMeasurement.height;
+      const progress = maxScroll > 0 ? Math.min(1, Math.max(0, scrollY / maxScroll)) : 0;
 
       maxScrollRef.current = maxScroll;
+      onOffsetChangeRef.current?.(scrollY, progress);
 
       if (isActiveRef.current && progressSharedRef.current) {
-        if (maxScroll > 0) {
-          progressSharedRef.current.value = Math.min(1, Math.max(0, scrollY / maxScroll));
-        } else {
-          progressSharedRef.current.value = 0;
-        }
+        progressSharedRef.current.value = progress;
       }
 
       if (scrollY <= fabThreshold) {

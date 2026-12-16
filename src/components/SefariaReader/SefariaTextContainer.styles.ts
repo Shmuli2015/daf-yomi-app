@@ -75,6 +75,7 @@ export function createSefariaTextContainerStyles(theme: Theme) {
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: theme.colors.border,
       marginBottom: 4,
+      gap: 8,
     },
     titleHe: {
       fontSize: 22,
@@ -82,6 +83,20 @@ export function createSefariaTextContainerStyles(theme: Theme) {
       textAlign: 'center',
       writingDirection: 'rtl',
       color: theme.colors.accent,
+    },
+    expandAllBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: 12,
+      paddingVertical: 5,
+      borderRadius: theme.radius.full,
+      direction: 'rtl',
+    },
+    expandAllText: {
+      fontSize: 12,
+      fontWeight: '700',
+      writingDirection: 'rtl',
     },
   });
 }

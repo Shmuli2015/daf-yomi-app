@@ -22,6 +22,7 @@ interface DafDetailModalProps {
   studyStatus?: 'none' | 'partial' | 'learned';
   partialAmud?: 'a' | 'b' | null;
   stopPoint?: string | null;
+  partialToggleLabel?: string;
   onToggle?: () => void;
   onLongPressToggle?: () => void;
   onOpenTzuratHadaf?: () => void;
@@ -40,6 +41,7 @@ export default function DafDetailModal({
   studyStatus,
   partialAmud,
   stopPoint = null,
+  partialToggleLabel,
   onToggle,
   onLongPressToggle,
   onOpenTzuratHadaf,
@@ -72,6 +74,7 @@ export default function DafDetailModal({
             studyStatus={studyStatus}
             partialAmud={partialAmud}
             stopPoint={stopPoint}
+            partialToggleLabel={partialToggleLabel}
             onToggle={onToggle}
             onLongPressToggle={onLongPressToggle}
             onOpenTzuratHadaf={onOpenTzuratHadaf}

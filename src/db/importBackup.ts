@@ -12,6 +12,7 @@ import {
 import { parsePersonalPaceConfig, serializePersonalPaceConfig } from '../utils/personalPaceConfig';
 import { normalizeStudyFocusMode } from '../utils/studyFocusMode';
 import { clampReaderFontSize } from '../utils/readerFontSize';
+import { normalizeReaderLineHeight } from '../utils/readerLineHeight';
 import { clampReaderViewMode } from '../utils/readerViewMode';
 import { db } from './connection';
 import { getAllRecords } from './dailyRecords';
@@ -234,6 +235,7 @@ export function importSettingsFromBackup(settings: SettingsInput) {
       store_review_card_status = ?,
       store_review_card_snoozed_until = ?,
       reader_theme = ?,
+      reader_line_height = ?,
       store_migration_snooze_until = ?,
       study_focus_mode = ?,
       personal_pace_config = ?
@@ -283,6 +285,7 @@ export function importSettingsFromBackup(settings: SettingsInput) {
         : null,
       settings.store_review_card_snoozed_until ?? null,
       settings.reader_theme || 'system',
+      normalizeReaderLineHeight(settings.reader_line_height),
       settings.store_migration_snooze_until ?? null,
       normalizeStudyFocusMode(settings.study_focus_mode),
       serializePersonalPaceConfig(parsePersonalPaceConfig(settings.personal_pace_config)),

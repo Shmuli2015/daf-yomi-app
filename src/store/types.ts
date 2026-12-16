@@ -112,6 +112,7 @@ export interface SettingsSlice {
   updateThemeMode: (themeMode: string) => void;
   updateReaderFontSize: (size: number) => void;
   updateReaderTheme: (theme: string) => void;
+  updateReaderLineHeight: (lineHeight: string) => void;
   setUpdateAutoPromptEnabled: (enabled: boolean) => void;
   setShowCalendarDafEnabled: (enabled: boolean) => void;
   setShowSecularDateEnabled: (enabled: boolean) => void;

@@ -1,5 +1,8 @@
 import React from 'react';
 import type { SefariaCommentaryItem, SefariaSegment } from '../../services/sefariaTextApi';
+import type { SefariaCommentatorKey } from '../../utils/sefariaCommentators';
+import type { ReaderLineHeight } from '../../utils/readerLineHeight';
+import type { ReaderSegmentActionTarget } from '../../utils/readerSegmentShare';
 import type { ContentBlock } from '../../utils/chapterBoundaries';
 import ChapterBoundaryMarker from '../ChapterBoundaryMarker';
 import SegmentCard from './SegmentCard';
@@ -13,6 +16,7 @@ interface SefariaBlockItemProps {
   block: SefariaBlock;
   commentaries: SefariaCommentaryItem[];
   fontSize: number;
+  lineHeight?: ReaderLineHeight;
   palette: ReaderThemePalette;
   isExpanded: boolean;
   isClosing: boolean;
@@ -24,8 +28,12 @@ interface SefariaBlockItemProps {
   mishnahJoinRole?: MishnahJoinRole | null;
   searchQuery?: string;
   isActiveSearchMatch?: boolean;
+  activeSearchCommentator?: SefariaCommentatorKey | null;
   activeSearchOccurrenceIndex?: number | null;
   gemaraMatchTexts?: ReadonlyArray<string>;
+  preferredCommentaryTab?: string | null;
+  onSelectPreferredCommentaryTab?: (tabId: string) => void;
+  onOpenActions?: (target: ReaderSegmentActionTarget) => void;
 }
 
 function areBlockItemPropsEqual(
@@ -36,13 +44,18 @@ function areBlockItemPropsEqual(
   if (prev.isExpanded !== next.isExpanded) return false;
   if (prev.isClosing !== next.isClosing) return false;
   if (prev.fontSize !== next.fontSize) return false;
+  if (prev.lineHeight !== next.lineHeight) return false;
   if (prev.palette !== next.palette) return false;
   if (prev.searchQuery !== next.searchQuery) return false;
   if (prev.isActiveSearchMatch !== next.isActiveSearchMatch) return false;
+  if (prev.activeSearchCommentator !== next.activeSearchCommentator) return false;
   if (prev.activeSearchOccurrenceIndex !== next.activeSearchOccurrenceIndex) return false;
   if (prev.markAsMishnah !== next.markAsMishnah) return false;
   if (prev.mishnahJoinRole !== next.mishnahJoinRole) return false;
   if (prev.commentaries !== next.commentaries) return false;
+  if (prev.preferredCommentaryTab !== next.preferredCommentaryTab) return false;
+  if (prev.onSelectPreferredCommentaryTab !== next.onSelectPreferredCommentaryTab) return false;
+  if (prev.onOpenActions !== next.onOpenActions) return false;
   if (prev.onToggleExpand !== next.onToggleExpand) return false;
   if (prev.onCardHeight !== next.onCardHeight) return false;
   if (prev.onCommentaryLayout !== next.onCommentaryLayout) return false;
@@ -55,6 +68,7 @@ const SefariaBlockItem = React.memo(function SefariaBlockItem({
   block,
   commentaries,
   fontSize,
+  lineHeight,
   palette,
   isExpanded,
   isClosing,
@@ -66,8 +80,12 @@ const SefariaBlockItem = React.memo(function SefariaBlockItem({
   mishnahJoinRole,
   searchQuery,
   isActiveSearchMatch,
+  activeSearchCommentator,
   activeSearchOccurrenceIndex,
   gemaraMatchTexts,
+  preferredCommentaryTab,
+  onSelectPreferredCommentaryTab,
+  onOpenActions,
 }: SefariaBlockItemProps) {
   if (block.kind === 'chapterStart') {
     return (
@@ -97,6 +115,7 @@ const SefariaBlockItem = React.memo(function SefariaBlockItem({
       segment={block.item}
       commentaries={commentaries}
       fontSize={fontSize}
+      lineHeight={lineHeight}
       accentColor={palette.accentColor}
       accentLight={palette.accentLight}
       accentBorder={palette.accentBorder}
@@ -114,8 +133,12 @@ const SefariaBlockItem = React.memo(function SefariaBlockItem({
       mishnahSurfaceColor={palette.mishnahSurfaceColor}
       searchQuery={searchQuery}
       isActiveSearchMatch={isActiveSearchMatch}
+      activeSearchCommentator={activeSearchCommentator}
       activeSearchOccurrenceIndex={activeSearchOccurrenceIndex}
       gemaraMatchTexts={gemaraMatchTexts}
+      preferredCommentaryTab={preferredCommentaryTab}
+      onSelectPreferredCommentaryTab={onSelectPreferredCommentaryTab}
+      onOpenActions={onOpenActions}
     />
   );
 }, areBlockItemPropsEqual);

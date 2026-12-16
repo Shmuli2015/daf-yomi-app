@@ -24,6 +24,10 @@ import { useScrollProgress } from '../../hooks/useScrollProgress';
 import { scrollReaderTo } from '../../utils/readerScroll';
 import { useReaderPosition } from '../../hooks/useReaderPosition';
 import type { AutoScrollSpeedLevel } from '../../hooks/useAutoScroll';
+import { useModeSyncScroll } from '../../hooks/useModeSyncScroll';
+import type { ReaderLineHeight } from '../../utils/readerLineHeight';
+import type { ReaderSegmentActionTarget } from '../../utils/readerSegmentShare';
+import type { SyncTarget } from '../../utils/readerModeSync';
 import { createMishnahJoinStyles } from './mishnahJoin.styles';
 import {
   createSteinsaltzTextContainerStyles,
@@ -37,11 +41,14 @@ interface SteinsaltzTextContainerProps {
   onRetry: () => void;
   onReportError?: () => void;
   fontSize: number;
+  lineHeight?: ReaderLineHeight;
   readerTheme?: ReaderTheme;
   accentColor: string;
   scrollProgress?: SharedValue<number>;
   initialScrollOffset?: number;
-  onScrollOffset?: (offset: number) => void;
+  onScrollOffset?: (offset: number, progress?: number) => void;
+  onVisibleAnchorChange?: (segmentIndex: number | null, anchorText: string | null) => void;
+  syncTarget?: SyncTarget | null;
   positionKey?: string;
   autoScrollActive?: boolean;
   autoScrollLevel?: AutoScrollSpeedLevel;
@@ -51,6 +58,9 @@ interface SteinsaltzTextContainerProps {
   activeSearchSegmentId?: string | null;
   activeSearchOccurrenceIndex?: number | null;
   active?: boolean;
+  onOpenSegmentActions?: (target: ReaderSegmentActionTarget) => void;
+  listFooter?: React.ReactElement;
+  fabBottomOffset?: number;
 }
 
 const EMPTY_GEMARA_TEXTS: ReadonlyArray<string> = [];
@@ -66,11 +76,14 @@ const SteinsaltzTextContainer = React.memo(function SteinsaltzTextContainer({
   onRetry,
   onReportError,
   fontSize,
+  lineHeight = 'normal',
   readerTheme,
   accentColor,
   scrollProgress,
   initialScrollOffset = 0,
   onScrollOffset,
+  onVisibleAnchorChange,
+  syncTarget = null,
   positionKey,
   autoScrollActive,
   autoScrollLevel,
@@ -80,6 +93,9 @@ const SteinsaltzTextContainer = React.memo(function SteinsaltzTextContainer({
   activeSearchSegmentId = null,
   activeSearchOccurrenceIndex = null,
   active = true,
+  onOpenSegmentActions,
+  listFooter,
+  fabBottomOffset = 24,
 }: SteinsaltzTextContainerProps) {
   const theme = useTheme();
   const styles = useMemo(() => createSteinsaltzTextContainerStyles(theme), [theme]);
@@ -129,7 +145,7 @@ const SteinsaltzTextContainer = React.memo(function SteinsaltzTextContainer({
     positionKey,
     scrollViewRef,
     scrollYRef,
-    skipRestore: initialScrollOffset > 1,
+    skipRestore: initialScrollOffset > 1 || Boolean(syncTarget),
     scrollToIndex,
     itemCount: blocks.length,
   });
@@ -175,14 +191,56 @@ const SteinsaltzTextContainer = React.memo(function SteinsaltzTextContainer({
     scrollToIndex(index);
   }, [activeSearchOccurrenceIndex, activeSearchSegmentId, blockIndexBySegmentId, scrollToIndex]);
 
+  const segmentIndexByBlock = useMemo(
+    () =>
+      blocks.map((block) =>
+        block.kind === 'paragraph' ? (segmentIndexByRef.get(block.item.ref) ?? null) : null,
+      ),
+    [blocks, segmentIndexByRef],
+  );
+
+  const blockTexts = useMemo(
+    () =>
+      blocks.map((block, idx) => {
+        if (block.kind !== 'paragraph') return null;
+        const segIdx = segmentIndexByBlock[idx];
+        return (segIdx != null ? gemaraMatchTexts[segIdx] : null) ?? block.item.he;
+      }),
+    [blocks, gemaraMatchTexts, segmentIndexByBlock],
+  );
+
+  useModeSyncScroll({
+    active,
+    syncTarget,
+    blockCount: blocks.length,
+    segmentIndexByBlock,
+    blockTexts,
+    scrollToIndex,
+  });
+
   const reportVisibleIndexRef = useRef(reportVisibleIndex);
   reportVisibleIndexRef.current = reportVisibleIndex;
+  const onVisibleAnchorChangeRef = useRef(onVisibleAnchorChange);
+  onVisibleAnchorChangeRef.current = onVisibleAnchorChange;
+  const segmentIndexByBlockRef = useRef(segmentIndexByBlock);
+  segmentIndexByBlockRef.current = segmentIndexByBlock;
+  const blockTextsRef = useRef(blockTexts);
+  blockTextsRef.current = blockTexts;
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 35 }).current;
   const onViewableItemsChanged = useRef(
     ({ viewableItems }: { viewableItems: Array<{ index?: number | null; isViewable: boolean }> }) => {
       const top = viewableItems.find((item) => item.isViewable && typeof item.index === 'number');
       if (top && typeof top.index === 'number') {
         reportVisibleIndexRef.current(top.index);
+        if (activeRef.current) {
+          const segIdx = segmentIndexByBlockRef.current[top.index] ?? null;
+          const anchorText = blockTextsRef.current[top.index] ?? null;
+          if (segIdx != null || anchorText) {
+            onVisibleAnchorChangeRef.current?.(segIdx, anchorText);
+          }
+        }
       }
     },
   ).current;
@@ -219,6 +277,7 @@ const SteinsaltzTextContainer = React.memo(function SteinsaltzTextContainer({
         <SteinsaltzBlockItem
           block={block}
           fontSize={fontSize}
+          lineHeight={lineHeight}
           palette={palette}
           joinRole={joinRole}
           mishnahJoinStyle={joinRole ? mishnahJoinStyles[joinRole] : null}
@@ -228,6 +287,7 @@ const SteinsaltzTextContainer = React.memo(function SteinsaltzTextContainer({
           searchQuery={searchQuery}
           activeSearchOccurrenceIndex={isActiveSearchMatch ? activeSearchOccurrenceIndex : null}
           gemaraMatchTexts={scopedGemaraMatchTexts}
+          onOpenActions={onOpenSegmentActions}
         />
       );
     },
@@ -235,8 +295,10 @@ const SteinsaltzTextContainer = React.memo(function SteinsaltzTextContainer({
       activeSearchOccurrenceIndex,
       activeSearchSegmentId,
       fontSize,
+      lineHeight,
       mishnahJoinStyles,
       mishnahJoins,
+      onOpenSegmentActions,
       palette,
       scopedGemaraByRef,
       searchQuery,
@@ -305,6 +367,7 @@ const SteinsaltzTextContainer = React.memo(function SteinsaltzTextContainer({
         keyExtractor={extractSteinsaltzKey}
         renderItem={renderItem}
         ListHeaderComponent={listHeader}
+        ListFooterComponent={listFooter}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={true}
@@ -326,6 +389,7 @@ const SteinsaltzTextContainer = React.memo(function SteinsaltzTextContainer({
         visible={showFab}
         onPress={handleScrollToTop}
         accentColor={palette.accentColor}
+        bottomOffset={fabBottomOffset}
       />
     </View>
   );

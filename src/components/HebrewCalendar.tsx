@@ -221,6 +221,9 @@ export default function HebrewCalendar() {
         studyStatus={currentStudyStatus}
         partialAmud={currentPartialAmud}
         stopPoint={currentStopPoint}
+        partialToggleLabel={
+          isPersonalOnly && personalConfig?.unit === 'amud' ? 'סיימתי את העמוד!' : undefined
+        }
         onToggle={selectedDafInfo ? handleToggleStudy : undefined}
         onLongPressToggle={
           selectedDafInfo && !(isPersonalOnly && personalConfig?.unit === 'amud')
