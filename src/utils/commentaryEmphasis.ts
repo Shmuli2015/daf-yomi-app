@@ -1,5 +1,8 @@
 import type { SefariaCommentatorKey } from './sefariaCommentators';
-import { emphasizeSteinsaltzFromGemara } from './steinsaltzGemaraEmphasis';
+import {
+  emphasizeSteinsaltzFromGemara,
+  normalizeSteinsaltzFormatting,
+} from './steinsaltzGemaraEmphasis';
 
 export type CommentaryRun = {
   text: string;
@@ -336,7 +339,9 @@ export function prepareSteinsaltzPlainText(
   text: string,
   gemaraTexts?: ReadonlyArray<string>,
 ): string {
-  const prepared = fixHebrewDigitArtifacts(stripSteinsaltzSectionLetters(text || ''));
+  const prepared = normalizeSteinsaltzFormatting(
+    fixHebrewDigitArtifacts(stripSteinsaltzSectionLetters(text || '')),
+  );
   if (!gemaraTexts || gemaraTexts.length === 0) {
     return prepared;
   }

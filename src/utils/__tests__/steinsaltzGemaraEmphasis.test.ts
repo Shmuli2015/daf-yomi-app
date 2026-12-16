@@ -4,6 +4,11 @@ import {
   gemaraTextsAroundSegment,
   GEMARA_SEGMENT_BOUNDARY,
   normalizeHebrewMatchToken,
+  normalizeSteinsaltzFormatting,
+  normalizeSteinsaltzSpacing,
+  normalizeUnmatchedClosingBrackets,
+  stripBoldFromSquareBrackets,
+  trimBoldEdgeDashes,
 } from '../steinsaltzGemaraEmphasis';
 import { prepareSteinsaltzPlainText } from '../commentaryEmphasis';
 
@@ -193,6 +198,96 @@ describe('emphasizeSteinsaltzFromGemara', () => {
       '**ואי בעית אימא**',
     );
   });
+
+  it('strips bold from square brackets and translations inside them (Berakhot 13b seg 21)', () => {
+    const berakhot13bGemara = [
+      'אמר ליה רב נחמן לדרו עבדיה בפסוקא קמא צערן טפי לא תצערן בפסוקא קמא הוה קא מצער נפשיה טפי לא הוה מצער נפשיה',
+    ];
+    const input =
+      '**צערן [**צערני], **טפי [**יותר] מכאן - **לא הוה מצער נפשיה** [בפסוק ראשון - היה מצער את עצמו, יותר מזה - **לא היה מצער** את עצמו].';
+    expect(emphasizeSteinsaltzFromGemara(input, berakhot13bGemara)).toBe(
+      '**צערן** [צערני], **טפי** [יותר] מכאן - **לא הוה מצער נפשיה** [בפסוק ראשון - היה מצער את עצמו, יותר מזה - לא היה מצער את עצמו].',
+    );
+  });
+});
+
+describe('stripBoldFromSquareBrackets', () => {
+  it('moves edge brackets outside bold runs and removes bold inside square brackets', () => {
+    expect(stripBoldFromSquareBrackets('**צערן [**צערני], **טפי [**יותר]')).toBe(
+      '**צערן** [צערני], **טפי** [יותר]',
+    );
+    expect(stripBoldFromSquareBrackets('**אמר [כך] ליה**')).toBe('**אמר** [כך] **ליה**');
+    expect(stripBoldFromSquareBrackets('[יותר מזה - **לא היה מצער** את עצמו].')).toBe(
+      '[יותר מזה - לא היה מצער את עצמו].',
+    );
+  });
+
+  it('does not strip bold from the rest of a paragraph on an unmatched opening bracket', () => {
+    expect(stripBoldFromSquareBrackets('**אמר** [תרגום **רב נחמן**')).toBe(
+      '**אמר** [תרגום **רב נחמן**',
+    );
+  });
+});
+
+describe('normalizeUnmatchedClosingBrackets', () => {
+  it('merges a split gloss when an opening bracket was omitted (Berakhot 2a seg 11)', () => {
+    expect(
+      normalizeUnmatchedClosingBrackets('**והדר תני** [וחזר] ושנה] אחר כך **ב**הלכות'),
+    ).toBe('**והדר תני** [וחזר ושנה] אחר כך **ב**הלכות');
+  });
+
+  it('drops an orphan closing bracket that cannot merge (Pesachim 4a seg 8)', () => {
+    expect(
+      normalizeUnmatchedClosingBrackets('**מ**לקיים **מצוה** זו של בדיקת חמץ].'),
+    ).toBe('**מ**לקיים **מצוה** זו של בדיקת חמץ.');
+  });
+
+  it('keeps balanced brackets untouched', () => {
+    expect(normalizeUnmatchedClosingBrackets('**תני** [שנה] אחר כך [עוד]')).toBe(
+      '**תני** [שנה] אחר כך [עוד]',
+    );
+  });
+});
+
+describe('trimBoldEdgeDashes', () => {
+  it('moves leading and trailing clause dashes outside bold runs (Eruvin 13b, Gittin 55b)', () => {
+    expect(trimBoldEdgeDashes('אשתי **- פסול** גט זה')).toBe('אשתי - **פסול** גט זה');
+    expect(trimBoldEdgeDashes('**לא קבעו הלכה כמותו -** משום')).toBe(
+      '**לא קבעו הלכה כמותו** - משום',
+    );
+  });
+
+  it('keeps dashes in the middle of bold runs untouched', () => {
+    expect(trimBoldEdgeDashes('**בפסוקא קמא - הוה קא מצער**')).toBe(
+      '**בפסוקא קמא - הוה קא מצער**',
+    );
+  });
+});
+
+describe('normalizeSteinsaltzSpacing', () => {
+  it('trims stray spaces inside brackets and parens and collapses double spaces', () => {
+    expect(
+      normalizeSteinsaltzSpacing('**משום**  [בפסוק ראשון ] ( הסבר )  [מקשים ]'),
+    ).toBe('**משום** [בפסוק ראשון] (הסבר) [מקשים]');
+  });
+
+  it('preserves paragraph newlines', () => {
+    expect(normalizeSteinsaltzSpacing('פסקה א [מקשים ]\n\nפסקה ב  המשך')).toBe(
+      'פסקה א [מקשים]\n\nפסקה ב המשך',
+    );
+  });
+});
+
+describe('normalizeSteinsaltzFormatting', () => {
+  it('is idempotent across combined edge cases', () => {
+    const input =
+      '**צערן [**צערני]  [בפסוק ראשון ] **- פסול** [וחזר] ושנה] **לא קבעו -** חמץ].';
+    const once = normalizeSteinsaltzFormatting(input);
+    expect(once).toBe(
+      '**צערן** [צערני] [בפסוק ראשון] - **פסול** [וחזר ושנה] **לא קבעו** - חמץ.',
+    );
+    expect(normalizeSteinsaltzFormatting(once)).toBe(once);
+  });
 });
 
 describe('prepareSteinsaltzPlainText with gemara matching', () => {
@@ -201,5 +296,11 @@ describe('prepareSteinsaltzPlainText with gemara matching', () => {
     expect(
       prepareSteinsaltzPlainText('**איכא נמי** [יש גם כ8ן] ערך לפחות מבן חודש', gemara),
     ).toBe('**איכא נמי** [יש גם כן] **ערך לפחות מבן חודש**');
+  });
+
+  it('strips bold from square brackets even without gemara corpus', () => {
+    expect(prepareSteinsaltzPlainText('**צערן [**צערני] [**לא היה מצער**]')).toBe(
+      '**צערן** [צערני] [לא היה מצער]',
+    );
   });
 });
