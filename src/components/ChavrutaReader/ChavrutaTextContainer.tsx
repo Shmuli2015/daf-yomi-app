@@ -22,6 +22,10 @@ import { useScrollProgress } from '../../hooks/useScrollProgress';
 import { scrollReaderTo } from '../../utils/readerScroll';
 import { useReaderPosition } from '../../hooks/useReaderPosition';
 import type { AutoScrollSpeedLevel } from '../../hooks/useAutoScroll';
+import { useModeSyncScroll } from '../../hooks/useModeSyncScroll';
+import type { ReaderLineHeight } from '../../utils/readerLineHeight';
+import type { ReaderSegmentActionTarget } from '../../utils/readerSegmentShare';
+import { extractChavrutaGemaraText, type SyncTarget } from '../../utils/readerModeSync';
 import { createMishnahJoinStyles } from '../SefariaReader/mishnahJoin.styles';
 import {
   CHAVRUTA_TEXT_SCROLL_GAP,
@@ -35,12 +39,15 @@ interface ChavrutaTextContainerProps {
   onRetry: () => void;
   onReportError?: () => void;
   fontSize: number;
+  lineHeight?: ReaderLineHeight;
   showNotes: boolean;
   readerTheme?: ReaderTheme;
   accentColor?: string;
   scrollProgress?: SharedValue<number>;
   initialScrollOffset?: number;
-  onScrollOffset?: (offset: number) => void;
+  onScrollOffset?: (offset: number, progress?: number) => void;
+  onVisibleAnchorChange?: (segmentIndex: number | null, anchorText: string | null) => void;
+  syncTarget?: SyncTarget | null;
   positionKey?: string;
   autoScrollActive?: boolean;
   autoScrollLevel?: AutoScrollSpeedLevel;
@@ -50,6 +57,9 @@ interface ChavrutaTextContainerProps {
   activeSearchSegmentId?: string | null;
   activeSearchOccurrenceIndex?: number | null;
   active?: boolean;
+  onOpenSegmentActions?: (target: ReaderSegmentActionTarget) => void;
+  listFooter?: React.ReactElement;
+  fabBottomOffset?: number;
 }
 
 function extractChavrutaKey(block: ChavrutaBlock, index: number): string {
@@ -63,12 +73,15 @@ const ChavrutaTextContainer = React.memo(function ChavrutaTextContainer({
   onRetry,
   onReportError,
   fontSize,
+  lineHeight = 'normal',
   showNotes,
   readerTheme,
   accentColor,
   scrollProgress,
   initialScrollOffset = 0,
   onScrollOffset,
+  onVisibleAnchorChange,
+  syncTarget = null,
   positionKey,
   autoScrollActive,
   autoScrollLevel,
@@ -78,6 +91,9 @@ const ChavrutaTextContainer = React.memo(function ChavrutaTextContainer({
   activeSearchSegmentId = null,
   activeSearchOccurrenceIndex = null,
   active = true,
+  onOpenSegmentActions,
+  listFooter,
+  fabBottomOffset = 24,
 }: ChavrutaTextContainerProps) {
   const theme = useTheme();
   const palette = useMemo(
@@ -122,7 +138,7 @@ const ChavrutaTextContainer = React.memo(function ChavrutaTextContainer({
     positionKey,
     scrollViewRef,
     scrollYRef,
-    skipRestore: initialScrollOffset > 1,
+    skipRestore: initialScrollOffset > 1 || Boolean(syncTarget),
     scrollToIndex,
     itemCount: renderBlocks.length,
   });
@@ -152,14 +168,42 @@ const ChavrutaTextContainer = React.memo(function ChavrutaTextContainer({
     scrollToIndex(index);
   }, [activeSearchOccurrenceIndex, activeSearchSegmentId, scrollToIndex]);
 
+  const blockTexts = useMemo(
+    () =>
+      renderBlocks.map((block) =>
+        block.kind === 'paragraph' ? extractChavrutaGemaraText(block.text) : null,
+      ),
+    [renderBlocks],
+  );
+
+  useModeSyncScroll({
+    active,
+    syncTarget,
+    blockCount: renderBlocks.length,
+    blockTexts,
+    scrollToIndex,
+  });
+
   const reportVisibleIndexRef = useRef(reportVisibleIndex);
   reportVisibleIndexRef.current = reportVisibleIndex;
+  const onVisibleAnchorChangeRef = useRef(onVisibleAnchorChange);
+  onVisibleAnchorChangeRef.current = onVisibleAnchorChange;
+  const blockTextsRef = useRef(blockTexts);
+  blockTextsRef.current = blockTexts;
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 35 }).current;
   const onViewableItemsChanged = useRef(
     ({ viewableItems }: { viewableItems: Array<{ index?: number | null; isViewable: boolean }> }) => {
       const top = viewableItems.find((item) => item.isViewable && typeof item.index === 'number');
       if (top && typeof top.index === 'number') {
         reportVisibleIndexRef.current(top.index);
+        if (activeRef.current) {
+          const anchorText = blockTextsRef.current[top.index] ?? null;
+          if (anchorText) {
+            onVisibleAnchorChangeRef.current?.(null, anchorText);
+          }
+        }
       }
     },
   ).current;
@@ -191,6 +235,7 @@ const ChavrutaTextContainer = React.memo(function ChavrutaTextContainer({
         <ChavrutaBlockItem
           block={block}
           fontSize={fontSize}
+          lineHeight={lineHeight}
           palette={palette}
           joinRole={joinRole}
           mishnahJoinStyle={joinRole ? mishnahJoinStyles[joinRole] : null}
@@ -202,6 +247,7 @@ const ChavrutaTextContainer = React.memo(function ChavrutaTextContainer({
           isActiveSearchMatch={isActiveSearchMatch}
           searchQuery={searchQuery}
           activeSearchOccurrenceIndex={isActiveSearchMatch ? activeSearchOccurrenceIndex : null}
+          onOpenActions={onOpenSegmentActions}
         />
       );
     },
@@ -210,8 +256,10 @@ const ChavrutaTextContainer = React.memo(function ChavrutaTextContainer({
       activeSearchSegmentId,
       fontSize,
       footnotesById,
+      lineHeight,
       mishnahJoinStyles,
       mishnahJoins,
+      onOpenSegmentActions,
       openFootnote,
       palette,
       searchQuery,
@@ -271,6 +319,7 @@ const ChavrutaTextContainer = React.memo(function ChavrutaTextContainer({
         keyExtractor={extractChavrutaKey}
         renderItem={renderItem}
         ListHeaderComponent={listHeader}
+        ListFooterComponent={listFooter}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={true}
@@ -292,6 +341,7 @@ const ChavrutaTextContainer = React.memo(function ChavrutaTextContainer({
         visible={showFab}
         onPress={handleScrollToTop}
         accentColor={palette.accentColor}
+        bottomOffset={fabBottomOffset}
       />
 
       <ChavrutaFootnoteSheet

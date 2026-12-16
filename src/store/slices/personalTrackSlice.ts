@@ -163,7 +163,7 @@ export const createPersonalTrackSlice: AppSliceCreator<PersonalTrackSlice> = (
       existing,
       amud,
     });
-    updatePersonalTrackRecord(masechetEn, dafNum, resolved.status, resolved.amud);
+    updatePersonalTrackRecord(masechetEn, dafNum, resolved.status, resolved.amud, null);
     get().refreshPersonalTrack(masechetEn);
   },
 
@@ -201,11 +201,13 @@ export const createPersonalTrackSlice: AppSliceCreator<PersonalTrackSlice> = (
       (r) => r.masechet === masechetEn && r.daf_num === dafNum,
     );
     const resolved = resolveAmudMark(existing, amud);
+    const paceUnit = parsePersonalPaceConfig(get().settings?.personal_pace_config).unit;
     updatePersonalTrackRecord(
       masechetEn,
       dafNum,
       resolved.status,
       resolved.amud,
+      paceUnit === 'amud' ? null : undefined,
     );
     get().refreshPersonalTrack(masechetEn);
   },

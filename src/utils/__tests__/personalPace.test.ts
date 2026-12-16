@@ -23,8 +23,9 @@ function record(
   status: 'learned' | 'partial',
   amud: 'a' | 'b' | null = null,
   masechet = MASECHET,
+  stopPoint: string | null = null,
 ): PersonalTrackRecord {
-  return { masechet, daf_num: dafNum, status, amud, learnedAt: NOW };
+  return { masechet, daf_num: dafNum, status, amud, learnedAt: NOW, stop_point: stopPoint };
 }
 
 function learnedRange(from: number, to: number): PersonalTrackRecord[] {
@@ -160,6 +161,20 @@ describe('deriveGoalStatus', () => {
     expect(deriveGoalStatus(amudGoal, [record(2, 'partial', 'b')])).toBe('pending');
   });
 
+  it('is partial for an amud target when the daf has a stop point', () => {
+    const amudGoal = goal({ unit: 'amud', amud: 'a' });
+    expect(
+      deriveGoalStatus(amudGoal, [record(2, 'partial', null, MASECHET, 'מאימתי קורין את שמע בערבין...')]),
+    ).toBe('partial');
+  });
+
+  it('is partial for the remaining amud when a later stop point was saved', () => {
+    const amudGoal = goal({ unit: 'amud', amud: 'b' });
+    expect(
+      deriveGoalStatus(amudGoal, [record(2, 'partial', 'a', MASECHET, 'מאימתי קורין את שמע בערבין...')]),
+    ).toBe('partial');
+  });
+
   it('is pending when there is no record', () => {
     expect(deriveGoalStatus(goal(), [])).toBe('pending');
   });
@@ -184,6 +199,17 @@ describe('planPersonalDay', () => {
     expect(result).toMatchObject({
       kind: 'learn',
       goal: { unit: 'amud', daf_num: 2, amud: 'b', status: 'pending' },
+    });
+  });
+
+  it('marks an amud goal partial when a stop point is saved', () => {
+    const result = plan({
+      config: amudConfig,
+      records: [record(2, 'partial', null, MASECHET, 'מאימתי קורין את שמע בערבין...')],
+    });
+    expect(result).toMatchObject({
+      kind: 'learn',
+      goal: { unit: 'amud', daf_num: 2, amud: 'a', status: 'partial' },
     });
   });
 

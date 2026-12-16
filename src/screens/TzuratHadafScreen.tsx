@@ -10,10 +10,13 @@ import TzuratNavigationBar from '../components/TzuratHadaf/TzuratNavigationBar';
 import FullscreenExitButton from '../components/TzuratHadaf/FullscreenExitButton';
 import TzuratStopPointToast from '../components/TzuratHadaf/TzuratStopPointToast';
 import TzuratHadafModals from '../components/TzuratHadaf/TzuratHadafModals';
+import Toast from '../components/Toast';
 import ReaderToolbar from '../components/SefariaReader/ReaderToolbar';
 import ReaderModePane from '../components/SefariaReader/ReaderModePane';
 import ReaderPersistentPanes from '../components/SefariaReader/ReaderPersistentPanes';
 import ReaderSearchBar from '../components/SefariaReader/ReaderSearchBar';
+import ReaderPageFooter from '../components/SefariaReader/ReaderPageFooter';
+import SegmentActionsSheet from '../components/SefariaReader/SegmentActionsSheet';
 import SefariaTextContainer from '../components/SefariaReader/SefariaTextContainer';
 import SteinsaltzTextContainer from '../components/SefariaReader/SteinsaltzTextContainer';
 import ChavrutaTextContainer from '../components/ChavrutaReader/ChavrutaTextContainer';
@@ -24,13 +27,14 @@ import { buildReaderPositionKey } from '../utils/readerPositionAnchors';
 import { useDafReader } from '../hooks/useDafReader';
 import { useReaderKeepAwake } from '../hooks/useReaderKeepAwake';
 import { useReaderTheme } from '../hooks/useReaderTheme';
+import { useReaderLineHeight } from '../hooks/useReaderLineHeight';
 import { useReaderSearch } from '../hooks/useReaderSearch';
 import { useTzuratHadafChrome } from '../hooks/useTzuratHadafChrome';
 import { getReaderThemePalette } from '../utils/readerTheme';
 import { buildReaderSearchSegments } from '../utils/readerSearchSegments';
 import { useTheme } from '../theme';
 import type { RootStackParamList } from '../navigation/types';
-import { normalizeMasechetEn } from '../utils/dafNavigation';
+import { formatDafLabel, normalizeMasechetEn } from '../utils/dafNavigation';
 import { readerDisplayMasechetHe } from '../utils/mishnahOnlySefaria';
 import { SHAS_MASECHTOT } from '../data/shas';
 import { useDafSwipeGesture } from '../hooks/useDafSwipeGesture';
@@ -58,6 +62,7 @@ export default function TzuratHadafScreen() {
   const isLandscape = width > height;
   const scrollProgress = useSharedValue(0);
   const { readerTheme, setReaderTheme } = useReaderTheme(theme.isDark);
+  const { lineHeight, setLineHeight } = useReaderLineHeight();
   const readerPalette = useMemo(
     () => getReaderThemePalette(readerTheme, theme.colors.accent),
     [readerTheme, theme.colors.accent],
@@ -68,7 +73,8 @@ export default function TzuratHadafScreen() {
     dafNum: route.params.dafNum,
     amud: route.params.amud,
   });
-  const { getOffset, setOffset } = useReaderScrollMemory(reader.pageKey);
+  const { getOffset, setOffset, setVisibleAnchor, getSyncTarget } =
+    useReaderScrollMemory(reader.pageKey);
 
   useEffect(() => {
     scrollProgress.value = 0;
@@ -90,6 +96,15 @@ export default function TzuratHadafScreen() {
     [reader.location.masechetEn, reader.location.dafNum, reader.location.amud, masechetHe],
   );
 
+  const locationLabel = useMemo(
+    () =>
+      `${headerMasechetHe ?? reader.location.masechetEn} ${formatDafLabel(
+        reader.location.dafNum,
+        reader.location.amud,
+      )}`,
+    [headerMasechetHe, reader.location.amud, reader.location.dafNum, reader.location.masechetEn],
+  );
+
   const chrome = useTzuratHadafChrome({
     pageKey: reader.pageKey,
     headerMasechetHe,
@@ -103,8 +118,14 @@ export default function TzuratHadafScreen() {
         reader.viewMode,
         reader.sefariaData,
         reader.chavruta.data,
+        { includeCommentaries: chrome.searchIncludeCommentaries },
       ),
-    [reader.viewMode, reader.sefariaData, reader.chavruta.data],
+    [
+      chrome.searchIncludeCommentaries,
+      reader.viewMode,
+      reader.sefariaData,
+      reader.chavruta.data,
+    ],
   );
   const search = useReaderSearch({
     segments: searchSegments,
@@ -148,16 +169,31 @@ export default function TzuratHadafScreen() {
   }, [loadSefariaText, readerLocation]);
 
   const rememberClassicOffset = useCallback(
-    (offset: number) => setOffset('classic', offset),
+    (offset: number, progress?: number) => setOffset('classic', offset, progress),
     [setOffset],
   );
   const rememberSteinsaltzOffset = useCallback(
-    (offset: number) => setOffset('steinsaltz', offset),
+    (offset: number, progress?: number) => setOffset('steinsaltz', offset, progress),
     [setOffset],
   );
   const rememberChavrutaOffset = useCallback(
-    (offset: number) => setOffset('chavruta', offset),
+    (offset: number, progress?: number) => setOffset('chavruta', offset, progress),
     [setOffset],
+  );
+  const rememberClassicAnchor = useCallback(
+    (segmentIndex: number | null, anchorText: string | null) =>
+      setVisibleAnchor('classic', segmentIndex, anchorText),
+    [setVisibleAnchor],
+  );
+  const rememberSteinsaltzAnchor = useCallback(
+    (segmentIndex: number | null, anchorText: string | null) =>
+      setVisibleAnchor('steinsaltz', segmentIndex, anchorText),
+    [setVisibleAnchor],
+  );
+  const rememberChavrutaAnchor = useCallback(
+    (segmentIndex: number | null, anchorText: string | null) =>
+      setVisibleAnchor('chavruta', segmentIndex, anchorText),
+    [setVisibleAnchor],
   );
   const readerSearchQuery = search.isSearchActive ? search.highlightQuery : '';
   const activeMode = reader.viewMode;
@@ -179,20 +215,56 @@ export default function TzuratHadafScreen() {
     [openReaderErrorSupport, readerChavruta.error],
   );
 
-  const swipeHandlers = useDafSwipeGesture({
+  const swipe = useDafSwipeGesture({
     canSwipeNext: reader.canNextAmud || reader.canNextDaf,
     canSwipePrev: reader.canPrevAmud || reader.canPrevDaf,
     onSwipeNext: handleNavigateNext,
     onSwipePrev: handleNavigatePrev,
-    enabled: true,
+    enabled: !search.isSearchActive && !chrome.autoScrollActive,
   });
+
+  const fabBottomOffset = chrome.autoScrollActive ? 88 : chrome.isFullscreen ? 76 : 24;
+
+  const pageFooter = useMemo(
+    () => (
+      <ReaderPageFooter
+        amud={reader.location.amud}
+        canNextAmud={canNextAmud}
+        canNextDaf={canNextDaf}
+        canMarkLearned={learnedMark.canMarkLearned}
+        studyStatus={learnedMark.studyStatus}
+        palette={readerPalette}
+        onNextAmud={handleNextAmud}
+        onNextDaf={handleNextDaf}
+        onMarkLearned={learnedMark.handleToggleLearned}
+        onMarkHalfAmudA={
+          learnedMark.usesTrackPicker
+            ? () => learnedMark.setShowTrackPicker(true)
+            : learnedMark.handleSelectHalfA
+        }
+      />
+    ),
+    [
+      canNextAmud,
+      canNextDaf,
+      handleNextAmud,
+      handleNextDaf,
+      learnedMark,
+      reader.location.amud,
+      readerPalette,
+    ],
+  );
 
   return (
     <View style={styles.container}>
       <StatusBar hidden={chrome.isFullscreen} />
 
       {chrome.isFullscreen ? (
-        <FullscreenExitButton onPress={chrome.exitFullscreen} />
+        <FullscreenExitButton
+          onPress={chrome.exitFullscreen}
+          locationLabel={locationLabel}
+          extraBottomOffset={chrome.autoScrollActive ? 68 : 0}
+        />
       ) : (
         <>
           <TzuratHeader
@@ -231,6 +303,9 @@ export default function TzuratHadafScreen() {
             fontSize={reader.fontSize}
             onIncreaseFontSize={reader.handleIncreaseFontSize}
             onDecreaseFontSize={reader.handleDecreaseFontSize}
+            onResetFontSize={reader.handleResetFontSize}
+            lineHeight={lineHeight}
+            onChangeLineHeight={setLineHeight}
             accentColor={theme.colors.accent}
             readerTheme={readerTheme}
             onChangeReaderTheme={setReaderTheme}
@@ -264,6 +339,9 @@ export default function TzuratHadafScreen() {
               onNext={search.goToNextMatch}
               onPrev={search.goToPrevMatch}
               onClose={search.closeSearch}
+              showCommentariesToggle={activeMode === 'classic'}
+              includeCommentaries={chrome.searchIncludeCommentaries}
+              onToggleIncludeCommentaries={chrome.toggleSearchIncludeCommentaries}
             />
           ) : null}
 
@@ -273,12 +351,13 @@ export default function TzuratHadafScreen() {
 
       <View
         style={[styles.viewerContainer, { backgroundColor: readerPalette.backgroundColor }]}
-        {...swipeHandlers}
+        {...swipe.panHandlers}
       >
         <ReaderModePane
           viewMode={activeMode}
           pageKey={reader.pageKey}
           navDirection={reader.navDirection}
+          dragTranslateX={swipe.dragTranslateX}
         >
           <ReaderPersistentPanes
             viewMode={activeMode}
@@ -290,12 +369,15 @@ export default function TzuratHadafScreen() {
                 onRetry={retrySefaria}
                 onReportError={handleReportClassicError}
                 fontSize={reader.fontSize}
+                lineHeight={lineHeight}
                 readerTheme={readerTheme}
                 accentColor={theme.colors.accent}
                 classicTabLabel={reader.classicTabLabel}
                 scrollProgress={scrollProgress}
                 initialScrollOffset={getOffset('classic')}
                 onScrollOffset={rememberClassicOffset}
+                onVisibleAnchorChange={rememberClassicAnchor}
+                syncTarget={activeMode === 'classic' ? getSyncTarget('classic') : null}
                 positionKey={buildReaderPositionKey(reader.pageKey, 'classic')}
                 active={activeMode === 'classic'}
                 autoScrollActive={activeMode === 'classic' && chrome.autoScrollActive}
@@ -309,6 +391,11 @@ export default function TzuratHadafScreen() {
                 activeSearchOccurrenceIndex={
                   activeMode === 'classic' ? (search.activeMatch?.occurrenceIndex ?? null) : null
                 }
+                preferredCommentaryTab={chrome.preferredCommentaryTab}
+                onSelectPreferredCommentaryTab={chrome.setPreferredCommentaryTab}
+                onOpenSegmentActions={chrome.openSegmentActions}
+                listFooter={pageFooter}
+                fabBottomOffset={fabBottomOffset}
               />
             }
             steinsaltz={
@@ -319,11 +406,14 @@ export default function TzuratHadafScreen() {
                 onRetry={retrySefaria}
                 onReportError={handleReportSteinsaltzError}
                 fontSize={reader.fontSize}
+                lineHeight={lineHeight}
                 readerTheme={readerTheme}
                 accentColor={theme.colors.accent}
                 scrollProgress={scrollProgress}
                 initialScrollOffset={getOffset('steinsaltz')}
                 onScrollOffset={rememberSteinsaltzOffset}
+                onVisibleAnchorChange={rememberSteinsaltzAnchor}
+                syncTarget={activeMode === 'steinsaltz' ? getSyncTarget('steinsaltz') : null}
                 positionKey={buildReaderPositionKey(reader.pageKey, 'steinsaltz')}
                 active={activeMode === 'steinsaltz'}
                 autoScrollActive={activeMode === 'steinsaltz' && chrome.autoScrollActive}
@@ -337,6 +427,9 @@ export default function TzuratHadafScreen() {
                 activeSearchOccurrenceIndex={
                   activeMode === 'steinsaltz' ? (search.activeMatch?.occurrenceIndex ?? null) : null
                 }
+                onOpenSegmentActions={chrome.openSegmentActions}
+                listFooter={pageFooter}
+                fabBottomOffset={fabBottomOffset}
               />
             }
             chavruta={
@@ -353,12 +446,15 @@ export default function TzuratHadafScreen() {
                   onRetry={reader.chavruta.reload}
                   onReportError={handleReportChavrutaError}
                   fontSize={reader.fontSize}
+                  lineHeight={lineHeight}
                   showNotes={reader.showChavrutaNotes}
                   readerTheme={readerTheme}
                   accentColor={theme.colors.accent}
                   scrollProgress={scrollProgress}
                   initialScrollOffset={getOffset('chavruta')}
                   onScrollOffset={rememberChavrutaOffset}
+                  onVisibleAnchorChange={rememberChavrutaAnchor}
+                  syncTarget={activeMode === 'chavruta' ? getSyncTarget('chavruta') : null}
                   positionKey={buildReaderPositionKey(reader.pageKey, 'chavruta')}
                   active={activeMode === 'chavruta'}
                   autoScrollActive={activeMode === 'chavruta' && chrome.autoScrollActive}
@@ -372,6 +468,9 @@ export default function TzuratHadafScreen() {
                   activeSearchOccurrenceIndex={
                     activeMode === 'chavruta' ? (search.activeMatch?.occurrenceIndex ?? null) : null
                   }
+                  onOpenSegmentActions={chrome.openSegmentActions}
+                  listFooter={pageFooter}
+                  fabBottomOffset={fabBottomOffset}
                 />
               )
             }
@@ -434,6 +533,24 @@ export default function TzuratHadafScreen() {
         onCloseQuickJump={() => chrome.setShowQuickJumpModal(false)}
         onCloseGuide={() => chrome.setShowGuideModal(false)}
         onCloseSupportForm={() => chrome.setShowSupportForm(false)}
+      />
+
+      <SegmentActionsSheet
+        target={chrome.activeSegmentAction}
+        locationLabel={locationLabel}
+        canSaveStopPoint={learnedMark.canMarkLearned}
+        onSaveStopPoint={learnedMark.handleSaveStopPoint}
+        onCopied={chrome.showCopiedToast}
+        onClose={chrome.closeSegmentActions}
+      />
+
+      <Toast
+        visible={chrome.copiedToastVisible}
+        onClose={chrome.hideCopiedToast}
+        title="הועתק ללוח"
+        message={locationLabel}
+        iconName="checkmark-circle"
+        extraBottom={chrome.isFullscreen ? 16 : 64}
       />
 
       {chrome.autoScrollActive && (

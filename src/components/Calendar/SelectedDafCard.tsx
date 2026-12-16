@@ -23,6 +23,7 @@ interface SelectedDafCardProps {
   studyStatus?: 'none' | 'partial' | 'learned';
   partialAmud?: 'a' | 'b' | null;
   stopPoint?: string | null;
+  partialToggleLabel?: string;
   onToggle?: () => void;
   onLongPressToggle?: () => void;
   onOpenTzuratHadaf?: () => void;
@@ -38,6 +39,7 @@ export default function SelectedDafCard({
   studyStatus = 'none',
   partialAmud = null,
   stopPoint = null,
+  partialToggleLabel = 'סיימתי את הדף!',
   onToggle,
   onLongPressToggle,
   onOpenTzuratHadaf,
@@ -87,7 +89,7 @@ export default function SelectedDafCard({
   const toggleLabel = isLearned
     ? 'אשריך! סיימת'
     : isPartial
-      ? 'סיימתי את הדף!'
+      ? partialToggleLabel
       : isFuture
         ? 'למדתי מראש'
         : 'סמן כנלמד';

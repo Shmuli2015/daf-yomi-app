@@ -1,19 +1,26 @@
 import { StyleSheet } from 'react-native';
-import type { Theme } from '../../theme';
+import { LIGHT_THEME, type Theme } from '../../theme';
 
 export function createReaderSearchBarStyles(theme: Theme) {
+  const onAccent = LIGHT_THEME.colors.surface;
+
   return StyleSheet.create({
+    wrapper: {
+      alignSelf: 'stretch',
+      width: '100%',
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: theme.colors.border,
+      backgroundColor: theme.colors.surface,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      gap: 6,
+    },
     container: {
       flexDirection: 'row',
       alignItems: 'center',
       alignSelf: 'stretch',
       width: '100%',
       gap: 8,
-      paddingHorizontal: 10,
-      paddingVertical: 8,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: theme.colors.border,
-      backgroundColor: theme.colors.surface,
       direction: 'rtl',
     },
     inputWrap: {
@@ -52,6 +59,33 @@ export function createReaderSearchBarStyles(theme: Theme) {
       backgroundColor: theme.colors.accentLight,
       alignItems: 'center',
       justifyContent: 'center',
+    },
+    optionsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-start',
+      direction: 'rtl',
+    },
+    toggleChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: theme.radius.full,
+      backgroundColor: theme.colors.accentLight,
+    },
+    toggleChipActive: {
+      backgroundColor: theme.colors.accent,
+    },
+    toggleChipText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: theme.colors.textMuted,
+      writingDirection: 'rtl',
+    },
+    toggleChipTextActive: {
+      color: onAccent,
     },
   });
 }

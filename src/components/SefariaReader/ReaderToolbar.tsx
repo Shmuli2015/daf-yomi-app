@@ -4,9 +4,9 @@ import Animated from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { LIGHT_THEME, useTheme } from '../../theme';
 import { useModeSwitcherIndicator } from '../../hooks/useModeSwitcherIndicator';
-import { READER_FONT_SIZE_MAX, READER_FONT_SIZE_MIN } from '../../utils/readerFontSize';
 import { triggerImpact } from '../../utils/haptics';
-import ReaderThemeModal from './ReaderThemeModal';
+import type { ReaderLineHeight } from '../../utils/readerLineHeight';
+import ReaderDisplaySheet from './ReaderDisplaySheet';
 import { createReaderToolbarStyles } from './ReaderToolbar.styles';
 
 export type ReaderTheme = 'light' | 'dark' | 'sepia';
@@ -18,6 +18,9 @@ interface ReaderToolbarProps {
   fontSize: number;
   onIncreaseFontSize: () => void;
   onDecreaseFontSize: () => void;
+  onResetFontSize?: () => void;
+  lineHeight?: ReaderLineHeight;
+  onChangeLineHeight?: (lineHeight: ReaderLineHeight) => void;
   readerTheme?: ReaderTheme;
   onChangeReaderTheme?: (theme: ReaderTheme) => void;
   accentColor: string;
@@ -48,6 +51,9 @@ export default function ReaderToolbar({
   fontSize,
   onIncreaseFontSize,
   onDecreaseFontSize,
+  onResetFontSize,
+  lineHeight = 'normal',
+  onChangeLineHeight,
   readerTheme = 'light',
   onChangeReaderTheme,
   accentColor,
@@ -71,7 +77,7 @@ export default function ReaderToolbar({
   const showNotesToggle = viewMode === 'chavruta' && chavrutaAvailable && onToggleNotes != null;
   const showNikudToggle = viewMode === 'classic' && nikudAvailable && onToggleGemaraNikud != null;
 
-  const [showThemeModal, setShowThemeModal] = useState(false);
+  const [showDisplaySheet, setShowDisplaySheet] = useState(false);
   const visibleModes = useMemo(
     () =>
       MODES.filter((mode) => {
@@ -82,20 +88,6 @@ export default function ReaderToolbar({
   );
   const modeIds = useMemo(() => visibleModes.map((mode) => mode.id), [visibleModes]);
   const { onSwitcherLayout, indicatorStyle, isReady } = useModeSwitcherIndicator(viewMode, modeIds);
-
-  const handleDecreaseFont = () => {
-    if (fontSize > READER_FONT_SIZE_MIN) {
-      triggerImpact('light');
-      onDecreaseFontSize();
-    }
-  };
-
-  const handleIncreaseFont = () => {
-    if (fontSize < READER_FONT_SIZE_MAX) {
-      triggerImpact('light');
-      onIncreaseFontSize();
-    }
-  };
 
   return (
     <View style={styles.container}>
@@ -227,25 +219,6 @@ export default function ReaderToolbar({
             </TouchableOpacity>
           )}
 
-          {onChangeReaderTheme && (
-            <TouchableOpacity
-              style={styles.themeBtn}
-              onPress={() => {
-                triggerImpact('light');
-                setShowThemeModal(true);
-              }}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel="תצוגת קריאה"
-            >
-              <Ionicons
-                name="contrast-outline"
-                size={17}
-                color={theme.colors.accent}
-              />
-            </TouchableOpacity>
-          )}
-
           {onOpenGuide && (
             <TouchableOpacity
               style={styles.helpBtn}
@@ -262,39 +235,34 @@ export default function ReaderToolbar({
             </TouchableOpacity>
           )}
 
-          <View style={styles.fontControls}>
-            <TouchableOpacity
-              style={styles.fontBtn}
-              onPress={handleDecreaseFont}
-              disabled={fontSize <= READER_FONT_SIZE_MIN}
-              activeOpacity={0.6}
-              accessibilityLabel="הקטן גופן"
-            >
-              <Text style={[styles.fontBtnText, fontSize <= READER_FONT_SIZE_MIN && styles.btnDisabled]}>A-</Text>
-            </TouchableOpacity>
-            <Text style={styles.fontSizeLabel}>{fontSize}</Text>
-            <TouchableOpacity
-              style={styles.fontBtn}
-              onPress={handleIncreaseFont}
-              disabled={fontSize >= READER_FONT_SIZE_MAX}
-              activeOpacity={0.6}
-              accessibilityLabel="הגדל גופן"
-            >
-              <Text style={[styles.fontBtnText, fontSize >= READER_FONT_SIZE_MAX && styles.btnDisabled]}>A+</Text>
-            </TouchableOpacity>
-          </View>
+          <TouchableOpacity
+            style={styles.themeBtn}
+            onPress={() => {
+              triggerImpact('light');
+              setShowDisplaySheet(true);
+            }}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="הגדרות תצוגה וגופן"
+          >
+            <Ionicons name="options-outline" size={18} color={theme.colors.accent} />
+          </TouchableOpacity>
         </View>
       </View>
 
-      {onChangeReaderTheme && (
-        <ReaderThemeModal
-          visible={showThemeModal}
-          onClose={() => setShowThemeModal(false)}
-          currentTheme={readerTheme}
-          onSelectTheme={onChangeReaderTheme}
-          accentColor={accentColor}
-        />
-      )}
+      <ReaderDisplaySheet
+        visible={showDisplaySheet}
+        onClose={() => setShowDisplaySheet(false)}
+        currentTheme={readerTheme}
+        onSelectTheme={(nextTheme) => onChangeReaderTheme?.(nextTheme)}
+        fontSize={fontSize}
+        onIncreaseFontSize={onIncreaseFontSize}
+        onDecreaseFontSize={onDecreaseFontSize}
+        onResetFontSize={onResetFontSize}
+        lineHeight={lineHeight}
+        onSelectLineHeight={(nextLineHeight) => onChangeLineHeight?.(nextLineHeight)}
+        accentColor={accentColor}
+      />
     </View>
   );
 }

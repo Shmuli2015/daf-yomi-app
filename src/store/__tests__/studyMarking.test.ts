@@ -426,6 +426,42 @@ describe('study marking store actions', () => {
     );
   });
 
+  it('markPersonalAmudLearned clears a stop point saved on the same daf', () => {
+    mockUpdatePersonalTrackRecord.mockClear();
+    seedStore({
+      personalTrackRecords: [
+        {
+          masechet: 'Berakhot',
+          daf_num: 2,
+          status: 'partial',
+          amud: null,
+          learnedAt: '2026-01-01',
+          stop_point: 'מאימתי קורין את שמע בערבין...',
+        },
+      ],
+    });
+    useAppStore.getState().markPersonalAmudLearned('Berakhot', 2, 'a');
+    expect(mockUpdatePersonalTrackRecord).toHaveBeenCalledWith('Berakhot', 2, 'partial', 'a', null);
+  });
+
+  it('markPersonalPartialAmud keeps a stop point on daf pace', () => {
+    mockUpdatePersonalTrackRecord.mockClear();
+    useAppStore.getState().markPersonalPartialAmud('Berakhot', 2, 'a');
+    expect(mockUpdatePersonalTrackRecord).toHaveBeenCalledWith('Berakhot', 2, 'partial', 'a', undefined);
+  });
+
+  it('markPersonalPartialAmud clears a stop point on amud pace', () => {
+    mockUpdatePersonalTrackRecord.mockClear();
+    seedStore({
+      settings: {
+        ...defaultSettings,
+        personal_pace_config: JSON.stringify({ unit: 'amud', studyDays: 'everyDay' }),
+      },
+    });
+    useAppStore.getState().markPersonalPartialAmud('Berakhot', 2, 'a');
+    expect(mockUpdatePersonalTrackRecord).toHaveBeenCalledWith('Berakhot', 2, 'partial', 'a', null);
+  });
+
   it('setPersonalDafStopPoint clears to none when note is empty and no amud', () => {
     mockUpdatePersonalTrackRecord.mockClear();
     useAppStore.getState().setPersonalDafStopPoint('Berakhot', 2, null);

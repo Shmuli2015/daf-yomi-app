@@ -20,6 +20,7 @@ interface CommentaryBodyTextProps {
   searchQuery?: string;
   activeOccurrenceIndex?: number | null;
   gemaraMatchTexts?: ReadonlyArray<string>;
+  selectable?: boolean;
 }
 
 export default function CommentaryBodyText({
@@ -30,6 +31,7 @@ export default function CommentaryBodyText({
   searchQuery = '',
   activeOccurrenceIndex = null,
   gemaraMatchTexts,
+  selectable = true,
 }: CommentaryBodyTextProps) {
   const theme = useTheme();
   const hasSearchQuery = searchQuery.trim().length > 0;
@@ -50,7 +52,7 @@ export default function CommentaryBodyText({
   );
 
   return (
-    <Text style={baseStyle} selectable {...rtlBodyTextProps}>
+    <Text style={baseStyle} selectable={selectable} {...rtlBodyTextProps}>
       {'\u200F'}
       {runs.map((run, runIndex) => {
         const isGemara = run.isGemara;

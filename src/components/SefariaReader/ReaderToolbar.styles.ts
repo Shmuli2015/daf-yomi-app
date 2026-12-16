@@ -74,8 +74,8 @@ export function createReaderToolbarStyles(theme: Theme) {
       justifyContent: 'center',
     },
     themeBtn: {
-      width: 32,
-      height: 32,
+      width: 34,
+      height: 34,
       borderRadius: theme.radius.sm,
       backgroundColor: theme.colors.accentLight,
       alignItems: 'center',

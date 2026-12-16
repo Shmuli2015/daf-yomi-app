@@ -1,6 +1,16 @@
 import { useRef } from 'react';
 import { PanResponder, type GestureResponderHandlers } from 'react-native';
+import {
+  useSharedValue,
+  withSpring,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { triggerImpact } from '../utils/haptics';
+import {
+  computeSwipeDragOffset,
+  resolveSwipeCommit,
+  shouldCaptureHorizontalSwipe,
+} from '../utils/dafSwipeMath';
 
 interface UseDafSwipeGestureParams {
   onSwipeNext: () => void;
@@ -10,13 +20,25 @@ interface UseDafSwipeGestureParams {
   enabled?: boolean;
 }
 
+export interface UseDafSwipeGestureResult {
+  panHandlers: GestureResponderHandlers;
+  dragTranslateX: SharedValue<number>;
+}
+
+const RESET_SPRING_CONFIG = {
+  damping: 22,
+  stiffness: 260,
+  mass: 0.8,
+};
+
 export function useDafSwipeGesture({
   onSwipeNext,
   onSwipePrev,
   canSwipeNext,
   canSwipePrev,
   enabled = true,
-}: UseDafSwipeGestureParams): GestureResponderHandlers {
+}: UseDafSwipeGestureParams): UseDafSwipeGestureResult {
+  const dragTranslateX = useSharedValue(0);
   const paramsRef = useRef({
     onSwipeNext,
     onSwipePrev,
@@ -33,29 +55,63 @@ export function useDafSwipeGesture({
     enabled,
   };
 
+  const resetDrag = () => {
+    dragTranslateX.value = withSpring(0, RESET_SPRING_CONFIG);
+  };
+
   const panResponder = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_, gestureState) => {
-        if (!paramsRef.current.enabled) return false;
-        const { dx, dy } = gestureState;
-        return Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy) * 1.5;
+      onMoveShouldSetPanResponderCapture: (_, gestureState) => {
+        const current = paramsRef.current;
+        return shouldCaptureHorizontalSwipe(gestureState.dx, gestureState.dy, {
+          enabled: current.enabled,
+          canSwipeNext: current.canSwipeNext,
+          canSwipePrev: current.canSwipePrev,
+        });
+      },
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderMove: (_, gestureState) => {
+        const current = paramsRef.current;
+        dragTranslateX.value = computeSwipeDragOffset(gestureState.dx, {
+          enabled: current.enabled,
+          canSwipeNext: current.canSwipeNext,
+          canSwipePrev: current.canSwipePrev,
+        });
       },
       onPanResponderRelease: (_, gestureState) => {
         const current = paramsRef.current;
-        if (!current.enabled) return;
-        const { dx, dy } = gestureState;
-        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-          if (dx > 0 && current.canSwipeNext) {
-            void triggerImpact('light');
-            current.onSwipeNext();
-          } else if (dx < 0 && current.canSwipePrev) {
-            void triggerImpact('light');
-            current.onSwipePrev();
-          }
+        const direction = resolveSwipeCommit(
+          gestureState.dx,
+          gestureState.dy,
+          gestureState.vx,
+          {
+            enabled: current.enabled,
+            canSwipeNext: current.canSwipeNext,
+            canSwipePrev: current.canSwipePrev,
+          },
+        );
+        if (direction === 'next') {
+          dragTranslateX.value = 0;
+          void triggerImpact('light');
+          current.onSwipeNext();
+          return;
         }
+        if (direction === 'prev') {
+          dragTranslateX.value = 0;
+          void triggerImpact('light');
+          current.onSwipePrev();
+          return;
+        }
+        resetDrag();
       },
-    })
+      onPanResponderTerminate: () => {
+        resetDrag();
+      },
+    }),
   ).current;
 
-  return panResponder.panHandlers;
+  return {
+    panHandlers: panResponder.panHandlers,
+    dragTranslateX,
+  };
 }

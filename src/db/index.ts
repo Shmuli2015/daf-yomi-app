@@ -65,6 +65,7 @@ export {
   setUpdateAutoPromptEnabled,
   touchLastUpdateCheckAt,
   updateReaderFontSize,
+  updateReaderLineHeight,
   updateReaderTheme,
   updateSettings,
   updateThemeMode,

@@ -21,6 +21,7 @@ import {
   snoozeStoreReviewCard as persistSnoozeStoreReviewCard,
   setUpdateAutoPromptEnabled as persistUpdateAutoPromptSetting,
   updateReaderFontSize as persistReaderFontSize,
+  updateReaderLineHeight as persistReaderLineHeight,
   updateReaderTheme as persistReaderTheme,
   updateSettings,
   updateThemeMode,
@@ -124,6 +125,16 @@ export const createSettingsSlice: AppSliceCreator<SettingsSlice> = (
     const current = get().settings;
     if (current) {
       set({ settings: { ...current, reader_theme: theme } });
+      return;
+    }
+    get().refreshSettings();
+  },
+
+  updateReaderLineHeight: (lineHeight: string) => {
+    persistReaderLineHeight(lineHeight);
+    const current = get().settings;
+    if (current) {
+      set({ settings: { ...current, reader_line_height: lineHeight } });
       return;
     }
     get().refreshSettings();

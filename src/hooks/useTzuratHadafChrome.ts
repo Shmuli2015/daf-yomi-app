@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AutoScrollSpeedLevel } from './useAutoScroll';
+import type { ReaderSegmentActionTarget } from '../utils/readerSegmentShare';
 
 interface UseTzuratHadafChromeParams {
   pageKey: string;
@@ -24,10 +25,24 @@ export function useTzuratHadafChrome({
   const [autoScrollLevel, setAutoScrollLevel] = useState<AutoScrollSpeedLevel>(3);
   const [autoScrollPaused, setAutoScrollPaused] = useState(false);
   const [stopPointToastDismissed, setStopPointToastDismissed] = useState(false);
+  const [searchIncludeCommentaries, setSearchIncludeCommentaries] = useState(true);
+  const [preferredCommentaryTab, setPreferredCommentaryTab] = useState<string | null>(null);
+  const [activeSegmentAction, setActiveSegmentAction] =
+    useState<ReaderSegmentActionTarget | null>(null);
+  const [copiedToastVisible, setCopiedToastVisible] = useState(false);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setStopPointToastDismissed(false);
   }, [pageKey]);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current) {
+        clearTimeout(copiedTimerRef.current);
+      }
+    };
+  }, []);
 
   const toggleFullscreen = useCallback(() => {
     setIsFullscreen((prev) => !prev);
@@ -53,6 +68,37 @@ export function useTzuratHadafChrome({
   const closeAutoScroll = useCallback(() => {
     setAutoScrollActive(false);
     setAutoScrollPaused(false);
+  }, []);
+
+  const toggleSearchIncludeCommentaries = useCallback(() => {
+    setSearchIncludeCommentaries((prev) => !prev);
+  }, []);
+
+  const openSegmentActions = useCallback((target: ReaderSegmentActionTarget) => {
+    setActiveSegmentAction(target);
+  }, []);
+
+  const closeSegmentActions = useCallback(() => {
+    setActiveSegmentAction(null);
+  }, []);
+
+  const showCopiedToast = useCallback(() => {
+    if (copiedTimerRef.current) {
+      clearTimeout(copiedTimerRef.current);
+    }
+    setCopiedToastVisible(true);
+    copiedTimerRef.current = setTimeout(() => {
+      setCopiedToastVisible(false);
+      copiedTimerRef.current = null;
+    }, 2200);
+  }, []);
+
+  const hideCopiedToast = useCallback(() => {
+    if (copiedTimerRef.current) {
+      clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = null;
+    }
+    setCopiedToastVisible(false);
   }, []);
 
   const openReaderErrorSupport = useCallback(
@@ -91,5 +137,15 @@ export function useTzuratHadafChrome({
     closeAutoScroll,
     stopPointToastDismissed,
     setStopPointToastDismissed,
+    searchIncludeCommentaries,
+    toggleSearchIncludeCommentaries,
+    preferredCommentaryTab,
+    setPreferredCommentaryTab,
+    activeSegmentAction,
+    openSegmentActions,
+    closeSegmentActions,
+    copiedToastVisible,
+    showCopiedToast,
+    hideCopiedToast,
   };
 }

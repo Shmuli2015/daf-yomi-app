@@ -19,5 +19,9 @@ export function useReaderFontSize() {
     useAppStore.getState().updateReaderFontSize(decreaseReaderFontSize(fontSize));
   }, [fontSize]);
 
-  return { fontSize, increase, decrease };
+  const reset = useCallback(() => {
+    useAppStore.getState().updateReaderFontSize(READER_FONT_SIZE_DEFAULT);
+  }, []);
+
+  return { fontSize, increase, decrease, reset };
 }

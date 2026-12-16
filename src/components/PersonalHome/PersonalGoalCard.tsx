@@ -12,6 +12,8 @@ interface PersonalGoalCardProps {
   masechetHe: string;
   targetLabel: string;
   status: PersonalDailyGoalStatus;
+  unit?: 'daf' | 'amud';
+  stopPoint?: string | null;
   learnedLabel: string;
   totalPages: number;
   percentage: number;
@@ -25,6 +27,8 @@ const PersonalGoalCard = React.memo(function PersonalGoalCard({
   masechetHe,
   targetLabel,
   status,
+  unit = 'daf',
+  stopPoint = null,
   learnedLabel,
   totalPages,
   percentage,
@@ -38,6 +42,8 @@ const PersonalGoalCard = React.memo(function PersonalGoalCard({
   const styles = useMemo(() => createPersonalHomeStyles(theme), [theme]);
   const isDone = status === 'done';
   const isPartial = status === 'partial';
+  const partialMarkLabel = unit === 'amud' ? 'סיימתי את העמוד!' : 'סיימתי את הדף!';
+  const partialMarkA11yLabel = unit === 'amud' ? 'סיימתי את העמוד' : 'סיימתי את הדף';
 
   return (
     <View
@@ -116,10 +122,12 @@ const PersonalGoalCard = React.memo(function PersonalGoalCard({
             <Text style={heroStyles.studyPrimaryText}>פתח ללימוד</Text>
           </TouchableOpacity>
 
-          {isPartial ? (
+          {!isDone && (isPartial || Boolean(stopPoint)) ? (
             <View style={styles.goalPartialNote}>
               <Ionicons name="bookmark" size={14} color={theme.colors.accent} />
-              <Text style={styles.goalPartialNoteText}>נלמד חצי דף</Text>
+              <Text style={styles.goalPartialNoteText} numberOfLines={1}>
+                {stopPoint ? `נקודת עצירה: ${stopPoint}` : 'נלמד חצי דף'}
+              </Text>
             </View>
           ) : null}
 
@@ -140,7 +148,7 @@ const PersonalGoalCard = React.memo(function PersonalGoalCard({
               style={isPartial ? heroStyles.markPartialBtn : heroStyles.markSecondaryBtn}
               activeOpacity={0.8}
               accessibilityRole="button"
-              accessibilityLabel={isPartial ? 'סיימתי את הדף' : 'סמן כנלמד'}
+              accessibilityLabel={isPartial ? partialMarkA11yLabel : 'סמן כנלמד'}
             >
               <Ionicons
                 name={isPartial ? 'ellipse' : 'checkmark-circle-outline'}
@@ -148,7 +156,7 @@ const PersonalGoalCard = React.memo(function PersonalGoalCard({
                 color={theme.colors.accent}
               />
               <Text style={isPartial ? heroStyles.markPartialText : heroStyles.markSecondaryText}>
-                {isPartial ? 'סיימתי את הדף!' : 'סמן כנלמד'}
+                {isPartial ? partialMarkLabel : 'סמן כנלמד'}
               </Text>
             </TouchableOpacity>
           )}

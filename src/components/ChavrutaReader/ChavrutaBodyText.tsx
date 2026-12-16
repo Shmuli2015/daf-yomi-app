@@ -19,6 +19,7 @@ interface ChavrutaBodyTextProps {
   onPressFootnote: (footnote: ChavrutaFootnote) => void;
   searchQuery?: string;
   activeOccurrenceIndex?: number | null;
+  selectable?: boolean;
 }
 
 export default function ChavrutaBodyText({
@@ -31,6 +32,7 @@ export default function ChavrutaBodyText({
   onPressFootnote,
   searchQuery = '',
   activeOccurrenceIndex = null,
+  selectable = true,
 }: ChavrutaBodyTextProps) {
   const theme = useTheme();
   const styles = useMemo(() => createChavrutaBodyTextStyles(theme), [theme]);
@@ -41,7 +43,7 @@ export default function ChavrutaBodyText({
   let occurrenceCursor = -1;
 
   return (
-    <Text style={baseStyle} selectable {...rtlBodyTextProps}>
+    <Text style={baseStyle} selectable={selectable} {...rtlBodyTextProps}>
       {'\u200F'}
       {parts.map((part, index) => {
         if (part.kind === 'footnote') {

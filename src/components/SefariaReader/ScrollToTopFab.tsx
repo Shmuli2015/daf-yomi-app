@@ -10,12 +10,14 @@ interface ScrollToTopFabProps {
   visible: boolean;
   onPress: () => void;
   accentColor?: string;
+  bottomOffset?: number;
 }
 
 export default function ScrollToTopFab({
   visible,
   onPress,
   accentColor,
+  bottomOffset = 24,
 }: ScrollToTopFabProps) {
   const theme = useTheme();
   const styles = useMemo(() => createScrollToTopFabStyles(theme), [theme]);
@@ -32,13 +34,15 @@ export default function ScrollToTopFab({
 
   return (
     <Animated.View
-      style={[styles.fab, animatedStyle]}
+      style={[styles.fab, { bottom: bottomOffset }, animatedStyle]}
       pointerEvents={visible ? 'auto' : 'none'}
     >
       <TouchableOpacity
         onPress={handlePress}
         activeOpacity={0.8}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        accessibilityRole="button"
+        accessibilityLabel="חזרה לראש העמוד"
       >
         <Ionicons
           name="arrow-up"

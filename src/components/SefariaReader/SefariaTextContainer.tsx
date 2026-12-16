@@ -25,7 +25,13 @@ import { useScrollProgress } from '../../hooks/useScrollProgress';
 import { scrollReaderTo } from '../../utils/readerScroll';
 import { useReaderPosition } from '../../hooks/useReaderPosition';
 import { useCommentaryCollapseScroll } from '../../hooks/useCommentaryCollapseScroll';
+import { useModeSyncScroll } from '../../hooks/useModeSyncScroll';
 import type { AutoScrollSpeedLevel } from '../../hooks/useAutoScroll';
+import type { ReaderLineHeight } from '../../utils/readerLineHeight';
+import type { ReaderSegmentActionTarget } from '../../utils/readerSegmentShare';
+import { parseCommentarySearchSegmentId } from '../../utils/readerSearchSegments';
+import type { SyncTarget } from '../../utils/readerModeSync';
+import { triggerImpact } from '../../utils/haptics';
 import {
   createSefariaTextContainerStyles,
   SEFARIA_TEXT_SCROLL_GAP,
@@ -45,12 +51,15 @@ interface SefariaTextContainerProps {
   onRetry: () => void;
   onReportError?: () => void;
   fontSize: number;
+  lineHeight?: ReaderLineHeight;
   readerTheme?: ReaderTheme;
   accentColor: string;
   classicTabLabel?: string;
   scrollProgress?: SharedValue<number>;
   initialScrollOffset?: number;
-  onScrollOffset?: (offset: number) => void;
+  onScrollOffset?: (offset: number, progress?: number) => void;
+  onVisibleAnchorChange?: (segmentIndex: number | null, anchorText: string | null) => void;
+  syncTarget?: SyncTarget | null;
   positionKey?: string;
   autoScrollActive?: boolean;
   autoScrollLevel?: AutoScrollSpeedLevel;
@@ -60,6 +69,11 @@ interface SefariaTextContainerProps {
   activeSearchSegmentId?: string | null;
   activeSearchOccurrenceIndex?: number | null;
   active?: boolean;
+  preferredCommentaryTab?: string | null;
+  onSelectPreferredCommentaryTab?: (tabId: string) => void;
+  onOpenSegmentActions?: (target: ReaderSegmentActionTarget) => void;
+  listFooter?: React.ReactElement;
+  fabBottomOffset?: number;
 }
 
 const SefariaTextContainer = React.memo(function SefariaTextContainer({
@@ -69,12 +83,15 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
   onRetry,
   onReportError,
   fontSize,
+  lineHeight = 'normal',
   readerTheme,
   accentColor,
   classicTabLabel = 'גמרא',
   scrollProgress,
   initialScrollOffset = 0,
   onScrollOffset,
+  onVisibleAnchorChange,
+  syncTarget = null,
   positionKey,
   autoScrollActive,
   autoScrollLevel,
@@ -84,6 +101,11 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
   activeSearchSegmentId = null,
   activeSearchOccurrenceIndex = null,
   active = true,
+  preferredCommentaryTab = null,
+  onSelectPreferredCommentaryTab,
+  onOpenSegmentActions,
+  listFooter,
+  fabBottomOffset = 24,
 }: SefariaTextContainerProps) {
   const theme = useTheme();
   const styles = useMemo(() => createSefariaTextContainerStyles(theme), [theme]);
@@ -159,7 +181,7 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
     positionKey,
     scrollViewRef,
     scrollYRef,
-    skipRestore: initialScrollOffset > 1,
+    skipRestore: initialScrollOffset > 1 || Boolean(syncTarget),
     scrollToIndex,
     itemCount: blocks.length,
   });
@@ -277,21 +299,102 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
     return map;
   }, [blocks]);
 
+  const segmentIndexByBlock = useMemo(
+    () => blocks.map((block) => (block.kind === 'paragraph' ? block.item.index : null)),
+    [blocks],
+  );
+
+  const blockTexts = useMemo(
+    () => blocks.map((block) => (block.kind === 'paragraph' ? block.item.he : null)),
+    [blocks],
+  );
+
+  const commentableSegmentIndices = useMemo(() => {
+    const indices: number[] = [];
+    for (const block of blocks) {
+      if (block.kind === 'paragraph' && (classicCommentaries[block.item.index]?.length ?? 0) > 0) {
+        indices.push(block.item.index);
+      }
+    }
+    return indices;
+  }, [blocks, classicCommentaries]);
+
+  const allCommentariesExpanded =
+    commentableSegmentIndices.length > 0 &&
+    commentableSegmentIndices.every((segIdx) => expandedIndices.has(segIdx));
+
+  const handleToggleExpandAll = useCallback(() => {
+    triggerImpact('light');
+    if (allCommentariesExpanded) {
+      setExpandedIndices(new Set());
+      return;
+    }
+    setExpandedIndices(new Set(commentableSegmentIndices));
+  }, [allCommentariesExpanded, commentableSegmentIndices]);
+
+  const parsedCommentarySearch = useMemo(
+    () => parseCommentarySearchSegmentId(activeSearchSegmentId),
+    [activeSearchSegmentId],
+  );
+
   useEffect(() => {
     if (!activeSearchSegmentId) return;
+    if (parsedCommentarySearch) {
+      setExpandedIndices((prev) => {
+        if (prev.has(parsedCommentarySearch.segmentIndex)) return prev;
+        const next = new Set(prev);
+        next.add(parsedCommentarySearch.segmentIndex);
+        return next;
+      });
+      const index = blockIndexBySegmentId.get(String(parsedCommentarySearch.segmentIndex));
+      if (index != null) {
+        scrollToIndex(index);
+      }
+      return;
+    }
     const index = blockIndexBySegmentId.get(activeSearchSegmentId);
     if (index == null) return;
     scrollToIndex(index);
-  }, [activeSearchOccurrenceIndex, activeSearchSegmentId, blockIndexBySegmentId, scrollToIndex]);
+  }, [
+    activeSearchOccurrenceIndex,
+    activeSearchSegmentId,
+    blockIndexBySegmentId,
+    parsedCommentarySearch,
+    scrollToIndex,
+  ]);
+
+  useModeSyncScroll({
+    active,
+    syncTarget,
+    blockCount: blocks.length,
+    segmentIndexByBlock,
+    blockTexts,
+    scrollToIndex,
+  });
 
   const reportVisibleIndexRef = useRef(reportVisibleIndex);
   reportVisibleIndexRef.current = reportVisibleIndex;
+  const onVisibleAnchorChangeRef = useRef(onVisibleAnchorChange);
+  onVisibleAnchorChangeRef.current = onVisibleAnchorChange;
+  const segmentIndexByBlockRef = useRef(segmentIndexByBlock);
+  segmentIndexByBlockRef.current = segmentIndexByBlock;
+  const blockTextsRef = useRef(blockTexts);
+  blockTextsRef.current = blockTexts;
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 35 }).current;
   const onViewableItemsChanged = useRef(
     ({ viewableItems }: { viewableItems: Array<{ index?: number | null; isViewable: boolean }> }) => {
       const top = viewableItems.find((item) => item.isViewable && typeof item.index === 'number');
       if (top && typeof top.index === 'number') {
         reportVisibleIndexRef.current(top.index);
+        if (activeRef.current) {
+          const segIdx = segmentIndexByBlockRef.current[top.index] ?? null;
+          const anchorText = blockTextsRef.current[top.index] ?? null;
+          if (segIdx != null || anchorText) {
+            onVisibleAnchorChangeRef.current?.(segIdx, anchorText);
+          }
+        }
       }
     },
   ).current;
@@ -313,6 +416,26 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
       >
         <View style={[styles.headerBox, { borderBottomColor: palette.borderColor }]}>
           <Text style={[styles.titleHe, { color: palette.accentColor }]}>{data?.titleHe ?? ''}</Text>
+          {commentableSegmentIndices.length > 0 ? (
+            <TouchableOpacity
+              style={[styles.expandAllBtn, { backgroundColor: palette.accentLight }]}
+              onPress={handleToggleExpandAll}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={
+                allCommentariesExpanded ? 'סגור את כל המפרשים' : 'פתח את כל המפרשים'
+              }
+            >
+              <Ionicons
+                name={allCommentariesExpanded ? 'chevron-up-outline' : 'chatbubbles-outline'}
+                size={13}
+                color={palette.accentColor}
+              />
+              <Text style={[styles.expandAllText, { color: palette.accentColor }]}>
+                {allCommentariesExpanded ? 'סגור מפרשים' : 'פתח את כל המפרשים'}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
         {showCommentaryBanner ? (
           <CommentaryLoadBanner
@@ -323,11 +446,17 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
       </View>
     ),
     [
+      allCommentariesExpanded,
+      commentableSegmentIndices.length,
       data?.titleHe,
+      handleToggleExpandAll,
       onRetry,
       palette.accentColor,
+      palette.accentLight,
       palette.borderColor,
       showCommentaryBanner,
+      styles.expandAllBtn,
+      styles.expandAllText,
       styles.headerBox,
       styles.titleHe,
     ],
@@ -380,12 +509,19 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
       const isClosing = isParagraph && state.closingIndex === segmentIndex;
       const isActiveSearchMatch =
         isParagraph && state.activeSearchSegmentId === String(segmentIndex);
+      const activeSearchCommentator =
+        isParagraph &&
+        parsedCommentarySearch &&
+        parsedCommentarySearch.segmentIndex === segmentIndex
+          ? parsedCommentarySearch.commentator
+          : null;
 
       return (
         <SefariaBlockItem
           block={block}
           commentaries={commList}
           fontSize={fontSize}
+          lineHeight={lineHeight}
           palette={palette}
           isExpanded={isExpanded}
           isClosing={isClosing}
@@ -397,10 +533,16 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
           mishnahJoinRole={mishnahJoins[index]}
           searchQuery={state.searchQuery}
           isActiveSearchMatch={isActiveSearchMatch}
+          activeSearchCommentator={activeSearchCommentator}
           activeSearchOccurrenceIndex={
-            isActiveSearchMatch ? state.activeSearchOccurrenceIndex : null
+            isActiveSearchMatch || activeSearchCommentator
+              ? state.activeSearchOccurrenceIndex
+              : null
           }
           gemaraMatchTexts={scopedGemara}
+          preferredCommentaryTab={preferredCommentaryTab}
+          onSelectPreferredCommentaryTab={onSelectPreferredCommentaryTab}
+          onOpenActions={onOpenSegmentActions}
         />
       );
     },
@@ -411,9 +553,14 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
       handleCardHeight,
       handleCommentaryLayout,
       handleToggleExpand,
+      lineHeight,
       mishnahJoins,
       mishnahMarks,
+      onOpenSegmentActions,
+      onSelectPreferredCommentaryTab,
       palette,
+      parsedCommentarySearch,
+      preferredCommentaryTab,
       scopedGemaraByIndex,
     ],
   );
@@ -479,6 +626,7 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
         keyExtractor={extractBlockKey}
         renderItem={renderItem}
         ListHeaderComponent={listHeader}
+        ListFooterComponent={listFooter}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={true}
@@ -500,6 +648,7 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
         visible={showFab}
         onPress={handleScrollToTop}
         accentColor={palette.accentColor}
+        bottomOffset={fabBottomOffset}
       />
     </View>
   );

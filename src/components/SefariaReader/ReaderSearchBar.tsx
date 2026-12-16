@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../../theme';
+import { LIGHT_THEME, useTheme } from '../../theme';
 import { createReaderSearchBarStyles } from './ReaderSearchBar.styles';
 
 interface ReaderSearchBarProps {
@@ -12,6 +12,9 @@ interface ReaderSearchBarProps {
   onNext: () => void;
   onPrev: () => void;
   onClose: () => void;
+  showCommentariesToggle?: boolean;
+  includeCommentaries?: boolean;
+  onToggleIncludeCommentaries?: () => void;
 }
 
 export default function ReaderSearchBar({
@@ -22,71 +25,107 @@ export default function ReaderSearchBar({
   onNext,
   onPrev,
   onClose,
+  showCommentariesToggle = false,
+  includeCommentaries = true,
+  onToggleIncludeCommentaries,
 }: ReaderSearchBarProps) {
   const theme = useTheme();
   const styles = useMemo(() => createReaderSearchBarStyles(theme), [theme]);
+  const onAccent = LIGHT_THEME.colors.surface;
   const counterLabel =
     matchCount === 0
       ? '0/0'
       : `${activeMatchIndex + 1}/${matchCount}`;
 
   return (
-    <View style={styles.container}>
-      <View style={styles.inputWrap}>
-        <Ionicons name="search-outline" size={16} color={theme.colors.textMuted} />
-        <TextInput
-          value={query}
-          onChangeText={onChangeQuery}
-          placeholder="חיפוש בעמוד..."
-          placeholderTextColor={theme.colors.textMuted}
-          style={styles.input}
-          textAlign="right"
-          autoFocus
-          autoCorrect={false}
-          autoCapitalize="none"
-          returnKeyType="search"
-          accessibilityLabel="חיפוש בתוך העמוד"
-        />
+    <View style={styles.wrapper}>
+      <View style={styles.container}>
+        <View style={styles.inputWrap}>
+          <Ionicons name="search-outline" size={16} color={theme.colors.textMuted} />
+          <TextInput
+            value={query}
+            onChangeText={onChangeQuery}
+            placeholder="חיפוש בעמוד..."
+            placeholderTextColor={theme.colors.textMuted}
+            style={styles.input}
+            textAlign="right"
+            autoFocus
+            autoCorrect={false}
+            autoCapitalize="none"
+            returnKeyType="search"
+            accessibilityLabel="חיפוש בתוך העמוד"
+          />
+        </View>
+
+        <Text style={styles.counter}>{counterLabel}</Text>
+
+        <TouchableOpacity
+          style={styles.iconBtn}
+          onPress={onPrev}
+          disabled={matchCount === 0}
+          accessibilityRole="button"
+          accessibilityLabel="תוצאה קודמת"
+        >
+          <Ionicons
+            name="chevron-up"
+            size={18}
+            color={matchCount === 0 ? theme.colors.textMuted : theme.colors.accent}
+          />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.iconBtn}
+          onPress={onNext}
+          disabled={matchCount === 0}
+          accessibilityRole="button"
+          accessibilityLabel="תוצאה הבאה"
+        >
+          <Ionicons
+            name="chevron-down"
+            size={18}
+            color={matchCount === 0 ? theme.colors.textMuted : theme.colors.accent}
+          />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.iconBtn}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="סגור חיפוש"
+        >
+          <Ionicons name="close" size={18} color={theme.colors.accent} />
+        </TouchableOpacity>
       </View>
 
-      <Text style={styles.counter}>{counterLabel}</Text>
-
-      <TouchableOpacity
-        style={styles.iconBtn}
-        onPress={onPrev}
-        disabled={matchCount === 0}
-        accessibilityRole="button"
-        accessibilityLabel="תוצאה קודמת"
-      >
-        <Ionicons
-          name="chevron-up"
-          size={18}
-          color={matchCount === 0 ? theme.colors.textMuted : theme.colors.accent}
-        />
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={styles.iconBtn}
-        onPress={onNext}
-        disabled={matchCount === 0}
-        accessibilityRole="button"
-        accessibilityLabel="תוצאה הבאה"
-      >
-        <Ionicons
-          name="chevron-down"
-          size={18}
-          color={matchCount === 0 ? theme.colors.textMuted : theme.colors.accent}
-        />
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={styles.iconBtn}
-        onPress={onClose}
-        accessibilityRole="button"
-        accessibilityLabel="סגור חיפוש"
-      >
-        <Ionicons name="close" size={18} color={theme.colors.accent} />
-      </TouchableOpacity>
+      {showCommentariesToggle && onToggleIncludeCommentaries ? (
+        <View style={styles.optionsRow}>
+          <TouchableOpacity
+            style={[
+              styles.toggleChip,
+              includeCommentaries && styles.toggleChipActive,
+            ]}
+            onPress={onToggleIncludeCommentaries}
+            activeOpacity={0.75}
+            accessibilityRole="button"
+            accessibilityLabel="חיפוש כולל מפרשים"
+            accessibilityState={{ selected: includeCommentaries }}
+          >
+            <Ionicons
+              name={includeCommentaries ? 'checkmark-circle' : 'ellipse-outline'}
+              size={14}
+              color={includeCommentaries ? onAccent : theme.colors.textMuted}
+            />
+            <Text
+              style={[
+                styles.toggleChipText,
+                includeCommentaries && styles.toggleChipTextActive,
+              ]}
+            >
+              כולל מפרשים
+            </Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
     </View>
   );
 }
