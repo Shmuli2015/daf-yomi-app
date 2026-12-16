@@ -335,17 +335,165 @@ function sanitizeBoldSegment(inner: string, wordSet: ReadonlySet<string>): strin
     .join('');
 }
 
+function matchedSquareBracketRanges(text: string): Array<[number, number]> {
+  const ranges: Array<[number, number]> = [];
+  const stack: number[] = [];
+  for (let i = 0; i < text.length; i += 1) {
+    if (text[i] === '[') {
+      stack.push(i);
+    } else if (text[i] === ']' && stack.length > 0) {
+      const start = stack.pop()!;
+      if (stack.length === 0) {
+        ranges.push([start, i + 1]);
+      }
+    }
+  }
+  return ranges;
+}
+
+export function stripBoldFromSquareBrackets(text: string): string {
+  if (!text || (!text.includes('[') && !text.includes(']'))) return text;
+  if (!text.includes('**')) return text;
+
+  const bracketRanges = matchedSquareBracketRanges(text);
+  const runs: Array<{ text: string; bold: boolean }> = [];
+  const pushRun = (chunk: string, bold: boolean) => {
+    if (!chunk) return;
+    const prev = runs[runs.length - 1];
+    if (prev && prev.bold === bold) {
+      prev.text += chunk;
+    } else {
+      runs.push({ text: chunk, bold });
+    }
+  };
+
+  let cursor = 0;
+  for (const part of text.split(/(\*\*[\s\S]+?\*\*)/g)) {
+    if (!part) continue;
+    if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
+      const innerStart = cursor + 2;
+      const inner = part.slice(2, -2);
+      for (let i = 0; i < inner.length; i += 1) {
+        const ch = inner[i];
+        const inBracket = ch === '[' || ch === ']' || isProtected(innerStart + i, bracketRanges);
+        pushRun(ch, !inBracket);
+      }
+    } else {
+      pushRun(part, false);
+    }
+    cursor += part.length;
+  }
+
+  return runs
+    .map((entry) => (entry.bold ? wrapBoldPreservingOuterSpace(entry.text) : entry.text))
+    .join('');
+}
+
+const LEADING_BOLD_DASH_RE = /^([ \t]*[-–][ \t]+|[ \t]*[-–]$)/;
+const TRAILING_BOLD_DASH_RE = /([ \t]+[-–][ \t]*)$/;
+const ORPHAN_BRACKET_MERGE_MAX_GAP = 30;
+const ORPHAN_BRACKET_MERGE_BLOCKER_RE = /[\*\n[\]().?!:]/;
+
+export function normalizeUnmatchedClosingBrackets(text: string): string {
+  if (!text || !text.includes(']')) return text;
+
+  const chars = text.split('');
+  let depth = 0;
+  let lastClosedEnd = -1;
+
+  for (let i = 0; i < chars.length; i += 1) {
+    if (chars[i] === '[') {
+      depth += 1;
+    } else if (chars[i] === ']') {
+      if (depth > 0) {
+        depth -= 1;
+        if (depth === 0) {
+          lastClosedEnd = i;
+        }
+      } else {
+        const gap = lastClosedEnd >= 0 ? text.slice(lastClosedEnd + 1, i) : '';
+        const canMergeWithPrevious =
+          lastClosedEnd >= 0 &&
+          gap.length > 0 &&
+          gap.length <= ORPHAN_BRACKET_MERGE_MAX_GAP &&
+          !ORPHAN_BRACKET_MERGE_BLOCKER_RE.test(gap);
+
+        if (canMergeWithPrevious) {
+          chars[lastClosedEnd] = '';
+          lastClosedEnd = i;
+        } else {
+          chars[i] = '';
+        }
+      }
+    }
+  }
+
+  return chars.join('');
+}
+
+export function trimBoldEdgeDashes(text: string): string {
+  if (!text || !text.includes('**')) return text;
+  if (!text.includes('-') && !text.includes('–')) return text;
+
+  return text
+    .split(/(\*\*[\s\S]+?\*\*)/g)
+    .map((part) => {
+      if (!(part.startsWith('**') && part.endsWith('**') && part.length >= 4)) {
+        return part;
+      }
+      let inner = part.slice(2, -2);
+      let prefix = '';
+      let suffix = '';
+
+      const leadingMatch = inner.match(LEADING_BOLD_DASH_RE);
+      if (leadingMatch) {
+        prefix = leadingMatch[1];
+        inner = inner.slice(prefix.length);
+      }
+
+      const trailingMatch = inner.match(TRAILING_BOLD_DASH_RE);
+      if (trailingMatch) {
+        suffix = trailingMatch[1];
+        inner = inner.slice(0, inner.length - suffix.length);
+      }
+
+      if (!prefix && !suffix) return part;
+      return `${prefix}${wrapBoldPreservingOuterSpace(inner)}${suffix}`;
+    })
+    .join('');
+}
+
+export function normalizeSteinsaltzSpacing(text: string): string {
+  if (!text) return '';
+  return text
+    .replace(/\[[ \t]+/g, '[')
+    .replace(/[ \t]+\]/g, ']')
+    .replace(/\([ \t]+/g, '(')
+    .replace(/[ \t]+\)/g, ')')
+    .replace(/[ \t]{2,}/g, ' ');
+}
+
+export function normalizeSteinsaltzFormatting(text: string): string {
+  if (!text) return '';
+  const withBalancedBrackets = normalizeUnmatchedClosingBrackets(text);
+  const withoutBracketBold = stripBoldFromSquareBrackets(withBalancedBrackets);
+  const withoutEdgeDashes = trimBoldEdgeDashes(withoutBracketBold);
+  return normalizeSteinsaltzSpacing(withoutEdgeDashes);
+}
+
 export function emphasizeSteinsaltzFromGemara(
   steinsaltzText: string,
   gemaraTexts: ReadonlyArray<string>,
 ): string {
-  if (!steinsaltzText || gemaraTexts.length === 0) return steinsaltzText || '';
+  if (!steinsaltzText) return '';
+  const normalized = normalizeSteinsaltzFormatting(steinsaltzText);
+  if (gemaraTexts.length === 0) return normalized;
 
   const corpus = buildGemaraMatchCorpus(gemaraTexts);
-  if (!corpus.trim()) return steinsaltzText;
+  if (!corpus.trim()) return normalized;
 
   const wordSet = buildGemaraWordSet(corpus);
-  const sanitized = steinsaltzText
+  const sanitized = normalized
     .split(/(\*\*[\s\S]+?\*\*)/g)
     .map((part) => {
       if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
@@ -356,7 +504,7 @@ export function emphasizeSteinsaltzFromGemara(
     .join('');
 
   const parts = sanitized.split(/(\*\*[\s\S]+?\*\*)/g);
-  return parts
+  const emphasized = parts
     .map((part, index) => {
       if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
         return part;
@@ -367,4 +515,6 @@ export function emphasizeSteinsaltzFromGemara(
       });
     })
     .join('');
+
+  return normalizeSteinsaltzSpacing(trimBoldEdgeDashes(emphasized));
 }
