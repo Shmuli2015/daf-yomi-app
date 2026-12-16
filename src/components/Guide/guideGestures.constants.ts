@@ -25,6 +25,14 @@ export const GUIDE_GESTURES: GuideGesture[] = [
     description: 'פותחת או סוגרת הרחבה מוטמעת של פירושי רש״י ותוספות ישירות תחת הקטע הנבחר.',
   },
   {
+    id: 'reader-segment-long-press',
+    icon: 'share-social-outline',
+    title: 'לחיצה ארוכה על קטע בקורא',
+    badge: 'פעולות על קטע',
+    description:
+      'פותחת תפריט להעתקת הקטע עם מראה מקום, שיתוף הקטע או שמירתו כנקודת עצירה ("עצרתי כאן").',
+  },
+  {
     id: 'horizontal-swipe',
     icon: 'swap-horizontal-outline',
     title: 'החלקה ימינה או שמאלה',
