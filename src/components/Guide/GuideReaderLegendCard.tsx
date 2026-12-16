@@ -25,10 +25,10 @@ const READER_LEGEND_ITEMS: ReaderIconItem[] = [
     hint: 'קריאה ללא סרגלים',
   },
   {
-    id: 'theme',
-    icon: 'contrast-outline',
-    label: 'ערכת קריאה',
-    hint: 'בהיר, ספיה או כהה',
+    id: 'display',
+    icon: 'options-outline',
+    label: 'הגדרות תצוגה',
+    hint: 'צבע, גופן וריווח שורות',
   },
   {
     id: 'autoscroll',
@@ -40,7 +40,7 @@ const READER_LEGEND_ITEMS: ReaderIconItem[] = [
     id: 'search',
     icon: 'search-outline',
     label: 'חיפוש בעמוד',
-    hint: 'איתור מילים בטקסט',
+    hint: 'טקסט וגם מפרשים',
   },
   {
     id: 'nikud',
@@ -49,10 +49,10 @@ const READER_LEGEND_ITEMS: ReaderIconItem[] = [
     hint: 'הדלקה וכיבוי ניקוד',
   },
   {
-    id: 'fontSize',
-    icon: 'resize-outline',
-    label: 'גודל גופן',
-    hint: 'הקטנה והגדלה (A- / A+)',
+    id: 'notes',
+    icon: 'document-text-outline',
+    label: 'הערות בחברותא',
+    hint: 'הצגת הערות שוליים',
   },
   {
     id: 'help',

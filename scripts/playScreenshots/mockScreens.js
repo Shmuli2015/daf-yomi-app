@@ -97,9 +97,11 @@ function renderReaderCommentariesScreen() {
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           </span>
           <span class="tool-circle">⇅</span>
-          <span class="tool-circle">◐</span>
+          <span class="tool-circle">?</span>
+          <span class="tool-circle">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2.2" fill="currentColor"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.2" fill="currentColor"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2.2" fill="currentColor"/></svg>
+          </span>
         </div>
-        <span class="tool-font-group" dir="ltr"><span>A-</span><span>22</span><span>A+</span></span>
       </div>
 
       <div class="reader-body">
@@ -109,7 +111,7 @@ function renderReaderCommentariesScreen() {
         </div>
 
         <div class="commentary-toggle-row">
-          <span class="commentary-toggle-pill">2 פירושים (רש״י, תוספות) ▲</span>
+          <span class="commentary-toggle-pill">3 פירושים (רש״י, תוספות, שטיינזלץ) ▲</span>
         </div>
 
         <div class="commentary-box">
@@ -117,6 +119,7 @@ function renderReaderCommentariesScreen() {
             <span class="filter-chip active">הכל</span>
             <span class="filter-chip">רש״י</span>
             <span class="filter-chip">תוספות</span>
+            <span class="filter-chip">שטיינזלץ</span>
           </div>
           <div>
             <div class="commentary-item-title">רש״י</div>
@@ -185,9 +188,11 @@ function renderReaderDarkModeScreen() {
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           </span>
           <span class="tool-circle">⇅</span>
-          <span class="tool-circle">☾</span>
+          <span class="tool-circle">?</span>
+          <span class="tool-circle">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2.2" fill="currentColor"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.2" fill="currentColor"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2.2" fill="currentColor"/></svg>
+          </span>
         </div>
-        <span class="tool-font-group" dir="ltr"><span>A-</span><span>24</span><span>A+</span></span>
       </div>
 
       <div class="reader-body" style="gap: 20px;">

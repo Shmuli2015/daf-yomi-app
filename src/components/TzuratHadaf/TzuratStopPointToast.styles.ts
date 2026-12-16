@@ -5,10 +5,11 @@ export const createTzuratStopPointToastStyles = (theme: Theme) =>
   StyleSheet.create({
     container: {
       position: 'absolute',
-      top: 60,
+      top: 12,
       left: 16,
       right: 16,
       zIndex: 100,
+      elevation: 6,
       backgroundColor: theme.colors.surface,
       borderRadius: theme.radius.md,
       paddingHorizontal: 14,

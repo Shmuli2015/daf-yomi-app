@@ -289,14 +289,6 @@ export default function TzuratHadafScreen() {
             }}
           />
 
-          {learnedMark.currentStopPoint && !chrome.stopPointToastDismissed && (
-            <TzuratStopPointToast
-              stopPoint={learnedMark.currentStopPoint}
-              onPress={() => learnedMark.setShowStopPointModal(true)}
-              onDismiss={() => chrome.setStopPointToastDismissed(true)}
-            />
-          )}
-
           <ReaderToolbar
             viewMode={reader.viewMode}
             onToggleViewMode={reader.handleToggleViewMode}
@@ -353,6 +345,13 @@ export default function TzuratHadafScreen() {
         style={[styles.viewerContainer, { backgroundColor: readerPalette.backgroundColor }]}
         {...swipe.panHandlers}
       >
+        {!chrome.isFullscreen && learnedMark.currentStopPoint && !chrome.stopPointToastDismissed && (
+          <TzuratStopPointToast
+            stopPoint={learnedMark.currentStopPoint}
+            onPress={() => learnedMark.setShowStopPointModal(true)}
+            onDismiss={() => chrome.setStopPointToastDismissed(true)}
+          />
+        )}
         <ReaderModePane
           viewMode={activeMode}
           pageKey={reader.pageKey}
