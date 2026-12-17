@@ -62,6 +62,7 @@ export function GuideModal({
   const [activeTab, setActiveTab] = useState<GuideTabType>(initialTab);
   const [activeScreenshotId, setActiveScreenshotId] = useState<GuideScreenshotId | null>(null);
   const contentScrollRef = useRef<ScrollViewInstance>(null);
+  const anchorScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   const {
@@ -135,31 +136,45 @@ export function GuideModal({
     setActiveScreenshotId(null);
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (anchorScrollTimerRef.current) {
+        clearTimeout(anchorScrollTimerRef.current);
+      }
+    };
+  }, []);
+
+  const scheduleScrollToAnchor = useCallback(
+    (anchorId: string) => {
+      if (anchorScrollTimerRef.current) {
+        clearTimeout(anchorScrollTimerRef.current);
+      }
+      anchorScrollTimerRef.current = setTimeout(() => {
+        anchorScrollTimerRef.current = null;
+        const offset = getAnchorOffset(anchorId);
+        if (offset !== null) {
+          contentScrollRef.current?.scrollTo({ y: Math.max(0, offset - 12), animated: true });
+        }
+      }, 120);
+    },
+    [getAnchorOffset],
+  );
+
   const handleSelectPopularTopic = useCallback(
     (categoryId: GuideCategoryId, faqId: string) => {
       selectCategory(categoryId);
       expandFaq(faqId);
-      requestAnimationFrame(() => {
-        const offset = getAnchorOffset(faqId);
-        if (offset !== null) {
-          contentScrollRef.current?.scrollTo({ y: Math.max(0, offset - 12), animated: true });
-        }
-      });
+      scheduleScrollToAnchor(faqId);
     },
-    [expandFaq, getAnchorOffset, selectCategory],
+    [expandFaq, scheduleScrollToAnchor, selectCategory],
   );
 
   const handleSelectQuickNav = useCallback(
     (sectionId: string) => {
       expandSection(sectionId);
-      requestAnimationFrame(() => {
-        const offset = getAnchorOffset(sectionId);
-        if (offset !== null) {
-          contentScrollRef.current?.scrollTo({ y: Math.max(0, offset - 12), animated: true });
-        }
-      });
+      scheduleScrollToAnchor(sectionId);
     },
-    [expandSection, getAnchorOffset],
+    [expandSection, scheduleScrollToAnchor],
   );
 
   const handleScrollToTop = useCallback(() => {
