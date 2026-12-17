@@ -1,21 +1,25 @@
-import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import React, { useMemo, useRef } from 'react';
+import { ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { useScrollToTop } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import HebrewCalendar from '../components/HebrewCalendar';
 import CalendarHeader from '../components/Calendar/CalendarHeader';
 import ScreenTopGradient from '../components/ScreenTopGradient';
-
 import { useTheme } from '../theme';
+import { createCalendarScreenStyles } from './CalendarScreen.styles';
 
 export default function CalendarScreen() {
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  useScrollToTop(scrollRef as never);
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const styles = useMemo(() => createCalendarScreenStyles(theme), [theme]);
 
   return (
     <View style={styles.outer}>
       <ScreenTopGradient />
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <ScrollView
+          ref={scrollRef}
           style={styles.scroll}
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
@@ -27,27 +31,3 @@ export default function CalendarScreen() {
     </View>
   );
 }
-
-const createStyles = (theme: ReturnType<typeof useTheme>) =>
-  StyleSheet.create({
-    outer: {
-      flex: 1,
-      position: 'relative',
-      backgroundColor: theme.colors.background,
-    },
-    safeArea: {
-      flex: 1,
-      backgroundColor: 'transparent',
-    },
-    scroll: {
-      flex: 1,
-      backgroundColor: 'transparent',
-    },
-    content: {
-      paddingTop: 8,
-      paddingHorizontal: 12,
-      paddingBottom: 20,
-      flexGrow: 1,
-    },
-  });
-

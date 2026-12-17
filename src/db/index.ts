@@ -5,6 +5,7 @@ export type {
   PersonalDailyGoalRecord,
   PersonalDailyGoalStatus,
   PersonalTrackRecord,
+  ReaderPositionRecord,
   SettingsInput,
   SettingsRecord,
   StoreReviewCardStatus,
@@ -15,7 +16,10 @@ export { initDB, resetDB } from './init';
 export {
   clearAllReaderPositions,
   clearReaderPosition,
+  getAllReaderPositions,
   getReaderPosition,
+  mergeReaderPositions,
+  replaceReaderPositions,
   saveReaderPosition,
 } from './readerPosition';
 

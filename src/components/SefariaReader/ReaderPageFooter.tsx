@@ -63,7 +63,7 @@ export default function ReaderPageFooter({
 
         {canMarkLearned && !isLearned && onMarkHalfAmudA ? (
           <TouchableOpacity
-            style={[styles.secondaryBtn, { borderColor: palette.accentBorder }]}
+            style={styles.secondaryBtn}
             onPress={onMarkHalfAmudA}
             activeOpacity={0.75}
             accessibilityRole="button"
@@ -117,7 +117,7 @@ export default function ReaderPageFooter({
         <TouchableOpacity
           style={
             canMarkLearned && !isLearned
-              ? [styles.secondaryBtn, { borderColor: palette.accentBorder }]
+              ? styles.secondaryBtn
               : [styles.primaryBtn, { backgroundColor: palette.accentColor }]
           }
           onPress={onNextDaf}

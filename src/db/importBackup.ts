@@ -20,6 +20,7 @@ import { migrateDailyDafColumns, migratePersonalTrackColumns } from './migration
 import { getPersonalTrackRecords } from './personalTrack';
 import { applyMergePersonalTrackRecords } from './personalTrackMerge';
 import { applyMergePersonalDailyGoals, applyReplacePersonalDailyGoals } from './personalDailyGoal';
+import { mergeReaderPositions, replaceReaderPositions } from './readerPosition';
 import type { DailyRecordInput, FullBackupInput, SettingsInput } from './types';
 
 function insertDailyRecord(record: DailyRecordInput) {
@@ -148,6 +149,7 @@ export function importFullBackupTransaction(data: FullBackupInput, mode: 'replac
         );
       }
       applyReplacePersonalDailyGoals(data.personalDailyGoals ?? []);
+      replaceReaderPositions(data.readerPositions ?? []);
     } else {
       if (data.personalDailyGoals) {
         applyMergePersonalDailyGoals(data.personalDailyGoals);
@@ -156,6 +158,9 @@ export function importFullBackupTransaction(data: FullBackupInput, mode: 'replac
 
       if (data.personalTrackRecords) {
         applyMergePersonalTrackRecords(data.personalTrackRecords, getPersonalTrackRecords());
+      }
+      if (data.readerPositions) {
+        mergeReaderPositions(data.readerPositions);
       }
 
       if (

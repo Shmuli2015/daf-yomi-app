@@ -9,11 +9,13 @@ import {
   getSettings,
   getPersonalTrackRecords,
   getPersonalDailyGoals,
+  getAllReaderPositions,
   type DailyRecord,
   type SettingsRecord,
   type StoreReviewCardStatus,
   type PersonalTrackRecord,
   type PersonalDailyGoalRecord,
+  type ReaderPositionRecord,
 } from '../db/database';
 import { toFileSharingUrl } from '../utils/shareProgressImage';
 import { normalizeAutoBackupInterval } from '../utils/autoBackupInterval';
@@ -28,9 +30,10 @@ import { normalizeDafDayStartMode } from '../utils/dafDayBoundary';
 import { clampReaderViewMode } from '../utils/readerViewMode';
 import { reminderModeFromSettings } from '../utils/reminderScheduleParse';
 
-export const CURRENT_BACKUP_VERSION = 2;
+export const CURRENT_BACKUP_VERSION = 3;
 export const MAX_BACKUP_SIZE_BYTES = 5 * 1024 * 1024;
 export const MAX_BACKUP_RECORDS = 15_000;
+const MAX_BACKUP_READER_POSITIONS = 300;
 
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const ALLOWED_THEME_MODES = new Set(['system', 'light', 'dark']);
@@ -50,6 +53,7 @@ export type BackupData = {
   settings: BackupSettings;
   personalTrackRecords?: PersonalTrackRecord[];
   personalDailyGoals?: PersonalDailyGoalRecord[];
+  readerPositions?: ReaderPositionRecord[];
   checksum?: string;
 };
 
@@ -120,6 +124,14 @@ export function buildBackupData(): BackupData {
     }
     normalizedPersonalDailyGoals.push(normalized);
   }
+  const normalizedReaderPositions: ReaderPositionRecord[] = [];
+  for (const pos of getAllReaderPositions()) {
+    const normalized = validateReaderPosition(pos);
+    if (!normalized) {
+      throw new Error('backup_reader_position_invalid');
+    }
+    normalizedReaderPositions.push(normalized);
+  }
   const dataWithoutChecksum = {
     backupVersion: CURRENT_BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
@@ -128,6 +140,7 @@ export function buildBackupData(): BackupData {
     settings: normalizedSettings,
     personalTrackRecords: normalizedPersonalTrackRecords,
     personalDailyGoals: normalizedPersonalDailyGoals,
+    readerPositions: normalizedReaderPositions,
   };
 
   return {
@@ -315,6 +328,30 @@ function validatePersonalDailyGoal(raw: unknown): PersonalDailyGoalRecord | null
   };
 }
 
+function validateReaderPosition(raw: unknown): ReaderPositionRecord | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.position_key !== 'string' || !r.position_key.trim() || r.position_key.length > 200) {
+    return null;
+  }
+  if (
+    typeof r.anchor_index !== 'number' ||
+    !Number.isFinite(r.anchor_index) ||
+    !Number.isInteger(r.anchor_index) ||
+    r.anchor_index < 0
+  ) {
+    return null;
+  }
+  if (typeof r.updated_at !== 'number' || !Number.isFinite(r.updated_at) || r.updated_at < 0) {
+    return null;
+  }
+  return {
+    position_key: r.position_key,
+    anchor_index: r.anchor_index,
+    updated_at: r.updated_at,
+  };
+}
+
 function migrateBackup(raw: Record<string, unknown>): BackupData | null {
   const version =
     typeof raw.backupVersion === 'number'
@@ -360,6 +397,17 @@ function migrateBackup(raw: Record<string, unknown>): BackupData | null {
     }
   }
 
+  let readerPositions: ReaderPositionRecord[] | undefined;
+  if (Array.isArray(raw.readerPositions)) {
+    if (raw.readerPositions.length > MAX_BACKUP_READER_POSITIONS) return null;
+    readerPositions = [];
+    for (const item of raw.readerPositions) {
+      const pos = validateReaderPosition(item);
+      if (!pos) return null;
+      readerPositions.push(pos);
+    }
+  }
+
   return {
     backupVersion: version,
     exportedAt:
@@ -369,6 +417,7 @@ function migrateBackup(raw: Record<string, unknown>): BackupData | null {
     settings,
     ...(personalTrackRecords ? { personalTrackRecords } : {}),
     ...(personalDailyGoals ? { personalDailyGoals } : {}),
+    ...(readerPositions ? { readerPositions } : {}),
     ...(typeof raw.checksum === 'string' ? { checksum: raw.checksum } : {}),
   };
 }

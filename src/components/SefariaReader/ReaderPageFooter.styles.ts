@@ -8,10 +8,10 @@ export function createReaderPageFooterStyles(theme: Theme) {
     container: {
       marginTop: 20,
       marginBottom: 12,
-      padding: 16,
+      padding: 14,
       borderRadius: theme.radius.md,
       borderWidth: StyleSheet.hairlineWidth,
-      gap: 10,
+      gap: 6,
       direction: 'rtl',
     },
     statusRow: {
@@ -31,8 +31,8 @@ export function createReaderPageFooterStyles(theme: Theme) {
       alignItems: 'center',
       justifyContent: 'center',
       paddingVertical: 12,
-      paddingHorizontal: 16,
-      borderRadius: theme.radius.sm,
+      paddingHorizontal: 20,
+      borderRadius: theme.radius.md,
       gap: 8,
     },
     primaryBtnText: {
@@ -45,10 +45,10 @@ export function createReaderPageFooterStyles(theme: Theme) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      paddingVertical: 10,
+      alignSelf: 'center',
+      paddingVertical: 8,
       paddingHorizontal: 14,
       borderRadius: theme.radius.sm,
-      borderWidth: 1,
       gap: 6,
     },
     secondaryBtnText: {

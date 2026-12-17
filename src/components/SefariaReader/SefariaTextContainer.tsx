@@ -11,6 +11,7 @@ import Animated, { type SharedValue } from 'react-native-reanimated';
 import type { SefariaPageData } from '../../services/sefariaTextApi';
 import SefariaBlockItem, { type SefariaBlock } from './SefariaBlockItem';
 import ReaderSkeleton from './ReaderSkeleton';
+import ReaderLoadState from './ReaderLoadState';
 import ScrollToTopFab from './ScrollToTopFab';
 import CommentaryLoadBanner from './CommentaryLoadBanner';
 import type { ReaderTheme } from './ReaderToolbar';
@@ -21,11 +22,8 @@ import { mishnahJoinRoles } from '../../utils/mishnahJoin';
 import { insertChapterBoundaries } from '../../utils/chapterBoundaries';
 import { classicCommentatorKeysForTref, filterCommentaries } from '../../utils/sefariaCommentators';
 import { gemaraTextsAroundSegment } from '../../utils/steinsaltzGemaraEmphasis';
-import { useScrollProgress } from '../../hooks/useScrollProgress';
-import { scrollReaderTo } from '../../utils/readerScroll';
-import { useReaderPosition } from '../../hooks/useReaderPosition';
+import { useReaderListController } from '../../hooks/useReaderListController';
 import { useCommentaryCollapseScroll } from '../../hooks/useCommentaryCollapseScroll';
-import { useModeSyncScroll } from '../../hooks/useModeSyncScroll';
 import type { AutoScrollSpeedLevel } from '../../hooks/useAutoScroll';
 import type { ReaderLineHeight } from '../../utils/readerLineHeight';
 import type { ReaderSegmentActionTarget } from '../../utils/readerSegmentShare';
@@ -116,6 +114,25 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
   const headerHeightRef = useRef(0);
   const itemHeightsRef = useRef(new Map<number, number>());
 
+  const blocks = useMemo(
+    () =>
+      insertChapterBoundaries(
+        (data?.segments ?? []).map((segment) => ({ index: segment.index, item: segment })),
+        data?.chapterEvents ?? [],
+      ),
+    [data?.segments, data?.chapterEvents],
+  );
+
+  const segmentIndexByBlock = useMemo(
+    () => blocks.map((block) => (block.kind === 'paragraph' ? block.item.index : null)),
+    [blocks],
+  );
+
+  const blockTexts = useMemo(
+    () => blocks.map((block) => (block.kind === 'paragraph' ? block.item.he : null)),
+    [blocks],
+  );
+
   const {
     scrollViewRef,
     scrollYRef,
@@ -123,18 +140,27 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
     handleScroll,
     handleScrollBeginDrag,
     handleContentSizeChange,
-    scrollToTop,
     scrollToIndex,
-  } = useScrollProgress({
-    progressShared: scrollProgress,
+    handleScrollToTop,
+    viewabilityConfig,
+    onViewableItemsChanged,
+    handleScrollToIndexFailed,
+  } = useReaderListController({
     resetKey: data?.tref || '',
-    initialOffset: initialScrollOffset,
-    onOffsetChange: onScrollOffset,
+    positionKey,
+    blockCount: blocks.length,
+    segmentIndexByBlock,
+    blockTexts,
+    initialScrollOffset,
+    scrollProgress,
+    onScrollOffset,
+    onVisibleAnchorChange,
+    syncTarget,
     autoScrollActive,
     autoScrollLevel,
     autoScrollPaused,
     onAutoScrollPause,
-    isActive: active,
+    active,
   });
 
   useEffect(() => {
@@ -167,29 +193,6 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
     });
     return map;
   }, [data?.segments]);
-
-  const blocks = useMemo(
-    () =>
-      insertChapterBoundaries(
-        (data?.segments ?? []).map((segment) => ({ index: segment.index, item: segment })),
-        data?.chapterEvents ?? [],
-      ),
-    [data?.segments, data?.chapterEvents],
-  );
-
-  const { clearSavedPosition, reportVisibleIndex } = useReaderPosition({
-    positionKey,
-    scrollViewRef,
-    scrollYRef,
-    skipRestore: initialScrollOffset > 1 || Boolean(syncTarget),
-    scrollToIndex,
-    itemCount: blocks.length,
-  });
-
-  const handleScrollToTop = useCallback(() => {
-    clearSavedPosition();
-    scrollToTop();
-  }, [clearSavedPosition, scrollToTop]);
 
   const mishnahMarks = useMemo(
     () => mishnahSpanFlags(blocks.map((block) => (block.kind === 'paragraph' ? block.item.he : null))),
@@ -299,16 +302,6 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
     return map;
   }, [blocks]);
 
-  const segmentIndexByBlock = useMemo(
-    () => blocks.map((block) => (block.kind === 'paragraph' ? block.item.index : null)),
-    [blocks],
-  );
-
-  const blockTexts = useMemo(
-    () => blocks.map((block) => (block.kind === 'paragraph' ? block.item.he : null)),
-    [blocks],
-  );
-
   const commentableSegmentIndices = useMemo(() => {
     const indices: number[] = [];
     for (const block of blocks) {
@@ -362,50 +355,6 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
     parsedCommentarySearch,
     scrollToIndex,
   ]);
-
-  useModeSyncScroll({
-    active,
-    syncTarget,
-    blockCount: blocks.length,
-    segmentIndexByBlock,
-    blockTexts,
-    scrollToIndex,
-  });
-
-  const reportVisibleIndexRef = useRef(reportVisibleIndex);
-  reportVisibleIndexRef.current = reportVisibleIndex;
-  const onVisibleAnchorChangeRef = useRef(onVisibleAnchorChange);
-  onVisibleAnchorChangeRef.current = onVisibleAnchorChange;
-  const segmentIndexByBlockRef = useRef(segmentIndexByBlock);
-  segmentIndexByBlockRef.current = segmentIndexByBlock;
-  const blockTextsRef = useRef(blockTexts);
-  blockTextsRef.current = blockTexts;
-  const activeRef = useRef(active);
-  activeRef.current = active;
-  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 35 }).current;
-  const onViewableItemsChanged = useRef(
-    ({ viewableItems }: { viewableItems: Array<{ index?: number | null; isViewable: boolean }> }) => {
-      const top = viewableItems.find((item) => item.isViewable && typeof item.index === 'number');
-      if (top && typeof top.index === 'number') {
-        reportVisibleIndexRef.current(top.index);
-        if (activeRef.current) {
-          const segIdx = segmentIndexByBlockRef.current[top.index] ?? null;
-          const anchorText = blockTextsRef.current[top.index] ?? null;
-          if (segIdx != null || anchorText) {
-            onVisibleAnchorChangeRef.current?.(segIdx, anchorText);
-          }
-        }
-      }
-    },
-  ).current;
-
-  const handleScrollToIndexFailed = useCallback(
-    (info: { index: number; averageItemLength: number }) => {
-      scrollReaderTo(scrollViewRef.current, info.averageItemLength * info.index, false);
-      setTimeout(() => scrollToIndex(info.index, 24, false), 60);
-    },
-    [scrollToIndex, scrollViewRef],
-  );
 
   const listHeader = useMemo(
     () => (
@@ -575,51 +524,32 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
 
   if (error || !data) {
     return (
-      <View style={[styles.centerContainer, { backgroundColor: palette.backgroundColor }]}>
-        <Ionicons name="cloud-offline-outline" size={48} color={palette.subTextColor} />
-        <Text style={[styles.errorTitle, { color: palette.textColor }]}>לא ניתן לטעון את הטקסט</Text>
-        <Text style={[styles.errorSub, { color: palette.subTextColor }]}>
-          {error || 'שגיאה בטעינת הטקסט'}
-        </Text>
-        <TouchableOpacity
-          style={[styles.retryBtn, { backgroundColor: palette.accentColor }]}
-          onPress={onRetry}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.retryBtnText}>נסה שוב</Text>
-        </TouchableOpacity>
-        {onReportError ? (
-          <TouchableOpacity
-            style={[styles.reportBtn, { borderColor: palette.accentColor }]}
-            onPress={onReportError}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel="דיווח על התקלה"
-          >
-            <Text style={[styles.reportBtnText, { color: palette.accentColor }]}>
-              דיווח על התקלה
-            </Text>
-          </TouchableOpacity>
-        ) : null}
-      </View>
+      <ReaderLoadState
+        iconName="cloud-offline-outline"
+        title="לא ניתן לטעון את הטקסט"
+        subtitle={error || 'שגיאה בטעינת הטקסט'}
+        palette={palette}
+        onRetry={onRetry}
+        onReportError={onReportError}
+      />
     );
   }
 
   if (data.segments.length === 0) {
     return (
-      <View style={[styles.centerContainer, { backgroundColor: palette.backgroundColor }]}>
-        <Ionicons name="book-outline" size={48} color={palette.subTextColor} />
-        <Text style={[styles.errorTitle, { color: palette.textColor }]}>לא נמצא טקסט גמרא לדף זה</Text>
-        <Text style={[styles.errorSub, { color: palette.subTextColor }]}>
-          ניתן לנסות טאב אחר, או דף אחר במסכת.
-        </Text>
-      </View>
+      <ReaderLoadState
+        iconName="book-outline"
+        title="לא נמצא טקסט גמרא לדף זה"
+        subtitle="ניתן לנסות טאב אחר, או דף אחר במסכת."
+        palette={palette}
+      />
     );
   }
 
   return (
     <View style={[styles.container, { backgroundColor: palette.backgroundColor }]}>
       <Animated.FlatList
+        key={positionKey ?? data.tref}
         ref={scrollViewRef as never}
         data={blocks}
         extraData={renderExtraData}

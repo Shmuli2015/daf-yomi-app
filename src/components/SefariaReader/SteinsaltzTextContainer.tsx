@@ -1,15 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import {
   Platform,
   Text,
-  TouchableOpacity,
   View,
   type ListRenderItem,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import Animated, { type SharedValue } from 'react-native-reanimated';
 import SteinsaltzBlockItem, { type SteinsaltzBlock } from './SteinsaltzBlockItem';
 import ReaderSkeleton from './ReaderSkeleton';
+import ReaderLoadState from './ReaderLoadState';
 import ScrollToTopFab from './ScrollToTopFab';
 import type { SefariaPageData } from '../../services/sefariaTextApi';
 import { insertChapterBoundaries } from '../../utils/chapterBoundaries';
@@ -20,11 +19,8 @@ import { mishnahJoinRoles } from '../../utils/mishnahJoin';
 import { gemaraTextsAroundSegment } from '../../utils/steinsaltzGemaraEmphasis';
 import type { ReaderTheme } from './ReaderToolbar';
 import { getReaderThemePalette } from '../../utils/readerTheme';
-import { useScrollProgress } from '../../hooks/useScrollProgress';
-import { scrollReaderTo } from '../../utils/readerScroll';
-import { useReaderPosition } from '../../hooks/useReaderPosition';
+import { useReaderListController } from '../../hooks/useReaderListController';
 import type { AutoScrollSpeedLevel } from '../../hooks/useAutoScroll';
-import { useModeSyncScroll } from '../../hooks/useModeSyncScroll';
 import type { ReaderLineHeight } from '../../utils/readerLineHeight';
 import type { ReaderSegmentActionTarget } from '../../utils/readerSegmentShare';
 import type { SyncTarget } from '../../utils/readerModeSync';
@@ -104,19 +100,6 @@ const SteinsaltzTextContainer = React.memo(function SteinsaltzTextContainer({
     [theme],
   );
 
-  const { scrollViewRef, scrollYRef, showFab, handleScroll, handleScrollBeginDrag, handleContentSizeChange, scrollToTop, scrollToIndex } =
-    useScrollProgress({
-      progressShared: scrollProgress,
-      resetKey: data?.tref || '',
-      initialOffset: initialScrollOffset,
-      onOffsetChange: onScrollOffset,
-      autoScrollActive,
-      autoScrollLevel,
-      autoScrollPaused,
-      onAutoScrollPause,
-      isActive: active,
-    });
-
   const palette = useMemo(
     () => getReaderThemePalette(readerTheme ?? 'light', accentColor),
     [readerTheme, accentColor],
@@ -141,19 +124,6 @@ const SteinsaltzTextContainer = React.memo(function SteinsaltzTextContainer({
     [paragraphs, data?.chapterEvents],
   );
 
-  const { clearSavedPosition, reportVisibleIndex } = useReaderPosition({
-    positionKey,
-    scrollViewRef,
-    scrollYRef,
-    skipRestore: initialScrollOffset > 1 || Boolean(syncTarget),
-    scrollToIndex,
-    itemCount: blocks.length,
-  });
-
-  const handleScrollToTop = useCallback(() => {
-    clearSavedPosition();
-    scrollToTop();
-  }, [clearSavedPosition, scrollToTop]);
   const segmentIndexByRef = useMemo(() => {
     const map = new Map<string, number>();
     paragraphs.forEach(({ index, item }) => {
@@ -184,13 +154,6 @@ const SteinsaltzTextContainer = React.memo(function SteinsaltzTextContainer({
     return map;
   }, [blocks]);
 
-  useEffect(() => {
-    if (!activeSearchSegmentId) return;
-    const index = blockIndexBySegmentId.get(activeSearchSegmentId);
-    if (index == null) return;
-    scrollToIndex(index);
-  }, [activeSearchOccurrenceIndex, activeSearchSegmentId, blockIndexBySegmentId, scrollToIndex]);
-
   const segmentIndexByBlock = useMemo(
     () =>
       blocks.map((block) =>
@@ -209,49 +172,41 @@ const SteinsaltzTextContainer = React.memo(function SteinsaltzTextContainer({
     [blocks, gemaraMatchTexts, segmentIndexByBlock],
   );
 
-  useModeSyncScroll({
-    active,
-    syncTarget,
+  const {
+    scrollViewRef,
+    showFab,
+    handleScroll,
+    handleScrollBeginDrag,
+    handleContentSizeChange,
+    scrollToIndex,
+    handleScrollToTop,
+    viewabilityConfig,
+    onViewableItemsChanged,
+    handleScrollToIndexFailed,
+  } = useReaderListController({
+    resetKey: data?.tref || '',
+    positionKey,
     blockCount: blocks.length,
     segmentIndexByBlock,
     blockTexts,
-    scrollToIndex,
+    initialScrollOffset,
+    scrollProgress,
+    onScrollOffset,
+    onVisibleAnchorChange,
+    syncTarget,
+    autoScrollActive,
+    autoScrollLevel,
+    autoScrollPaused,
+    onAutoScrollPause,
+    active,
   });
 
-  const reportVisibleIndexRef = useRef(reportVisibleIndex);
-  reportVisibleIndexRef.current = reportVisibleIndex;
-  const onVisibleAnchorChangeRef = useRef(onVisibleAnchorChange);
-  onVisibleAnchorChangeRef.current = onVisibleAnchorChange;
-  const segmentIndexByBlockRef = useRef(segmentIndexByBlock);
-  segmentIndexByBlockRef.current = segmentIndexByBlock;
-  const blockTextsRef = useRef(blockTexts);
-  blockTextsRef.current = blockTexts;
-  const activeRef = useRef(active);
-  activeRef.current = active;
-  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 35 }).current;
-  const onViewableItemsChanged = useRef(
-    ({ viewableItems }: { viewableItems: Array<{ index?: number | null; isViewable: boolean }> }) => {
-      const top = viewableItems.find((item) => item.isViewable && typeof item.index === 'number');
-      if (top && typeof top.index === 'number') {
-        reportVisibleIndexRef.current(top.index);
-        if (activeRef.current) {
-          const segIdx = segmentIndexByBlockRef.current[top.index] ?? null;
-          const anchorText = blockTextsRef.current[top.index] ?? null;
-          if (segIdx != null || anchorText) {
-            onVisibleAnchorChangeRef.current?.(segIdx, anchorText);
-          }
-        }
-      }
-    },
-  ).current;
-
-  const handleScrollToIndexFailed = useCallback(
-    (info: { index: number; averageItemLength: number }) => {
-      scrollReaderTo(scrollViewRef.current, info.averageItemLength * info.index, false);
-      setTimeout(() => scrollToIndex(info.index, 24, false), 60);
-    },
-    [scrollToIndex, scrollViewRef],
-  );
+  useEffect(() => {
+    if (!activeSearchSegmentId) return;
+    const index = blockIndexBySegmentId.get(activeSearchSegmentId);
+    if (index == null) return;
+    scrollToIndex(index);
+  }, [activeSearchOccurrenceIndex, activeSearchSegmentId, blockIndexBySegmentId, scrollToIndex]);
 
   const listHeader = useMemo(
     () => (
@@ -321,47 +276,32 @@ const SteinsaltzTextContainer = React.memo(function SteinsaltzTextContainer({
 
   if (error || !data || steinsaltzLoadFailed) {
     return (
-      <View style={[styles.centerContainer, { backgroundColor: palette.backgroundColor }]}>
-        <Ionicons name="cloud-offline-outline" size={48} color={palette.subTextColor} />
-        <Text style={[styles.errorTitle, { color: palette.textColor }]}>לא ניתן לטעון את שטיינזלץ</Text>
-        <Text style={[styles.errorSub, { color: palette.subTextColor }]}>{error || 'שגיאה בטעינת ביאור שטיינזלץ'}</Text>
-        <TouchableOpacity
-          style={[styles.retryBtn, { backgroundColor: palette.accentColor }]}
-          onPress={onRetry}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.retryBtnText}>נסה שוב</Text>
-        </TouchableOpacity>
-        {onReportError ? (
-          <TouchableOpacity
-            style={[styles.reportBtn, { borderColor: palette.accentColor }]}
-            onPress={onReportError}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel="דיווח על התקלה"
-          >
-            <Text style={[styles.reportBtnText, { color: palette.accentColor }]}>
-              דיווח על התקלה
-            </Text>
-          </TouchableOpacity>
-        ) : null}
-      </View>
+      <ReaderLoadState
+        iconName="cloud-offline-outline"
+        title="לא ניתן לטעון את שטיינזלץ"
+        subtitle={error || 'שגיאה בטעינת ביאור שטיינזלץ'}
+        palette={palette}
+        onRetry={onRetry}
+        onReportError={onReportError}
+      />
     );
   }
 
   if (paragraphs.length === 0) {
     return (
-      <View style={[styles.centerContainer, { backgroundColor: palette.backgroundColor }]}>
-        <Ionicons name="reader-outline" size={48} color={palette.subTextColor} />
-        <Text style={[styles.errorTitle, { color: palette.textColor }]}>לא נמצא ביאור שטיינזלץ לדף זה</Text>
-        <Text style={[styles.errorSub, { color: palette.subTextColor }]}>ניתן לקרוא את הגמרא בטאב גמרא או בחברותא.</Text>
-      </View>
+      <ReaderLoadState
+        iconName="reader-outline"
+        title="לא נמצא ביאור שטיינזלץ לדף זה"
+        subtitle="ניתן לקרוא את הגמרא בטאב גמרא או בחברותא."
+        palette={palette}
+      />
     );
   }
 
   return (
     <View style={[styles.container, { backgroundColor: palette.backgroundColor }]}>
       <Animated.FlatList
+        key={positionKey ?? data.tref}
         ref={scrollViewRef as never}
         data={blocks}
         keyExtractor={extractSteinsaltzKey}
