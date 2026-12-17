@@ -379,9 +379,49 @@ jobs:
             echo "- GitHub Release: success"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload to Google Play
-        id: play
+      - name: Upload to Google Play (attempt 1)
+        id: play_1
         if: needs.gate.outputs.needs_aab == 'true' && needs.gate.outputs.play_track != 'none'
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.masadaf.app
+          releaseFiles: ${{ needs.gate.outputs.aab_filename }}
+          track: ${{ needs.gate.outputs.play_track }}
+          releaseName: ${{ needs.gate.outputs.version }}
+          status: completed
+          whatsNewDirectory: play-whatsnew
+          mappingFile: mapping.txt
+
+      - name: Wait before Play upload retry 2
+        if: needs.gate.outputs.needs_aab == 'true' && needs.gate.outputs.play_track != 'none' && steps.play_1.outcome == 'failure'
+        shell: bash
+        run: sleep 15
+
+      - name: Upload to Google Play (attempt 2)
+        id: play_2
+        if: needs.gate.outputs.needs_aab == 'true' && needs.gate.outputs.play_track != 'none' && steps.play_1.outcome == 'failure'
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.masadaf.app
+          releaseFiles: ${{ needs.gate.outputs.aab_filename }}
+          track: ${{ needs.gate.outputs.play_track }}
+          releaseName: ${{ needs.gate.outputs.version }}
+          status: completed
+          whatsNewDirectory: play-whatsnew
+          mappingFile: mapping.txt
+
+      - name: Wait before Play upload retry 3
+        if: needs.gate.outputs.needs_aab == 'true' && needs.gate.outputs.play_track != 'none' && steps.play_1.outcome == 'failure' && steps.play_2.outcome == 'failure'
+        shell: bash
+        run: sleep 30
+
+      - name: Upload to Google Play (attempt 3)
+        id: play_3
+        if: needs.gate.outputs.needs_aab == 'true' && needs.gate.outputs.play_track != 'none' && steps.play_1.outcome == 'failure' && steps.play_2.outcome == 'failure'
         continue-on-error: true
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
         with:
@@ -399,7 +439,7 @@ jobs:
         env:
           TRACK: ${{ needs.gate.outputs.play_track }}
           TAG: ${{ needs.gate.outputs.tag }}
-          PLAY_OUTCOME: ${{ steps.play.outcome }}
+          PLAY_OUTCOME: ${{ (steps.play_1.outcome == 'success' || steps.play_2.outcome == 'success' || steps.play_3.outcome == 'success') && 'success' || 'failure' }}
         shell: bash
         run: |
           set -euo pipefail
