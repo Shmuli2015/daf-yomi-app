@@ -32,6 +32,12 @@ export interface PersonalDailyGoalRecord {
   completedAt: string | null;
 }
 
+export interface ReaderPositionRecord {
+  position_key: string;
+  anchor_index: number;
+  updated_at: number;
+}
+
 export type StoreReviewCardStatus = 'rated' | 'dismissed';
 
 export interface SettingsRecord {
@@ -94,4 +100,5 @@ export interface FullBackupInput {
   settings: SettingsInput;
   personalTrackRecords?: PersonalTrackRecord[];
   personalDailyGoals?: PersonalDailyGoalRecord[];
+  readerPositions?: ReaderPositionRecord[];
 }

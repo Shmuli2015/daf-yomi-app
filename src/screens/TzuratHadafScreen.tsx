@@ -30,13 +30,11 @@ import { useReaderTheme } from '../hooks/useReaderTheme';
 import { useReaderLineHeight } from '../hooks/useReaderLineHeight';
 import { useReaderSearch } from '../hooks/useReaderSearch';
 import { useTzuratHadafChrome } from '../hooks/useTzuratHadafChrome';
+import { useTzuratReaderDerivations } from '../hooks/useTzuratReaderDerivations';
 import { getReaderThemePalette } from '../utils/readerTheme';
 import { buildReaderSearchSegments } from '../utils/readerSearchSegments';
 import { useTheme } from '../theme';
 import type { RootStackParamList } from '../navigation/types';
-import { formatDafLabel, normalizeMasechetEn } from '../utils/dafNavigation';
-import { readerDisplayMasechetHe } from '../utils/mishnahOnlySefaria';
-import { SHAS_MASECHTOT } from '../data/shas';
 import { useDafSwipeGesture } from '../hooks/useDafSwipeGesture';
 import { useReaderScrollMemory } from '../hooks/useReaderScrollMemory';
 import { useTzuratLearnedMark } from '../hooks/useTzuratLearnedMark';
@@ -45,12 +43,6 @@ import { createTzuratHadafScreenStyles } from './TzuratHadafScreen.styles';
 
 type Route = RouteProp<RootStackParamList, 'TzuratHadaf'>;
 type Nav = NativeStackNavigationProp<RootStackParamList, 'TzuratHadaf'>;
-
-function getMasechetHe(masechetEn: string, fallback?: string): string | undefined {
-  const normalized = normalizeMasechetEn(masechetEn);
-  const match = SHAS_MASECHTOT.find((m) => m.en === normalized);
-  return match?.he ?? fallback;
-}
 
 export default function TzuratHadafScreen() {
   useReaderKeepAwake();
@@ -80,30 +72,12 @@ export default function TzuratHadafScreen() {
     scrollProgress.value = 0;
   }, [reader.pageKey, scrollProgress]);
 
-  const masechetHe = useMemo(
-    () => getMasechetHe(reader.location.masechetEn, route.params.masechetHe),
-    [reader.location.masechetEn, route.params.masechetHe],
-  );
-
-  const headerMasechetHe = useMemo(
-    () =>
-      readerDisplayMasechetHe(
-        reader.location.masechetEn,
-        reader.location.dafNum,
-        reader.location.amud,
-        masechetHe,
-      ),
-    [reader.location.masechetEn, reader.location.dafNum, reader.location.amud, masechetHe],
-  );
-
-  const locationLabel = useMemo(
-    () =>
-      `${headerMasechetHe ?? reader.location.masechetEn} ${formatDafLabel(
-        reader.location.dafNum,
-        reader.location.amud,
-      )}`,
-    [headerMasechetHe, reader.location.amud, reader.location.dafNum, reader.location.masechetEn],
-  );
+  const { masechetHe, headerMasechetHe, locationLabel } = useTzuratReaderDerivations({
+    masechetEn: reader.location.masechetEn,
+    dafNum: reader.location.dafNum,
+    amud: reader.location.amud,
+    fallbackMasechetHe: route.params.masechetHe,
+  });
 
   const chrome = useTzuratHadafChrome({
     pageKey: reader.pageKey,

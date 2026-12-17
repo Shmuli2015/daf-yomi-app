@@ -2,7 +2,10 @@ import { useEffect, useState, useCallback } from 'react';
 import { initDB } from '../db/database';
 import { useAppStore } from '../store/useAppStore';
 import { cleanupAllApkDownloads } from '../services/apkInstall';
-import { deleteLegacyTzuratHadafCache } from '../services/storageManager';
+import {
+  deleteLegacyTzuratHadafCache,
+  pruneStorageCacheIfNeeded,
+} from '../services/storageManager';
 import { scheduleIdleSequence } from '../utils/scheduleIdleTask';
 
 const MIN_SPLASH_MS = 300;
@@ -40,6 +43,14 @@ export function useAppInitialization() {
       },
       () => {
         void deleteLegacyTzuratHadafCache();
+      },
+      () => {
+        const state = useAppStore.getState();
+        const protectedPrefixes = [
+          state.todayMasechetEn,
+          state.settings?.active_personal_masechet ?? '',
+        ].filter(Boolean);
+        void pruneStorageCacheIfNeeded({ protectedPrefixes });
       },
     ]);
 

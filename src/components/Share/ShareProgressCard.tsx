@@ -7,6 +7,7 @@ import ShareStreakContent from './ShareStreakContent';
 import ShareShasContent from './ShareShasContent';
 import ShareUpcomingMasechetContent from './ShareUpcomingMasechetContent';
 import ShareQuoteContent from './ShareQuoteContent';
+import SharePersonalMasechetContent from './SharePersonalMasechetContent';
 
 interface ShareProgressCardProps {
   data: ShareProgressData;
@@ -53,6 +54,23 @@ const ShareProgressCard = forwardRef<ViewInstance, ShareProgressCardProps>(
             <ShareQuoteContent
               text={data.text}
               sourceLabel={data.sourceLabel}
+              cardTheme={cardTheme}
+            />
+          </ShareFrame>
+        </View>
+      );
+    }
+
+    if (data.variant === 'personal_masechet') {
+      return (
+        <View ref={ref} collapsable={false} onLayout={onLayout}>
+          <ShareFrame cardTheme={cardTheme} categoryBadge="התקדמות במסלול אישי">
+            <SharePersonalMasechetContent
+              masechetHe={data.masechetHe}
+              learnedCount={data.learnedCount}
+              totalPages={data.totalPages}
+              percentage={data.percentage}
+              progress={data.progress}
               cardTheme={cardTheme}
             />
           </ShareFrame>

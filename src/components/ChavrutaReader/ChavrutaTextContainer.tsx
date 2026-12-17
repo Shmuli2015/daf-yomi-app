@@ -314,6 +314,7 @@ const ChavrutaTextContainer = React.memo(function ChavrutaTextContainer({
   return (
     <View style={styles.container}>
       <Animated.FlatList
+        key={positionKey ?? data?.titleHe ?? 'chavruta'}
         ref={scrollViewRef as never}
         data={renderBlocks}
         keyExtractor={extractChavrutaKey}

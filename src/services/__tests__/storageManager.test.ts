@@ -2,6 +2,7 @@ import {
   formatStorageBytes,
   getStorageUsageSummary,
   clearStorageCache,
+  pruneStorageCacheIfNeeded,
 } from '../storageManager';
 import * as FileSystem from 'expo-file-system/legacy';
 import { invalidateSefariaTextMemoryCache } from '../sefariaTextApi';
@@ -113,6 +114,68 @@ describe('storageManager', () => {
       expect(mockDelete).toHaveBeenCalled();
       expect(mockDelete.mock.calls[0][1]).toEqual({ idempotent: true });
       expect(invalidateSefariaTextMemoryCache).toHaveBeenCalled();
+    });
+  });
+
+  describe('pruneStorageCacheIfNeeded', () => {
+    it('does nothing when total size is within maxBytes', async () => {
+      const mockGetInfo = FileSystem.getInfoAsync as jest.Mock;
+      const mockReadDir = FileSystem.readDirectoryAsync as jest.Mock;
+      const mockDelete = FileSystem.deleteAsync as jest.Mock;
+
+      mockGetInfo.mockImplementation(async (path: string) => {
+        if (path.endsWith('.json')) {
+          return { exists: true, size: 100, modificationTime: 1000 };
+        }
+        return { exists: true, isDirectory: true };
+      });
+      mockReadDir.mockImplementation(async (path: string) => {
+        if (path === 'file:///data/user/0/com.masadaf.app/files/sefaria-text/') {
+          return ['berakhot_2a.json'];
+        }
+        return [];
+      });
+
+      const result = await pruneStorageCacheIfNeeded({ maxBytes: 500, targetBytes: 300 });
+      expect(result).toEqual({ deletedCount: 0, freedBytes: 0 });
+      expect(mockDelete).not.toHaveBeenCalled();
+    });
+
+    it('deletes oldest non-protected files until under targetBytes', async () => {
+      const mockGetInfo = FileSystem.getInfoAsync as jest.Mock;
+      const mockReadDir = FileSystem.readDirectoryAsync as jest.Mock;
+      const mockDelete = FileSystem.deleteAsync as jest.Mock;
+
+      mockDelete.mockResolvedValue(undefined);
+      mockGetInfo.mockImplementation(async (path: string) => {
+        if (path.endsWith('berakhot_2a.json')) {
+          return { exists: true, size: 300, modificationTime: 100 };
+        }
+        if (path.endsWith('shabbat_2a.json')) {
+          return { exists: true, size: 300, modificationTime: 200 };
+        }
+        if (path.endsWith('eruvin_2a.json')) {
+          return { exists: true, size: 300, modificationTime: 300 };
+        }
+        return { exists: true, isDirectory: true };
+      });
+      mockReadDir.mockImplementation(async (path: string) => {
+        if (path === 'file:///data/user/0/com.masadaf.app/files/sefaria-text/') {
+          return ['eruvin_2a.json', 'berakhot_2a.json', 'shabbat_2a.json'];
+        }
+        return [];
+      });
+
+      const result = await pruneStorageCacheIfNeeded({
+        maxBytes: 700,
+        targetBytes: 400,
+        protectedPrefixes: ['Berakhot'],
+      });
+
+      expect(result).toEqual({ deletedCount: 2, freedBytes: 600 });
+      expect(mockDelete).toHaveBeenCalledTimes(2);
+      expect(mockDelete.mock.calls[0][0]).toContain('shabbat_2a.json');
+      expect(mockDelete.mock.calls[1][0]).toContain('eruvin_2a.json');
     });
   });
 });

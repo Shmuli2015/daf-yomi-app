@@ -213,10 +213,20 @@ export const createPersonalTrackBannerStyles = (theme: ReturnType<typeof useThem
       gap: 6,
       flexShrink: 0,
     },
-    quickMarkBtnFullWidth: {
-      width: '100%',
-      justifyContent: 'center',
-      paddingVertical: 10,
+    quickMarkBtnStacked: {
+      alignSelf: 'flex-end',
+    },
+    stackedActionsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 10,
+    },
+    stackedActionsRowEnd: {
+      justifyContent: 'flex-end',
+    },
+    inlineAddMasechetBtn: {
+      marginTop: 0,
     },
     quickMarkText: {
       color: theme.colors.white,
@@ -227,6 +237,11 @@ export const createPersonalTrackBannerStyles = (theme: ReturnType<typeof useThem
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
+    },
+    headerActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
     },
     compactCopy: {
       flex: 1,

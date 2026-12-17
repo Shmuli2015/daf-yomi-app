@@ -30,6 +30,7 @@ jest.mock('../../db/database', () => ({
   getSettings: jest.fn().mockReturnValue({}),
   getPersonalTrackRecords: jest.fn().mockReturnValue([]),
   getPersonalDailyGoals: jest.fn().mockReturnValue([]),
+  getAllReaderPositions: jest.fn().mockReturnValue([]),
 }));
 
 import {
@@ -42,6 +43,7 @@ import {
 import { computeBackupDocumentChecksum } from '../../utils/backupChecksum';
 import {
   getAllRecords,
+  getAllReaderPositions,
   getPersonalDailyGoals,
   getPersonalTrackRecords,
   getSettings,
@@ -466,6 +468,47 @@ describe('backup security and validation', () => {
     expect(parsed.ok).toBe(true);
     if (parsed.ok) {
       expect(parsed.data.records[0]?.stop_point).toBe('אמצע עמוד א');
+    }
+  });
+
+  it('preserves readerPositions through buildBackupData and parseBackupJson', () => {
+    (getAllRecords as jest.Mock).mockReturnValue([]);
+    (getSettings as jest.Mock).mockReturnValue({ id: 1, ...validBackupBase.settings });
+    (getPersonalTrackRecords as jest.Mock).mockReturnValue([]);
+    (getPersonalDailyGoals as jest.Mock).mockReturnValue([]);
+    (getAllReaderPositions as jest.Mock).mockReturnValue([
+      { position_key: 'Berakhot:2:a:gemara', anchor_index: 5, updated_at: 1700000000000 },
+    ]);
+
+    const built = buildBackupData();
+    expect(built.backupVersion).toBe(3);
+    expect(built.readerPositions).toEqual([
+      { position_key: 'Berakhot:2:a:gemara', anchor_index: 5, updated_at: 1700000000000 },
+    ]);
+
+    const parsed = parseBackupJson(JSON.stringify(built));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.data.readerPositions).toEqual([
+        { position_key: 'Berakhot:2:a:gemara', anchor_index: 5, updated_at: 1700000000000 },
+      ]);
+    }
+  });
+
+  it('accepts v2 backups without readerPositions', () => {
+    const v2Base = {
+      ...validBackupBase,
+      backupVersion: 2,
+    };
+    const signed = {
+      ...v2Base,
+      checksum: computeBackupDocumentChecksum(v2Base),
+    };
+    const parsed = parseBackupJson(JSON.stringify(signed));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.data.backupVersion).toBe(2);
+      expect(parsed.data.readerPositions).toBeUndefined();
     }
   });
 });

@@ -43,11 +43,21 @@ export type QuoteShareData = {
   sourceLabel?: string;
 };
 
+export type PersonalMasechetShareData = {
+  variant: 'personal_masechet';
+  masechetHe: string;
+  learnedCount: number;
+  totalPages: number;
+  percentage: string;
+  progress: number;
+};
+
 export type ShareProgressData =
   | StreakShareData
   | ShasShareData
   | UpcomingMasechetShareData
-  | QuoteShareData;
+  | QuoteShareData
+  | PersonalMasechetShareData;
 
 function waitForIdle(): Promise<void> {
   return new Promise((resolve) => {

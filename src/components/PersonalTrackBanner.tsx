@@ -13,8 +13,11 @@ import PersonalTrackOverviewCard from './PersonalTrack/PersonalTrackOverviewCard
 import PersonalTrackAddMasechetButton from './PersonalTrack/PersonalTrackAddMasechetButton';
 import AccordionSlideContent from './AccordionSlideContent';
 import DafMarkMenuModal from './DafMarkMenuModal';
+import ShareIconButton from './Share/ShareIconButton';
+import SharePreviewModal from './Share/SharePreviewModal';
 import { useGuideSectionAnimation } from './Guide/useGuideSectionAnimation';
 import type { PersonalTrackRecord } from '../db/database';
+import type { PersonalMasechetShareData } from '../utils/shareProgressImage';
 
 interface PersonalTrackBannerProps {
   activeMasechetEn: string | null;
@@ -46,6 +49,7 @@ export default function PersonalTrackBanner({
   const setPersonalDafStudyStatus = useAppStore((s) => s.setPersonalDafStudyStatus);
   const setPersonalDafStopPoint = useAppStore((s) => s.setPersonalDafStopPoint);
   const [showMarkModal, setShowMarkModal] = useState(false);
+  const [shareVisible, setShareVisible] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const { animatedChevronStyle } = useGuideSectionAnimation(expanded);
 
@@ -90,6 +94,15 @@ export default function PersonalTrackBanner({
       ? `הדף הבא ${nextDafGematria} (${stopPointSummary})`
       : `הדף הבא ${nextDafGematria}`
     : 'המסכת הושלמה';
+
+  const shareData: PersonalMasechetShareData = {
+    variant: 'personal_masechet',
+    masechetHe: masechet.he,
+    learnedCount,
+    totalPages,
+    percentage: String(percentage),
+    progress: totalPages > 0 ? learnedCount / totalPages : 0,
+  };
 
   return (
     <View style={styles.outerContainer}>
@@ -141,20 +154,25 @@ export default function PersonalTrackBanner({
                 )}
               </View>
               <Text style={styles.masechetTitle}>מסכת {masechet.he}</Text>
-              <Text style={styles.compactMeta}>{compactMeta}</Text>
+              {!expanded && <Text style={styles.compactMeta}>{compactMeta}</Text>}
             </View>
           </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => setExpanded((open) => !open)}
-            style={styles.collapseBtn}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={expanded ? 'כווץ מסלול אישי' : 'הרחב מסלול אישי'}
-          >
-            <Animated.View style={animatedChevronStyle}>
-              <Ionicons name="chevron-down" size={18} color={theme.colors.accent} />
-            </Animated.View>
-          </TouchableOpacity>
+          <View style={styles.headerActions}>
+            {expanded && (
+              <ShareIconButton onPress={() => setShareVisible(true)} />
+            )}
+            <TouchableOpacity
+              onPress={() => setExpanded((open) => !open)}
+              style={styles.collapseBtn}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={expanded ? 'כווץ מסלול אישי' : 'הרחב מסלול אישי'}
+            >
+              <Animated.View style={animatedChevronStyle}>
+                <Ionicons name="chevron-down" size={18} color={theme.colors.accent} />
+              </Animated.View>
+            </TouchableOpacity>
+          </View>
         </View>
 
         <AccordionSlideContent isExpanded={expanded}>
@@ -220,28 +238,52 @@ export default function PersonalTrackBanner({
                 </View>
               )}
 
-              {nextDafNum && !hideMarkButton && (
+              {nextDafNum && !hideMarkButton && !isNextDafPartial && (
                 <TouchableOpacity
-                  style={[
-                    styles.quickMarkBtn,
-                    isNextDafPartial && styles.quickMarkBtnFullWidth,
-                  ]}
+                  style={styles.quickMarkBtn}
                   onPress={() => onToggleDafLearned(masechet.en, nextDafNum)}
                   onLongPress={() => setShowMarkModal(true)}
                   activeOpacity={0.8}
                 >
                   <Ionicons
-                    name={isNextDafPartial ? 'checkmark-circle' : 'checkmark-done'}
+                    name="checkmark-done"
                     size={16}
                     color={theme.colors.white}
                   />
-                  <Text style={styles.quickMarkText}>
-                    {isNextDafPartial ? 'סיימתי את הדף!' : 'סמן כנלמד'}
-                  </Text>
+                  <Text style={styles.quickMarkText}>סמן כנלמד</Text>
                 </TouchableOpacity>
               )}
+
+              {nextDafNum && !hideMarkButton && isNextDafPartial && (
+                <View
+                  style={[
+                    styles.stackedActionsRow,
+                    !showAddMasechet && styles.stackedActionsRowEnd,
+                  ]}
+                >
+                  {showAddMasechet && (
+                    <PersonalTrackAddMasechetButton
+                      onPress={onSelectMasechetPress}
+                      style={styles.inlineAddMasechetBtn}
+                    />
+                  )}
+                  <TouchableOpacity
+                    style={[styles.quickMarkBtn, styles.quickMarkBtnStacked]}
+                    onPress={() => onToggleDafLearned(masechet.en, nextDafNum)}
+                    onLongPress={() => setShowMarkModal(true)}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={16}
+                      color={theme.colors.white}
+                    />
+                    <Text style={styles.quickMarkText}>סיימתי את הדף!</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
-            {showAddMasechet && (
+            {showAddMasechet && !(nextDafNum && !hideMarkButton && isNextDafPartial) && (
               <PersonalTrackAddMasechetButton onPress={onSelectMasechetPress} />
             )}
           </View>
@@ -287,6 +329,12 @@ export default function PersonalTrackBanner({
           onCancel={() => setShowMarkModal(false)}
         />
       )}
+
+      <SharePreviewModal
+        visible={shareVisible}
+        onClose={() => setShareVisible(false)}
+        data={shareData}
+      />
     </View>
   );
 }
