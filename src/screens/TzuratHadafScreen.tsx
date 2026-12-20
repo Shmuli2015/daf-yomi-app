@@ -33,6 +33,7 @@ import { useTzuratHadafChrome } from '../hooks/useTzuratHadafChrome';
 import { useTzuratReaderDerivations } from '../hooks/useTzuratReaderDerivations';
 import { getReaderThemePalette } from '../utils/readerTheme';
 import { buildReaderSearchSegments } from '../utils/readerSearchSegments';
+import { isAmudAvailable } from '../utils/shas';
 import { useTheme } from '../theme';
 import type { RootStackParamList } from '../navigation/types';
 import { useDafSwipeGesture } from '../hooks/useDafSwipeGesture';
@@ -199,10 +200,16 @@ export default function TzuratHadafScreen() {
 
   const fabBottomOffset = chrome.autoScrollActive ? 88 : chrome.isFullscreen ? 76 : 24;
 
+  const hasAmudB = useMemo(
+    () => isAmudAvailable(reader.location.masechetEn, reader.location.dafNum, 'b'),
+    [reader.location.masechetEn, reader.location.dafNum],
+  );
+
   const pageFooter = useMemo(
     () => (
       <ReaderPageFooter
         amud={reader.location.amud}
+        hasAmudB={hasAmudB}
         canNextAmud={canNextAmud}
         canNextDaf={canNextDaf}
         canMarkLearned={learnedMark.canMarkLearned}
@@ -213,7 +220,7 @@ export default function TzuratHadafScreen() {
         onMarkLearned={learnedMark.handleToggleLearned}
         onMarkHalfAmudA={
           learnedMark.usesTrackPicker
-            ? () => learnedMark.setShowTrackPicker(true)
+            ? () => learnedMark.openTrackPicker('halfA')
             : learnedMark.handleSelectHalfA
         }
       />
@@ -223,6 +230,7 @@ export default function TzuratHadafScreen() {
       canNextDaf,
       handleNextAmud,
       handleNextDaf,
+      hasAmudB,
       learnedMark,
       reader.location.amud,
       readerPalette,
@@ -256,7 +264,7 @@ export default function TzuratHadafScreen() {
             onPressTitle={() => chrome.setShowQuickJumpModal(true)}
             onLongPressLearned={() => {
               if (learnedMark.usesTrackPicker) {
-                learnedMark.setShowTrackPicker(true);
+                learnedMark.openTrackPicker('full');
               } else {
                 chrome.setShowMarkMenu(true);
               }
@@ -471,6 +479,7 @@ export default function TzuratHadafScreen() {
         dafNum={reader.location.dafNum}
         amud={reader.location.amud}
         showTrackPicker={learnedMark.showTrackPicker}
+        trackPickerMode={learnedMark.trackPickerMode}
         dafYomiStatus={learnedMark.dafYomiStatus}
         personalStatus={learnedMark.personalStatus}
         dafYomiPartialAmud={learnedMark.dafYomiPartialAmud}

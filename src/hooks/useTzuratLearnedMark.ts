@@ -14,6 +14,8 @@ import { isPersonalOnlyMode } from '../utils/studyFocusMode';
 import { SHAS_MASECHTOT, numberToGematria } from '../data/shas';
 import { triggerImpact } from '../utils/haptics';
 
+export type TrackPickerMode = 'full' | 'halfA';
+
 interface UseTzuratLearnedMarkParams {
   masechetEn: string;
   masechetHe?: string;
@@ -29,6 +31,7 @@ export function useTzuratLearnedMark({
   const [showSiyumModal, setShowSiyumModal] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const [showTrackPicker, setShowTrackPicker] = useState(false);
+  const [trackPickerMode, setTrackPickerMode] = useState<TrackPickerMode>('full');
   const [showHalfMenuInPicker, setShowHalfMenuInPicker] = useState(false);
   const [showStopPointModal, setShowStopPointModal] = useState(false);
   const [storedPendingTrack, setPendingTrack] = useState<StudyTrackMode>('dafYomi');
@@ -230,6 +233,34 @@ export function useTzuratLearnedMark({
     ],
   );
 
+  const markHalfOnTrack = useCallback(
+    (mode: StudyTrackMode, amud: 'a' | 'b') => {
+      void triggerImpact('light');
+      if (mode === 'personal') {
+        markPersonalPartialAmud(masechetEn, dafNum, amud);
+        return;
+      }
+      if (dateStr && dafYomiMasechetHe) {
+        markPartialAmud(dateStr, dafYomiMasechetHe, dafHeStr, amud);
+      }
+    },
+    [
+      masechetEn,
+      dafNum,
+      dateStr,
+      dafYomiMasechetHe,
+      dafHeStr,
+      markPersonalPartialAmud,
+      markPartialAmud,
+    ],
+  );
+
+  const openTrackPicker = useCallback((mode: TrackPickerMode = 'full') => {
+    setTrackPickerMode(mode);
+    setShowHalfMenuInPicker(false);
+    setShowTrackPicker(true);
+  }, []);
+
   const handleToggleLearned = useCallback(() => {
     if (!canMarkLearned) return;
 
@@ -243,7 +274,7 @@ export function useTzuratLearnedMark({
     }
 
     if (personalEnabled) {
-      setShowTrackPicker(true);
+      openTrackPicker('full');
       return;
     }
 
@@ -288,16 +319,22 @@ export function useTzuratLearnedMark({
 
   const handleSelectTrack = useCallback(
     (mode: StudyTrackMode) => {
+      const pickerMode = trackPickerMode;
       setShowTrackPicker(false);
+      setTrackPickerMode('full');
       const status = mode === 'personal' ? personalStatus : dafYomiStatus;
       if (status === 'learned') {
         setPendingTrack(mode);
         setShowConfirm(true);
         return;
       }
+      if (pickerMode === 'halfA') {
+        markHalfOnTrack(mode, 'a');
+        return;
+      }
       markFullOnTrack(mode);
     },
-    [personalStatus, dafYomiStatus, markFullOnTrack],
+    [trackPickerMode, personalStatus, dafYomiStatus, markHalfOnTrack, markFullOnTrack],
   );
 
   const handleOpenHalfMenuForTrack = useCallback((mode: StudyTrackMode) => {
@@ -307,6 +344,7 @@ export function useTzuratLearnedMark({
 
   const closeTrackPicker = useCallback(() => {
     setShowTrackPicker(false);
+    setTrackPickerMode('full');
     setShowHalfMenuInPicker(false);
   }, []);
 
@@ -315,44 +353,12 @@ export function useTzuratLearnedMark({
   }, [markFullOnTrack, pendingTrack]);
 
   const handleSelectHalfA = useCallback(() => {
-    void triggerImpact('light');
-    if (pendingTrack === 'personal') {
-      markPersonalPartialAmud(masechetEn, dafNum, 'a');
-      return;
-    }
-    if (dateStr && dafYomiMasechetHe) {
-      markPartialAmud(dateStr, dafYomiMasechetHe, dafHeStr, 'a');
-    }
-  }, [
-    pendingTrack,
-    masechetEn,
-    dafNum,
-    dateStr,
-    dafYomiMasechetHe,
-    dafHeStr,
-    markPersonalPartialAmud,
-    markPartialAmud,
-  ]);
+    markHalfOnTrack(pendingTrack, 'a');
+  }, [markHalfOnTrack, pendingTrack]);
 
   const handleSelectHalfB = useCallback(() => {
-    void triggerImpact('light');
-    if (pendingTrack === 'personal') {
-      markPersonalPartialAmud(masechetEn, dafNum, 'b');
-      return;
-    }
-    if (dateStr && dafYomiMasechetHe) {
-      markPartialAmud(dateStr, dafYomiMasechetHe, dafHeStr, 'b');
-    }
-  }, [
-    pendingTrack,
-    masechetEn,
-    dafNum,
-    dateStr,
-    dafYomiMasechetHe,
-    dafHeStr,
-    markPersonalPartialAmud,
-    markPartialAmud,
-  ]);
+    markHalfOnTrack(pendingTrack, 'b');
+  }, [markHalfOnTrack, pendingTrack]);
 
   const handleSaveStopPoint = useCallback((note: string | null) => {
     void triggerImpact('light');
@@ -437,6 +443,8 @@ export function useTzuratLearnedMark({
     handleConfirmUnmark,
     requestUnmarkPending,
     showTrackPicker,
+    trackPickerMode,
+    openTrackPicker,
     setShowTrackPicker,
     showStopPointModal,
     setShowStopPointModal,

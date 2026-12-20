@@ -5,6 +5,7 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useAppStore } from '../store/useAppStore';
 import { getDafDayYesterday } from '../utils/dafDayBoundary';
 import { SHAS_MASECHTOT } from '../data/shas';
+import { isAmudAvailable } from '../utils/shas';
 import { triggerSelection } from '../utils/haptics';
 import type { RootStackParamList, MainTabParamList } from '../navigation/types';
 
@@ -50,11 +51,13 @@ export function useHomeScreenActions({
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   const handleOpenTzuratHadaf = useCallback(() => {
+    const canContinueAmudB =
+      partialAmud === 'a' && isAmudAvailable(todayMasechetEn, todayDafNumValue, 'b');
     rootNavigation.navigate('TzuratHadaf', {
       masechetEn: todayMasechetEn,
       masechetHe: todayMasechet,
       dafNum: todayDafNumValue,
-      amud: partialAmud === 'a' ? 'b' : todayAmud,
+      amud: canContinueAmudB ? 'b' : todayAmud,
     });
   }, [rootNavigation, todayMasechetEn, todayMasechet, todayDafNumValue, todayAmud, partialAmud]);
 

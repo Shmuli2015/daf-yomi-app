@@ -8,6 +8,7 @@ import { createReaderPageFooterStyles } from './ReaderPageFooter.styles';
 
 export interface ReaderPageFooterProps {
   amud: Amud;
+  hasAmudB?: boolean;
   canNextAmud: boolean;
   canNextDaf: boolean;
   canMarkLearned: boolean;
@@ -21,6 +22,7 @@ export interface ReaderPageFooterProps {
 
 export default function ReaderPageFooter({
   amud,
+  hasAmudB = true,
   canNextAmud,
   canNextDaf,
   canMarkLearned,
@@ -36,7 +38,7 @@ export default function ReaderPageFooter({
   const onAccent = LIGHT_THEME.colors.surface;
   const isLearned = studyStatus === 'learned';
 
-  if (amud === 'a') {
+  if (amud === 'a' && hasAmudB) {
     if (!canNextAmud && !canMarkLearned) return null;
     return (
       <View

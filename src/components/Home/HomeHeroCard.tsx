@@ -24,6 +24,7 @@ interface HomeHeroCardProps {
   isFuture?: boolean;
   studyStatus?: 'none' | 'partial' | 'learned';
   partialAmud?: 'a' | 'b' | null;
+  hasAmudB?: boolean;
   stopPoint?: string | null;
   showHalfDafTip?: boolean;
   masechetProgressPct?: number;
@@ -55,6 +56,7 @@ const HomeHeroCard = React.memo(function HomeHeroCard({
   isFuture = false,
   studyStatus = 'none',
   partialAmud = null,
+  hasAmudB = true,
   stopPoint = null,
   showHalfDafTip = false,
   masechetProgressPct = 0,
@@ -89,7 +91,8 @@ const HomeHeroCard = React.memo(function HomeHeroCard({
       ? 'למדתי מראש'
       : 'סמן כנלמד';
 
-  const studyLabel = partialAmud === 'a' ? 'המשך לימוד (עמוד ב׳)' : 'לימוד הדף';
+  const studyLabel =
+    partialAmud === 'a' && hasAmudB ? 'המשך לימוד (עמוד ב׳)' : 'לימוד הדף';
 
   const markScale = useSharedValue(1);
   const triggerMarkAnim = () => {
