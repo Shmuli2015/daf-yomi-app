@@ -1,8 +1,8 @@
 import { StyleSheet } from 'react-native';
 import type { Theme } from '../../theme';
-import { getShareCardPalette } from '../Share/shareCardTheme';
+import { getShareCardPalette } from './shareCardTheme';
 
-export function createSiyumShareCardStyles(theme: Theme, isDark: boolean) {
+export function createShareSiyumContentStyles(theme: Theme, isDark: boolean) {
   const palette = getShareCardPalette(theme, isDark);
   const textColor = palette.textPrimary;
   const mutedColor = palette.textSecondary;

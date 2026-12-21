@@ -1,6 +1,5 @@
 import { StyleSheet } from 'react-native';
 import type { Theme } from '../../theme';
-import { CARD_SIZE } from '../../utils/shareProgressImage';
 
 export function createSiyumModalStyles(theme: Theme) {
   return StyleSheet.create({
@@ -90,21 +89,10 @@ export function createSiyumModalStyles(theme: Theme) {
       paddingVertical: 14,
       gap: 8,
     },
-    shareButtonDisabled: {
-      opacity: 0.85,
-    },
     shareButtonText: {
       fontSize: 16,
       fontWeight: '700',
       color: theme.colors.surface,
-    },
-    captureHost: {
-      position: 'absolute',
-      left: -10000,
-      top: 0,
-      width: CARD_SIZE,
-      height: CARD_SIZE,
-      opacity: 1,
     },
     closeButton: {
       alignItems: 'center',

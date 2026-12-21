@@ -8,6 +8,7 @@ import ShareShasContent from './ShareShasContent';
 import ShareUpcomingMasechetContent from './ShareUpcomingMasechetContent';
 import ShareQuoteContent from './ShareQuoteContent';
 import SharePersonalMasechetContent from './SharePersonalMasechetContent';
+import ShareSiyumContent from './ShareSiyumContent';
 
 interface ShareProgressCardProps {
   data: ShareProgressData;
@@ -71,6 +72,20 @@ const ShareProgressCard = forwardRef<ViewInstance, ShareProgressCardProps>(
               totalPages={data.totalPages}
               percentage={data.percentage}
               progress={data.progress}
+              cardTheme={cardTheme}
+            />
+          </ShareFrame>
+        </View>
+      );
+    }
+
+    if (data.variant === 'siyum') {
+      return (
+        <View ref={ref} collapsable={false} onLayout={onLayout}>
+          <ShareFrame cardTheme={cardTheme} categoryBadge="סיום מסכת ש״ס">
+            <ShareSiyumContent
+              masechetHe={data.masechetHe}
+              totalPages={data.totalPages}
               cardTheme={cardTheme}
             />
           </ShareFrame>
