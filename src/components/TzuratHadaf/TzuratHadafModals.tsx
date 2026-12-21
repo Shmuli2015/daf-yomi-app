@@ -12,6 +12,7 @@ import SiyumModal from '../Siyum/SiyumModal';
 import SupportFormModal from '../SupportForm/SupportFormModal';
 import TzuratMarkTrackModal from './TzuratMarkTrackModal';
 import TzuratStopPointModal from './TzuratStopPointModal';
+import type { TrackPickerMode } from '../../hooks/useTzuratLearnedMark';
 
 type TrackStudyStatus = 'learned' | 'partial' | 'none';
 
@@ -21,6 +22,7 @@ export interface TzuratHadafModalsProps {
   dafNum: number;
   amud: 'a' | 'b';
   showTrackPicker: boolean;
+  trackPickerMode: TrackPickerMode;
   dafYomiStatus: TrackStudyStatus;
   personalStatus: TrackStudyStatus;
   dafYomiPartialAmud: AmudSide | null;
@@ -68,6 +70,7 @@ export default function TzuratHadafModals({
   dafNum,
   amud,
   showTrackPicker,
+  trackPickerMode,
   dafYomiStatus,
   personalStatus,
   dafYomiPartialAmud,
@@ -110,6 +113,7 @@ export default function TzuratHadafModals({
     <>
       <TzuratMarkTrackModal
         visible={showTrackPicker}
+        mode={trackPickerMode}
         dafYomiStatus={dafYomiStatus}
         personalStatus={personalStatus}
         dafYomiPartialAmud={dafYomiPartialAmud}

@@ -25,6 +25,7 @@ interface HomeHeaderProps {
   onMarkPartialA?: () => void;
   onMarkPartialB?: () => void;
   partialAmud?: 'a' | 'b' | null;
+  hasAmudB?: boolean;
   stopPoint?: string | null;
   onSaveStopPoint?: (note: string | null) => void;
   showHalfDafTip?: boolean;
@@ -59,6 +60,7 @@ const HomeHeader = React.memo(function HomeHeader({
   onMarkPartialA,
   onMarkPartialB,
   partialAmud = null,
+  hasAmudB = true,
   stopPoint = null,
   onSaveStopPoint,
   showHalfDafTip = false,
@@ -151,6 +153,7 @@ const HomeHeader = React.memo(function HomeHeader({
             isFuture={isFuture}
             studyStatus={studyStatus}
             partialAmud={partialAmud}
+            hasAmudB={hasAmudB}
             stopPoint={stopPoint}
             showHalfDafTip={showHalfDafTip}
             masechetProgressPct={masechetProgressPct}

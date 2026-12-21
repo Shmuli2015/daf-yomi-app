@@ -4,11 +4,13 @@ import BottomSheetModal from '../BottomSheetModal';
 import DafMarkMenuContent, { type DafMarkMenuContentProps } from '../DafMarkMenuContent';
 import { useTheme } from '../../theme';
 import type { AmudSide } from '../../utils/dafStatus';
+import type { TrackPickerMode } from '../../hooks/useTzuratLearnedMark';
 import TzuratMarkTrackOption from './TzuratMarkTrackOption';
 import { createTzuratMarkTrackModalStyles } from './TzuratMarkTrackModal.styles';
 
 interface TzuratMarkTrackModalProps {
   visible: boolean;
+  mode?: TrackPickerMode;
   dafYomiStatus: 'none' | 'partial' | 'learned';
   personalStatus: 'none' | 'partial' | 'learned';
   dafYomiPartialAmud?: AmudSide | null;
@@ -24,6 +26,7 @@ interface TzuratMarkTrackModalProps {
 
 export default function TzuratMarkTrackModal({
   visible,
+  mode = 'full',
   dafYomiStatus,
   personalStatus,
   dafYomiPartialAmud = null,
@@ -39,6 +42,8 @@ export default function TzuratMarkTrackModal({
   const theme = useTheme();
   const styles = useMemo(() => createTzuratMarkTrackModalStyles(theme), [theme]);
 
+  const isHalfA = mode === 'halfA';
+
   return (
     <BottomSheetModal visible={visible} onClose={onCancel}>
       {halfMenu ? <DafMarkMenuContent {...halfMenu} /> : null}
@@ -47,7 +52,9 @@ export default function TzuratMarkTrackModal({
         pointerEvents={halfMenu ? 'none' : 'auto'}
       >
           <Text style={styles.title}>סימון לימוד</Text>
-          <Text style={styles.subtitle}>באיזה מסלול לסמן את הדף?</Text>
+          <Text style={styles.subtitle}>
+            {isHalfA ? 'באיזה מסלול לסמן את עמוד א׳?' : 'באיזה מסלול לסמן את הדף?'}
+          </Text>
 
           {canMarkDafYomi && (
             <TzuratMarkTrackOption
@@ -55,6 +62,7 @@ export default function TzuratMarkTrackModal({
               title="דף יומי"
               status={dafYomiStatus}
               partialAmud={dafYomiPartialAmud}
+              mode={mode}
               onPress={onSelectDafYomi}
               onLongPress={onLongPressDafYomi}
               styles={styles}
@@ -66,12 +74,17 @@ export default function TzuratMarkTrackModal({
             title="לימוד אישי"
             status={personalStatus}
             partialAmud={personalPartialAmud}
+            mode={mode}
             onPress={onSelectPersonal}
             onLongPress={onLongPressPersonal}
             styles={styles}
           />
 
-          <Text style={styles.hint}>לחיצה ארוכה על מסלול תפתח סימון חצי דף</Text>
+          <Text style={styles.hint}>
+            {isHalfA
+              ? 'לחיצה קצרה מסמנת עמוד א׳ · לחיצה ארוכה לעוד אפשרויות'
+              : 'לחיצה ארוכה על מסלול תפתח סימון חצי דף'}
+          </Text>
 
           <TouchableOpacity style={styles.cancelButton} onPress={onCancel} activeOpacity={0.7}>
             <Text style={styles.cancelText}>סגור</Text>

@@ -15,6 +15,7 @@ import HomeStoreReviewCard from '../components/Home/HomeStoreReviewCard';
 import HomeUpcomingMasechetBanner from '../components/Home/HomeUpcomingMasechetBanner';
 import { createHomeScreenStyles } from '../components/Home/homeScreen.styles';
 import { formatProgressCount } from '../utils/dafStatus';
+import { isAmudAvailable } from '../utils/shas';
 import { getUpcomingMasechetInfo } from '../utils/upcomingMasechet';
 import { useHomeMarking } from '../hooks/useHomeMarking';
 import { useHomeScreenModals } from '../hooks/useHomeScreenModals';
@@ -190,6 +191,7 @@ export default function DafYomiHomeScreen({ navigation }: DafYomiHomeScreenProps
             onMarkPartialA={handleMarkPartialA}
             onMarkPartialB={handleMarkPartialB}
             partialAmud={partialAmud}
+            hasAmudB={isAmudAvailable(todayMasechetEn, todayDafNumValue, 'b')}
             stopPoint={stopPoint}
             onSaveStopPoint={handleSaveStopPoint}
             showHalfDafTip={showHalfDafTip}
