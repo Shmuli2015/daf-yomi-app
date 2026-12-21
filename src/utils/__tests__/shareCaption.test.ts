@@ -14,7 +14,7 @@ describe('shareCaption', () => {
     });
     expect(text).toContain('14 ימים ברצף');
     expect(text).toContain('י״ג ניסן תשפ״ז');
-    expect(text).not.toContain('—');
+    expect(text).not.toContain('\u2014');
   });
 
   it('builds default text for shas share', () => {
