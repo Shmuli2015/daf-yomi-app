@@ -24,14 +24,21 @@ import {
 import { clampReaderViewMode, READER_VIEW_MODE_DEFAULT } from '../utils/readerViewMode';
 import { db } from './connection';
 import {
+  DEFAULT_SHARE_ASPECT_RATIO,
+  normalizeShareAspectRatio,
+  type ShareAspectRatio,
+} from '../utils/shareAspectRatio';
+import {
   ensureReaderFontSizeColumn,
   ensureReaderLineHeightColumn,
   ensureReaderThemeColumn,
+  ensureSharePreferencesColumns,
 } from './migrations';
 import type { SettingsRecord, StoreReviewCardStatus } from './types';
 
 export function getSettings(): SettingsRecord {
   ensureReaderFontSizeColumn();
+  ensureSharePreferencesColumns();
   let row = db.getFirstSync('SELECT * FROM settings WHERE id = 1') as SettingsRecord | null;
   if (!row) {
     db.runSync(
@@ -97,6 +104,9 @@ export function createDefaultSettingsRecord(): SettingsRecord {
     auto_backup_directory_uri: null,
     auto_backup_failed: 0,
     auto_backup_issue: null,
+    share_aspect_ratio: DEFAULT_SHARE_ASPECT_RATIO,
+    share_include_text: 1,
+    share_include_store_link: 1,
   };
 }
 
@@ -142,6 +152,9 @@ function normalizeSettingsRecord(row: SettingsRecord): SettingsRecord {
     auto_backup_directory_uri: row.auto_backup_directory_uri || null,
     auto_backup_failed: row.auto_backup_failed === 1 ? 1 : 0,
     auto_backup_issue: normalizeAutoBackupIssue(row.auto_backup_issue),
+    share_aspect_ratio: normalizeShareAspectRatio(row.share_aspect_ratio),
+    share_include_text: row.share_include_text === 0 ? 0 : 1,
+    share_include_store_link: row.share_include_store_link === 0 ? 0 : 1,
   };
 }
 
@@ -393,4 +406,21 @@ export function setPersonalPaceConfig(config: PersonalPaceConfig) {
   db.runSync('UPDATE settings SET personal_pace_config = ? WHERE id = 1', [
     serializePersonalPaceConfig(config),
   ]);
+}
+
+export function setShareAspectRatio(aspectRatio: ShareAspectRatio) {
+  ensureSharePreferencesColumns();
+  db.runSync('UPDATE settings SET share_aspect_ratio = ? WHERE id = 1', [
+    normalizeShareAspectRatio(aspectRatio),
+  ]);
+}
+
+export function setShareIncludeText(enabled: boolean) {
+  ensureSharePreferencesColumns();
+  db.runSync('UPDATE settings SET share_include_text = ? WHERE id = 1', [enabled ? 1 : 0]);
+}
+
+export function setShareIncludeStoreLink(enabled: boolean) {
+  ensureSharePreferencesColumns();
+  db.runSync('UPDATE settings SET share_include_store_link = ? WHERE id = 1', [enabled ? 1 : 0]);
 }

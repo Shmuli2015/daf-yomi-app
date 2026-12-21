@@ -3,11 +3,13 @@ import { db } from './connection';
 let readerFontSizeChecked = false;
 let readerThemeChecked = false;
 let readerLineHeightChecked = false;
+let sharePreferencesChecked = false;
 
 export function resetMigrationColumnChecks() {
   readerFontSizeChecked = false;
   readerThemeChecked = false;
   readerLineHeightChecked = false;
+  sharePreferencesChecked = false;
 }
 
 export function migrateDailyDafColumns() {
@@ -67,4 +69,19 @@ export function ensureReaderLineHeightColumn() {
     db.execSync("ALTER TABLE settings ADD COLUMN reader_line_height TEXT DEFAULT 'normal';");
   }
   readerLineHeightChecked = true;
+}
+
+export function ensureSharePreferencesColumns() {
+  if (sharePreferencesChecked) return;
+  const columns = getSettingsColumnNames();
+  if (!columns.includes('share_aspect_ratio')) {
+    db.execSync("ALTER TABLE settings ADD COLUMN share_aspect_ratio TEXT DEFAULT '1:1';");
+  }
+  if (!columns.includes('share_include_text')) {
+    db.execSync('ALTER TABLE settings ADD COLUMN share_include_text INTEGER DEFAULT 1;');
+  }
+  if (!columns.includes('share_include_store_link')) {
+    db.execSync('ALTER TABLE settings ADD COLUMN share_include_store_link INTEGER DEFAULT 1;');
+  }
+  sharePreferencesChecked = true;
 }

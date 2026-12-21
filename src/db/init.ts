@@ -7,7 +7,7 @@ import {
   resetMigrationColumnChecks,
 } from './migrations';
 
-const CURRENT_SCHEMA_VERSION = 3;
+const CURRENT_SCHEMA_VERSION = 4;
 let walConfigured = false;
 
 function readUserVersion(): number {
@@ -218,6 +218,15 @@ export function initDB() {
   }
   if (!columns.includes('auto_backup_issue')) {
     db.execSync('ALTER TABLE settings ADD COLUMN auto_backup_issue TEXT DEFAULT NULL;');
+  }
+  if (!columns.includes('share_aspect_ratio')) {
+    db.execSync("ALTER TABLE settings ADD COLUMN share_aspect_ratio TEXT DEFAULT '1:1';");
+  }
+  if (!columns.includes('share_include_text')) {
+    db.execSync('ALTER TABLE settings ADD COLUMN share_include_text INTEGER DEFAULT 1;');
+  }
+  if (!columns.includes('share_include_store_link')) {
+    db.execSync('ALTER TABLE settings ADD COLUMN share_include_store_link INTEGER DEFAULT 1;');
   }
 
   db.execSync(`

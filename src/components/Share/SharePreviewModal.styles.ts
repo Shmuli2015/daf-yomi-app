@@ -1,15 +1,15 @@
 import { StyleSheet } from 'react-native';
 import type { Theme } from '../../theme';
-import { CARD_SIZE } from '../../utils/shareProgressImage';
 
-export const PREVIEW_SIZE = 310;
-export const PREVIEW_SCALE = PREVIEW_SIZE / CARD_SIZE;
+export const SHARE_PREVIEW_MAX_WIDTH = 310;
+export const SHARE_PREVIEW_MAX_HEIGHT = 280;
 
 export function createSharePreviewModalStyles(theme: Theme) {
   return StyleSheet.create({
-    content: {
+    scrollContent: {
       alignItems: 'center',
       paddingTop: 12,
+      paddingBottom: 4,
       direction: 'rtl',
     },
     closeBtn: {
@@ -23,7 +23,7 @@ export function createSharePreviewModalStyles(theme: Theme) {
       color: theme.colors.textPrimary,
       fontSize: 20,
       fontWeight: '900',
-      marginBottom: 16,
+      marginBottom: 14,
       textAlign: 'center',
     },
     segmentedControl: {
@@ -33,7 +33,7 @@ export function createSharePreviewModalStyles(theme: Theme) {
       padding: 3,
       borderWidth: 1,
       borderColor: theme.colors.border,
-      marginBottom: 16,
+      marginBottom: 10,
       position: 'relative',
       direction: 'ltr',
       width: 280,
@@ -60,7 +60,7 @@ export function createSharePreviewModalStyles(theme: Theme) {
       backgroundColor: theme.colors.surface,
     },
     segmentText: {
-      fontSize: 14,
+      fontSize: 13,
       fontWeight: '700',
       color: theme.colors.textMuted,
     },
@@ -68,12 +68,17 @@ export function createSharePreviewModalStyles(theme: Theme) {
       color: theme.colors.accent,
       fontWeight: '800',
     },
+    previewContainer: {
+      height: SHARE_PREVIEW_MAX_HEIGHT,
+      width: '100%',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 4,
+      marginBottom: 14,
+    },
     previewWrapper: {
-      width: PREVIEW_SIZE,
-      height: PREVIEW_SIZE,
       overflow: 'hidden',
       borderRadius: theme.radius.lg,
-      marginBottom: 20,
       borderWidth: 1.5,
       borderColor: theme.colors.cardFrameBorder,
       alignItems: 'center',
@@ -81,10 +86,10 @@ export function createSharePreviewModalStyles(theme: Theme) {
       backgroundColor: theme.colors.surface,
       ...theme.shadow.cardMedium,
     },
-    previewScaler: {
-      width: CARD_SIZE,
-      height: CARD_SIZE,
-      transform: [{ scale: PREVIEW_SCALE }],
+    togglesGroup: {
+      width: '100%',
+      gap: 8,
+      marginBottom: 16,
     },
     shareButton: {
       minWidth: 220,
@@ -120,8 +125,6 @@ export function createSharePreviewModalStyles(theme: Theme) {
       position: 'absolute',
       left: -10000,
       top: 0,
-      width: CARD_SIZE,
-      height: CARD_SIZE,
       opacity: 1,
     },
   });

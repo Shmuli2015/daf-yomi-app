@@ -2,24 +2,33 @@ import React, { useMemo } from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../../theme';
+import {
+  DEFAULT_SHARE_ASPECT_RATIO,
+  type ShareAspectRatio,
+} from '../../utils/shareAspectRatio';
 import { createShareFrameStyles } from './ShareFrame.styles';
 
 export type ShareCardThemeMode = 'dark' | 'light';
 
 interface ShareFrameProps {
   cardTheme?: ShareCardThemeMode;
+  aspectRatio?: ShareAspectRatio;
   categoryBadge: string;
   children: React.ReactNode;
 }
 
 export default function ShareFrame({
   cardTheme = 'dark',
+  aspectRatio = DEFAULT_SHARE_ASPECT_RATIO,
   categoryBadge,
   children,
 }: ShareFrameProps) {
   const theme = useTheme();
   const isDark = cardTheme === 'dark';
-  const styles = useMemo(() => createShareFrameStyles(theme, isDark), [theme, isDark]);
+  const styles = useMemo(
+    () => createShareFrameStyles(theme, isDark, aspectRatio),
+    [theme, isDark, aspectRatio],
+  );
 
   const bgGradientColors = useMemo<[string, string, ...string[]]>(() => {
     if (isDark) {

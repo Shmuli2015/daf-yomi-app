@@ -2,6 +2,10 @@ import React, { forwardRef } from 'react';
 import { View, type ViewInstance , LayoutChangeEvent } from 'react-native';
 
 import type { ShareProgressData } from '../../utils/shareProgressImage';
+import {
+  DEFAULT_SHARE_ASPECT_RATIO,
+  type ShareAspectRatio,
+} from '../../utils/shareAspectRatio';
 import ShareFrame, { type ShareCardThemeMode } from './ShareFrame';
 import ShareStreakContent from './ShareStreakContent';
 import ShareShasContent from './ShareShasContent';
@@ -13,15 +17,28 @@ import ShareSiyumContent from './ShareSiyumContent';
 interface ShareProgressCardProps {
   data: ShareProgressData;
   cardTheme?: ShareCardThemeMode;
+  aspectRatio?: ShareAspectRatio;
   onLayout?: (e: LayoutChangeEvent) => void;
 }
 
 const ShareProgressCard = forwardRef<ViewInstance, ShareProgressCardProps>(
-  function ShareProgressCard({ data, cardTheme = 'dark', onLayout }, ref) {
+  function ShareProgressCard(
+    {
+      data,
+      cardTheme = 'dark',
+      aspectRatio = DEFAULT_SHARE_ASPECT_RATIO,
+      onLayout,
+    },
+    ref,
+  ) {
     if (data.variant === 'streak') {
       return (
         <View ref={ref} collapsable={false} onLayout={onLayout}>
-          <ShareFrame cardTheme={cardTheme} categoryBadge="הישג רצף לימוד">
+          <ShareFrame
+            cardTheme={cardTheme}
+            aspectRatio={aspectRatio}
+            categoryBadge="הישג רצף לימוד"
+          >
             <ShareStreakContent
               streak={data.streak}
               hebrewDate={data.hebrewDate}
@@ -35,7 +52,11 @@ const ShareProgressCard = forwardRef<ViewInstance, ShareProgressCardProps>(
     if (data.variant === 'shas') {
       return (
         <View ref={ref} collapsable={false} onLayout={onLayout}>
-          <ShareFrame cardTheme={cardTheme} categoryBadge="התקדמות אישית בש״ס">
+          <ShareFrame
+            cardTheme={cardTheme}
+            aspectRatio={aspectRatio}
+            categoryBadge="התקדמות אישית בש״ס"
+          >
             <ShareShasContent
               progress={data.progress}
               percentage={data.percentage}
@@ -51,7 +72,11 @@ const ShareProgressCard = forwardRef<ViewInstance, ShareProgressCardProps>(
     if (data.variant === 'quote') {
       return (
         <View ref={ref} collapsable={false} onLayout={onLayout}>
-          <ShareFrame cardTheme={cardTheme} categoryBadge="פנינה יומית">
+          <ShareFrame
+            cardTheme={cardTheme}
+            aspectRatio={aspectRatio}
+            categoryBadge="פנינה יומית"
+          >
             <ShareQuoteContent
               text={data.text}
               sourceLabel={data.sourceLabel}
@@ -65,7 +90,11 @@ const ShareProgressCard = forwardRef<ViewInstance, ShareProgressCardProps>(
     if (data.variant === 'personal_masechet') {
       return (
         <View ref={ref} collapsable={false} onLayout={onLayout}>
-          <ShareFrame cardTheme={cardTheme} categoryBadge="התקדמות במסלול אישי">
+          <ShareFrame
+            cardTheme={cardTheme}
+            aspectRatio={aspectRatio}
+            categoryBadge="התקדמות במסלול אישי"
+          >
             <SharePersonalMasechetContent
               masechetHe={data.masechetHe}
               learnedCount={data.learnedCount}
@@ -82,7 +111,11 @@ const ShareProgressCard = forwardRef<ViewInstance, ShareProgressCardProps>(
     if (data.variant === 'siyum') {
       return (
         <View ref={ref} collapsable={false} onLayout={onLayout}>
-          <ShareFrame cardTheme={cardTheme} categoryBadge="סיום מסכת ש״ס">
+          <ShareFrame
+            cardTheme={cardTheme}
+            aspectRatio={aspectRatio}
+            categoryBadge="סיום מסכת ש״ס"
+          >
             <ShareSiyumContent
               masechetHe={data.masechetHe}
               totalPages={data.totalPages}
@@ -98,7 +131,11 @@ const ShareProgressCard = forwardRef<ViewInstance, ShareProgressCardProps>(
 
     return (
       <View ref={ref} collapsable={false} onLayout={onLayout}>
-        <ShareFrame cardTheme={cardTheme} categoryBadge={upcomingCategory}>
+        <ShareFrame
+          cardTheme={cardTheme}
+          aspectRatio={aspectRatio}
+          categoryBadge={upcomingCategory}
+        >
           <ShareUpcomingMasechetContent
             masechetHe={data.masechetHe}
             daysLeft={data.daysLeft}
