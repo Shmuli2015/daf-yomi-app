@@ -52,12 +52,19 @@ export type PersonalMasechetShareData = {
   progress: number;
 };
 
+export type SiyumShareData = {
+  variant: 'siyum';
+  masechetHe: string;
+  totalPages: number;
+};
+
 export type ShareProgressData =
   | StreakShareData
   | ShasShareData
   | UpcomingMasechetShareData
   | QuoteShareData
-  | PersonalMasechetShareData;
+  | PersonalMasechetShareData
+  | SiyumShareData;
 
 function waitForIdle(): Promise<void> {
   return new Promise((resolve) => {

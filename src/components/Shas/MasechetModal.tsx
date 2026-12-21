@@ -1,4 +1,4 @@
-import React, { useMemo, useCallback } from 'react';
+import React, { useMemo, useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -24,6 +24,9 @@ import DafMarkMenuModal from '../DafMarkMenuModal';
 import MasechetModalModeToggle from './MasechetModalModeToggle';
 import MasechetModalStats from './MasechetModalStats';
 import SiyumModal from '../Siyum/SiyumModal';
+import ShareIconButton from '../Share/ShareIconButton';
+import SharePreviewModal from '../Share/SharePreviewModal';
+import type { SiyumShareData } from '../../utils/shareProgressImage';
 import SheetDragHandle from '../SheetDragHandle';
 import { createMasechetModalStyles } from './MasechetModal.styles';
 import { useMasechetModal } from './useMasechetModal';
@@ -42,6 +45,7 @@ export default function MasechetModal({
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const styles = useMemo(() => createMasechetModalStyles(theme), [theme]);
+  const [sharePreviewVisible, setSharePreviewVisible] = useState(false);
 
   const {
     mode,
@@ -104,6 +108,17 @@ export default function MasechetModal({
     [getCellProps, handleToggleDafStable, handleLongPressDafStable, styles, theme.colors.accent],
   );
   const confettiVisible = useAllowConfetti(showConfetti, setShowConfetti);
+  const isCompleted = masechetStats.total > 0 && masechetStats.learned >= masechetStats.total;
+  const siyumShareData = useMemo<SiyumShareData>(
+    () => ({ variant: 'siyum', masechetHe: masechet.he, totalPages: masechet.pages }),
+    [masechet.he, masechet.pages],
+  );
+  const handleOpenSharePreview = useCallback(() => {
+    setSharePreviewVisible(true);
+  }, []);
+  const handleCloseSharePreview = useCallback(() => {
+    setSharePreviewVisible(false);
+  }, []);
 
   return (
     <Modal
@@ -133,6 +148,7 @@ export default function MasechetModal({
                 <View style={styles.modalHeader}>
                   <Text style={styles.modalTitle}>{stripNiqqud(masechet.he)}</Text>
                   <View style={styles.headerActions}>
+                    {isCompleted && <ShareIconButton onPress={handleOpenSharePreview} />}
                     {isPersonalEnabled && (
                       <TouchableOpacity
                         onPress={handleToggleHomeActive}
@@ -243,6 +259,12 @@ export default function MasechetModal({
                 masechetHe={masechet.he}
                 totalPages={masechet.pages}
                 onClose={closeSiyum}
+              />
+
+              <SharePreviewModal
+                visible={sharePreviewVisible}
+                onClose={handleCloseSharePreview}
+                data={siyumShareData}
               />
             </SafeAreaView>
           </Animated.View>
