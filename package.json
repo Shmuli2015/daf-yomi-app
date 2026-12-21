@@ -1,6 +1,6 @@
 {
   "name": "daf-yomi-app",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "main": "index.ts",
   "author": "Shmuel Rosenberg",
   "scripts": {
