@@ -38,6 +38,17 @@ export interface ReaderPositionRecord {
   updated_at: number;
 }
 
+export type CompletedCycleTrack = 'dafYomi' | 'personal';
+
+export interface CompletedCycleRecord {
+  id?: number;
+  track: CompletedCycleTrack;
+  cycle_number: number | null;
+  started_at: string | null;
+  completed_at: string;
+  total_pages: number;
+}
+
 export type StoreReviewCardStatus = 'rated' | 'dismissed';
 
 export interface SettingsRecord {
@@ -104,4 +115,5 @@ export interface FullBackupInput {
   personalTrackRecords?: PersonalTrackRecord[];
   personalDailyGoals?: PersonalDailyGoalRecord[];
   readerPositions?: ReaderPositionRecord[];
+  completedCycles?: CompletedCycleRecord[];
 }

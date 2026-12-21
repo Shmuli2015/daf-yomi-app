@@ -3,6 +3,7 @@ import PersonalMasechetPickerModal from '../PersonalMasechetPickerModal';
 import PersonalMasechetDetailModal from '../PersonalMasechetDetailModal';
 import QuickJumpModal from '../QuickJump/QuickJumpModal';
 import SiyumModal from '../Siyum/SiyumModal';
+import ShasSiyumModal from '../Siyum/ShasSiyumModal';
 import GuideModal from '../Guide/GuideModalGate';
 import type { GuideCategoryId } from '../Guide/guideCategories';
 import type { GuideTabType } from '../Guide/GuideTabToggle';
@@ -13,6 +14,8 @@ export type HomeModalsProps = {
   showPersonalDetailModal: boolean;
   showQuickJumpModal: boolean;
   showSiyumModal: boolean;
+  showShasSiyumModal?: boolean;
+  shasCompletedCount?: number;
   guideVisible: boolean;
   guideInitialTab?: GuideTabType;
   guideInitialCategory?: GuideCategoryId;
@@ -41,6 +44,7 @@ export type HomeModalsProps = {
   onCloseQuickJump: () => void;
   onCloseGuide: () => void;
   onCloseSiyum: () => void;
+  onCloseShasSiyum?: () => void;
 };
 
 export default function HomeModals({
@@ -48,6 +52,8 @@ export default function HomeModals({
   showPersonalDetailModal,
   showQuickJumpModal,
   showSiyumModal,
+  showShasSiyumModal = false,
+  shasCompletedCount = 1,
   guideVisible,
   guideInitialTab,
   guideInitialCategory,
@@ -71,6 +77,7 @@ export default function HomeModals({
   onCloseQuickJump,
   onCloseGuide,
   onCloseSiyum,
+  onCloseShasSiyum,
 }: HomeModalsProps) {
   const detailMasechet = detailMasechetEn || activePersonalMasechet;
 
@@ -119,6 +126,14 @@ export default function HomeModals({
           masechetHe={siyumMasechet.he}
           totalPages={siyumMasechet.pages}
           onClose={onCloseSiyum}
+        />
+      )}
+
+      {onCloseShasSiyum && (
+        <ShasSiyumModal
+          visible={showShasSiyumModal}
+          completedCount={shasCompletedCount}
+          onClose={onCloseShasSiyum}
         />
       )}
     </>

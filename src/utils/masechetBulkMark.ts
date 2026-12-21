@@ -2,6 +2,7 @@ import { numberToGematria } from '../data/shas';
 import type { DailyRecord } from '../db/database';
 import { getStudyStatus } from './dafStatus';
 import { getDafDateStr } from './shas';
+import { CYCLE_14_NUMBER } from './dafYomiCycle';
 
 export interface MasechetBulkDafUpdate {
   dateStr: string;
@@ -13,10 +14,11 @@ export function buildMasechetRecordByDate(
   source: DailyRecord[] | Map<string, DailyRecord>,
   masechetHe: string,
   dafim: number[],
+  cycleNumber = CYCLE_14_NUMBER,
 ): Map<string, DailyRecord> {
   const dates: string[] = [];
   for (const dafNum of dafim) {
-    const dateStr = getDafDateStr(masechetHe, dafNum);
+    const dateStr = getDafDateStr(masechetHe, dafNum, cycleNumber);
     if (dateStr) dates.push(dateStr);
   }
 
@@ -43,10 +45,11 @@ export function buildMasechetMarkAllUpdates(
   masechetHe: string,
   dafim: number[],
   recordByDate: Map<string, DailyRecord>,
+  cycleNumber = CYCLE_14_NUMBER,
 ): MasechetBulkDafUpdate[] {
   const updates: MasechetBulkDafUpdate[] = [];
   for (const dafNum of dafim) {
-    const dateStr = getDafDateStr(masechetHe, dafNum);
+    const dateStr = getDafDateStr(masechetHe, dafNum, cycleNumber);
     if (!dateStr) continue;
     if (getStudyStatus(recordByDate.get(dateStr)) === 'learned') continue;
     updates.push({
@@ -62,10 +65,11 @@ export function buildMasechetUnmarkAllUpdates(
   masechetHe: string,
   dafim: number[],
   recordByDate: Map<string, DailyRecord>,
+  cycleNumber = CYCLE_14_NUMBER,
 ): MasechetBulkDafUpdate[] {
   const updates: MasechetBulkDafUpdate[] = [];
   for (const dafNum of dafim) {
-    const dateStr = getDafDateStr(masechetHe, dafNum);
+    const dateStr = getDafDateStr(masechetHe, dafNum, cycleNumber);
     if (!dateStr) continue;
     if (getStudyStatus(recordByDate.get(dateStr)) === 'none') continue;
     updates.push({

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useMemo } from 'react';
-import { View, StyleSheet, Animated } from 'react-native';
+import { View, Text, StyleSheet, Animated } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme';
 import { formatProgressCount } from '../../utils/dafStatus';
 import ShasRing from './ShasRing';
@@ -11,6 +12,7 @@ interface ShasProgressHeroProps {
   learnedDafim: number;
   completedMasechtot: number;
   totalDafim: number;
+  completedCyclesCount?: number;
 }
 
 export default function ShasProgressHero({
@@ -19,6 +21,7 @@ export default function ShasProgressHero({
   learnedDafim,
   completedMasechtot,
   totalDafim,
+  completedCyclesCount = 0,
 }: ShasProgressHeroProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -46,6 +49,17 @@ export default function ShasProgressHero({
         <View style={styles.statDivider} />
         <StatPill label="דפים בש״ס" value={totalDafim.toString()} delay={400} />
       </View>
+
+      {completedCyclesCount > 0 && (
+        <View style={styles.completedBadge}>
+          <Ionicons name="trophy" size={14} color={theme.colors.accent} />
+          <Text style={styles.completedBadgeText}>
+            {completedCyclesCount === 1
+              ? 'הושלם מחזור ש״ס אחד'
+              : `הושלמו ${completedCyclesCount} מחזורי ש״ס`}
+          </Text>
+        </View>
+      )}
     </Animated.View>
   );
 }
@@ -71,4 +85,24 @@ const createStyles = (theme: ReturnType<typeof useTheme>) =>
       justifyContent: 'center',
     },
     statDivider: { width: 1, height: 32, backgroundColor: theme.colors.border },
+    completedBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      alignSelf: 'center',
+      marginTop: 16,
+      paddingHorizontal: 14,
+      paddingVertical: 6,
+      borderRadius: theme.radius.full,
+      backgroundColor: theme.colors.accentLight,
+      borderWidth: 1,
+      borderColor: theme.colors.accentBorder,
+      gap: 6,
+    },
+    completedBadgeText: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: theme.colors.accent,
+      writingDirection: 'rtl',
+    },
   });

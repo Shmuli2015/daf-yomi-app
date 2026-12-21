@@ -1,4 +1,6 @@
 export type {
+  CompletedCycleRecord,
+  CompletedCycleTrack,
   DailyRecord,
   DailyRecordInput,
   FullBackupInput,
@@ -94,6 +96,14 @@ export {
   resetPersonalDailyGoals,
   upsertPersonalDailyGoal,
 } from './personalDailyGoal';
+
+export {
+  getCompletedCycles,
+  hasCompletedCycle,
+  mergeCompletedCycles,
+  recordCompletedCycle,
+  replaceCompletedCycles,
+} from './completedCycles';
 
 export {
   importFullBackupTransaction,

@@ -10,6 +10,8 @@ import {
   getPersonalTrackRecords,
   getPersonalDailyGoals,
   getAllReaderPositions,
+  getCompletedCycles,
+  type CompletedCycleRecord,
   type DailyRecord,
   type SettingsRecord,
   type StoreReviewCardStatus,
@@ -34,6 +36,7 @@ export const CURRENT_BACKUP_VERSION = 3;
 export const MAX_BACKUP_SIZE_BYTES = 5 * 1024 * 1024;
 export const MAX_BACKUP_RECORDS = 15_000;
 const MAX_BACKUP_READER_POSITIONS = 300;
+const MAX_BACKUP_COMPLETED_CYCLES = 200;
 
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const ALLOWED_THEME_MODES = new Set(['system', 'light', 'dark']);
@@ -54,6 +57,7 @@ export type BackupData = {
   personalTrackRecords?: PersonalTrackRecord[];
   personalDailyGoals?: PersonalDailyGoalRecord[];
   readerPositions?: ReaderPositionRecord[];
+  completedCycles?: CompletedCycleRecord[];
   checksum?: string;
 };
 
@@ -132,6 +136,14 @@ export function buildBackupData(): BackupData {
     }
     normalizedReaderPositions.push(normalized);
   }
+  const normalizedCompletedCycles: CompletedCycleRecord[] = [];
+  for (const cycle of getCompletedCycles()) {
+    const normalized = validateCompletedCycle(cycle);
+    if (!normalized) {
+      throw new Error('backup_completed_cycle_invalid');
+    }
+    normalizedCompletedCycles.push(normalized);
+  }
   const dataWithoutChecksum = {
     backupVersion: CURRENT_BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
@@ -141,6 +153,7 @@ export function buildBackupData(): BackupData {
     personalTrackRecords: normalizedPersonalTrackRecords,
     personalDailyGoals: normalizedPersonalDailyGoals,
     readerPositions: normalizedReaderPositions,
+    completedCycles: normalizedCompletedCycles,
   };
 
   return {
@@ -352,6 +365,41 @@ function validateReaderPosition(raw: unknown): ReaderPositionRecord | null {
   };
 }
 
+function validateCompletedCycle(raw: unknown): CompletedCycleRecord | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (r.track !== 'dafYomi' && r.track !== 'personal') return null;
+  if (typeof r.completed_at !== 'string' || !r.completed_at || r.completed_at.length > 100) {
+    return null;
+  }
+  if (
+    typeof r.total_pages !== 'number' ||
+    !Number.isFinite(r.total_pages) ||
+    !Number.isInteger(r.total_pages) ||
+    r.total_pages <= 0
+  ) {
+    return null;
+  }
+  const cycleNumber =
+    typeof r.cycle_number === 'number' &&
+    Number.isFinite(r.cycle_number) &&
+    Number.isInteger(r.cycle_number) &&
+    r.cycle_number > 0
+      ? r.cycle_number
+      : null;
+  const startedAt =
+    typeof r.started_at === 'string' && r.started_at.length > 0 && r.started_at.length <= 100
+      ? r.started_at
+      : null;
+  return {
+    track: r.track,
+    cycle_number: cycleNumber,
+    started_at: startedAt,
+    completed_at: r.completed_at,
+    total_pages: r.total_pages,
+  };
+}
+
 function migrateBackup(raw: Record<string, unknown>): BackupData | null {
   const version =
     typeof raw.backupVersion === 'number'
@@ -408,6 +456,17 @@ function migrateBackup(raw: Record<string, unknown>): BackupData | null {
     }
   }
 
+  let completedCycles: CompletedCycleRecord[] | undefined;
+  if (Array.isArray(raw.completedCycles)) {
+    if (raw.completedCycles.length > MAX_BACKUP_COMPLETED_CYCLES) return null;
+    completedCycles = [];
+    for (const item of raw.completedCycles) {
+      const cycle = validateCompletedCycle(item);
+      if (!cycle) return null;
+      completedCycles.push(cycle);
+    }
+  }
+
   return {
     backupVersion: version,
     exportedAt:
@@ -418,6 +477,7 @@ function migrateBackup(raw: Record<string, unknown>): BackupData | null {
     ...(personalTrackRecords ? { personalTrackRecords } : {}),
     ...(personalDailyGoals ? { personalDailyGoals } : {}),
     ...(readerPositions ? { readerPositions } : {}),
+    ...(completedCycles ? { completedCycles } : {}),
     ...(typeof raw.checksum === 'string' ? { checksum: raw.checksum } : {}),
   };
 }

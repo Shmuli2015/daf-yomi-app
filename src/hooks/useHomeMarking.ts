@@ -8,6 +8,13 @@ import { getDafDayYesterday } from '../utils/dafDayBoundary';
 import { getDateStr, getDafByDate } from '../utils/dafYomi';
 import { triggerImpact } from '../utils/haptics';
 import { announceAccessibility } from '../utils/accessibilityAnnounce';
+import { isCompletingFullShas } from '../utils/shasCompletion';
+import {
+  getCompletedCycles,
+  hasCompletedCycle,
+  recordCompletedCycle,
+} from '../db/database';
+import { CYCLE_14_NUMBER, SHAS_TOTAL_PAGES } from '../utils/dafYomiCycle';
 
 type UseHomeMarkingParams = {
   currentDate: Date;
@@ -36,11 +43,30 @@ export function useHomeMarking({
 
   const [showConfetti, setShowConfetti] = useState(false);
   const [showSiyumModal, setShowSiyumModal] = useState(false);
+  const [showShasSiyumModal, setShowShasSiyumModal] = useState(false);
+  const [shasCompletedCount, setShasCompletedCount] = useState(1);
   const [siyumMasechet, setSiyumMasechet] = useState<{ he: string; pages: number } | null>(null);
 
   const celebrateIfNeeded = useCallback(
     (nextIsLearned: boolean) => {
       if (!nextIsLearned) return;
+      const state = useAppStore.getState();
+      const prevShasLearned = state.progressCache?.totalShasProgress.learnedCount ?? 0;
+      const activeCycle = state.progressCache?.cycleNumber ?? CYCLE_14_NUMBER;
+      if (isCompletingFullShas(prevShasLearned, 1)) {
+        if (!hasCompletedCycle('dafYomi', activeCycle)) {
+          recordCompletedCycle({
+            track: 'dafYomi',
+            cycle_number: activeCycle,
+            started_at: null,
+            completed_at: new Date().toISOString(),
+            total_pages: SHAS_TOTAL_PAGES,
+          });
+        }
+        setShasCompletedCount(getCompletedCycles().length);
+        setShowShasSiyumModal(true);
+        return;
+      }
       if (masechetTotal > 0 && masechetLearned + 1 === masechetTotal) {
         setSiyumMasechet({ he: todayMasechet, pages: masechetTotal });
         setShowSiyumModal(true);
@@ -149,6 +175,11 @@ export function useHomeMarking({
     void maybeRequestStoreReview('siyum');
   }, []);
 
+  const closeShasSiyum = useCallback(() => {
+    setShowShasSiyumModal(false);
+    void maybeRequestStoreReview('siyum');
+  }, []);
+
   return {
     handleToggle,
     handleMarkFull,
@@ -159,7 +190,10 @@ export function useHomeMarking({
     showConfetti,
     setShowConfetti,
     showSiyumModal,
+    showShasSiyumModal,
+    shasCompletedCount,
     siyumMasechet,
     closeSiyum,
+    closeShasSiyum,
   };
 }

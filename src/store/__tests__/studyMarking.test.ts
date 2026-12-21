@@ -127,6 +127,8 @@ const seedHistory: DailyRecord[] = [
 
 const emptyProgressCache: ProgressCache = {
   historyHash: 'seed',
+  cycleNumber: 14,
+  presentCycleNumbers: [14],
   masechetProgress: new Map(),
   sederProgress: new Map(),
   totalShasProgress: {
@@ -135,6 +137,7 @@ const emptyProgressCache: ProgressCache = {
     percentage: 0,
     dafYomiCount: 0,
     personalCount: 0,
+    isShasCompleted: false,
   },
   streak: 0,
 };

@@ -271,4 +271,82 @@ describe('progressCache utils', () => {
     expect(secondCache.masechetProgress.get('ברכות')?.learned).toBe(1);
     expect(secondCache.masechetProgress.get('שבת')?.learned).toBe(1);
   });
+
+  describe('multi-cycle Shas counting', () => {
+    it('counts unique dafim across cycle 14 and cycle 15 without losing mid-cycle progress', () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date(2027, 5, 8, 12, 0, 0));
+      try {
+        const history: DailyRecord[] = [
+          {
+            id: 1,
+            date: '2027-06-07',
+            masechet: 'נדה',
+            daf: 'דף ע״ג',
+            status: 'learned',
+            percentage: 100,
+            amud: null,
+            learnedAt: '2027-06-07T10:00:00.000Z',
+          },
+          {
+            id: 2,
+            date: '2027-06-08',
+            masechet: 'ברכות',
+            daf: 'דף ב׳',
+            status: 'learned',
+            percentage: 100,
+            amud: null,
+            learnedAt: '2027-06-08T10:00:00.000Z',
+          },
+        ];
+
+        const cache = buildProgressCache(history, []);
+
+        expect(cache.cycleNumber).toBe(15);
+        expect(cache.presentCycleNumbers).toEqual([15, 14]);
+        expect(cache.totalShasProgress.learnedCount).toBe(2);
+        expect(cache.masechetProgress.get('נדה')?.learned).toBe(1);
+        expect(cache.masechetProgress.get('ברכות')?.learned).toBe(1);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('does not double count the same daf learned in both cycle 14 and cycle 15', () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date(2027, 5, 8, 12, 0, 0));
+      try {
+        const history: DailyRecord[] = [
+          {
+            id: 1,
+            date: '2020-01-05',
+            masechet: 'ברכות',
+            daf: 'דף ב׳',
+            status: 'learned',
+            percentage: 100,
+            amud: null,
+            learnedAt: '2020-01-05T10:00:00.000Z',
+          },
+          {
+            id: 2,
+            date: '2027-06-08',
+            masechet: 'ברכות',
+            daf: 'דף ב׳',
+            status: 'learned',
+            percentage: 100,
+            amud: null,
+            learnedAt: '2027-06-08T10:00:00.000Z',
+          },
+        ];
+
+        const cache = buildProgressCache(history, []);
+
+        expect(cache.cycleNumber).toBe(15);
+        expect(cache.totalShasProgress.learnedCount).toBe(1);
+        expect(cache.masechetProgress.get('ברכות')?.learned).toBe(1);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+  });
 });
