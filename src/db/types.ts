@@ -90,6 +90,9 @@ export interface SettingsRecord {
   auto_backup_directory_uri: string | null;
   auto_backup_failed: number;
   auto_backup_issue: string | null;
+  share_aspect_ratio?: string;
+  share_include_text?: number;
+  share_include_store_link?: number;
 }
 
 export type DailyRecordInput = Omit<DailyRecord, 'id'>;

@@ -17,6 +17,9 @@ import {
   setShowConfetti as persistShowConfetti,
   setShowPersonalTrackBanner as persistShowPersonalTrackBanner,
   setShowSecularDate as persistShowSecularDate,
+  setShareAspectRatio as persistShareAspectRatio,
+  setShareIncludeStoreLink as persistShareIncludeStoreLink,
+  setShareIncludeText as persistShareIncludeText,
   setStoreReviewCardStatus as persistStoreReviewCardStatus,
   snoozeStoreReviewCard as persistSnoozeStoreReviewCard,
   setUpdateAutoPromptEnabled as persistUpdateAutoPromptSetting,
@@ -264,6 +267,51 @@ export const createSettingsSlice: AppSliceCreator<SettingsSlice> = (
         settings: {
           ...current,
           store_review_card_snoozed_until: untilIso,
+        },
+      });
+      return;
+    }
+    get().refreshSettings();
+  },
+
+  setShareAspectRatio: (aspectRatio) => {
+    persistShareAspectRatio(aspectRatio);
+    const current = get().settings;
+    if (current) {
+      set({
+        settings: {
+          ...current,
+          share_aspect_ratio: aspectRatio,
+        },
+      });
+      return;
+    }
+    get().refreshSettings();
+  },
+
+  setShareIncludeText: (enabled) => {
+    persistShareIncludeText(enabled);
+    const current = get().settings;
+    if (current) {
+      set({
+        settings: {
+          ...current,
+          share_include_text: enabled ? 1 : 0,
+        },
+      });
+      return;
+    }
+    get().refreshSettings();
+  },
+
+  setShareIncludeStoreLink: (enabled) => {
+    persistShareIncludeStoreLink(enabled);
+    const current = get().settings;
+    if (current) {
+      set({
+        settings: {
+          ...current,
+          share_include_store_link: enabled ? 1 : 0,
         },
       });
       return;

@@ -11,6 +11,7 @@ import type { DafDayStartDaySchedule } from '../utils/dafDayBoundary';
 import type { AmudSide } from '../utils/dafStatus';
 import type { PersonalPaceConfig } from '../utils/personalPaceConfig';
 import type { ProgressCache } from '../utils/progressCache';
+import type { ShareAspectRatio } from '../utils/shareAspectRatio';
 import type { StudyFocusMode } from '../utils/studyFocusMode';
 
 export interface DafYomiSlice {
@@ -132,6 +133,9 @@ export interface SettingsSlice {
   dismissHalfDafTip: () => void;
   setStoreReviewCardStatus: (status: StoreReviewCardStatus | null) => void;
   snoozeStoreReviewCard: (untilIso: string) => void;
+  setShareAspectRatio: (aspectRatio: ShareAspectRatio) => void;
+  setShareIncludeText: (enabled: boolean) => void;
+  setShareIncludeStoreLink: (enabled: boolean) => void;
 }
 
 export interface BackupResetSlice {

@@ -1,0 +1,8 @@
+{
+  "name": "share-with-text",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "peerDependencies": {
+    "expo": "*"
+  }
+}

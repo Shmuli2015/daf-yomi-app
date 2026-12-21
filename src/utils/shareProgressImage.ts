@@ -1,9 +1,15 @@
-import { Alert, Share } from 'react-native';
+import { Alert, Platform, Share } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import type { RefObject } from 'react';
 import type { ViewInstance } from 'react-native';
+import { shareImageWithTextNative } from '../../modules/share-with-text';
+import {
+  DEFAULT_SHARE_ASPECT_RATIO,
+  getShareDimensions,
+  type ShareAspectRatio,
+} from './shareAspectRatio';
 
 export const CARD_SIZE = 1080;
 
@@ -95,15 +101,27 @@ function isUserCancel(error: unknown): boolean {
   );
 }
 
-export async function captureAndShare(ref: RefObject<ViewInstance | null>): Promise<boolean> {
+export interface CaptureAndShareOptions {
+  aspectRatio?: ShareAspectRatio;
+  message?: string;
+}
+
+export async function captureAndShare(
+  ref: RefObject<ViewInstance | null>,
+  options?: CaptureAndShareOptions,
+): Promise<boolean> {
   if (!ref.current) return false;
+
+  const aspectRatio = options?.aspectRatio ?? DEFAULT_SHARE_ASPECT_RATIO;
+  const dimensions = getShareDimensions(aspectRatio);
+  const message = options?.message?.trim() || undefined;
 
   try {
     const uri = await captureRef(ref as any, {
       format: 'png',
       quality: 1,
-      width: CARD_SIZE,
-      height: CARD_SIZE,
+      width: dimensions.width,
+      height: dimensions.height,
     });
 
     const cacheDir = FileSystem.cacheDirectory;
@@ -116,13 +134,25 @@ export async function captureAndShare(ref: RefObject<ViewInstance | null>): Prom
 
     const shareUrl = toFileSharingUrl(dest);
 
+    if (Platform.OS === 'ios' && message) {
+      await Share.share({ url: shareUrl, message, title: 'מסע דף' });
+      return true;
+    }
+
+    if (Platform.OS === 'android' && message) {
+      const nativeHandled = await shareImageWithTextNative(shareUrl, message, 'שתף תמונה');
+      if (nativeHandled) {
+        return true;
+      }
+    }
+
     if (await Sharing.isAvailableAsync()) {
       await Sharing.shareAsync(shareUrl, {
         mimeType: 'image/png',
         dialogTitle: 'שתף תמונה',
       });
     } else {
-      await Share.share({ url: shareUrl, title: 'מסע דף' });
+      await Share.share({ url: shareUrl, message, title: 'מסע דף' });
     }
 
     return true;

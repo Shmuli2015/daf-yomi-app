@@ -1,24 +1,35 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View,
-  type ViewInstance,
+  ActivityIndicator,
+  ScrollView,
   Text,
   TouchableOpacity,
-  ActivityIndicator,
+  View,
+  type ViewInstance,
 } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme';
-import ShareProgressCard from './ShareProgressCard';
-import type { ShareCardThemeMode } from './ShareFrame';
 import { useModeSwitcherIndicator } from '../../hooks/useModeSwitcherIndicator';
+import {
+  getSharePreviewMetrics,
+  type ShareAspectRatio,
+} from '../../utils/shareAspectRatio';
 import {
   captureAndShare,
   waitForShareCaptureReady,
   type ShareProgressData,
 } from '../../utils/shareProgressImage';
 import BottomSheetModal from '../BottomSheetModal';
-import { createSharePreviewModalStyles } from './SharePreviewModal.styles';
+import ShareProgressCard from './ShareProgressCard';
+import type { ShareCardThemeMode } from './ShareFrame';
+import ShareOptionToggleRow from './ShareOptionToggleRow';
+import { useSharePreviewOptions } from './useSharePreviewOptions';
+import {
+  createSharePreviewModalStyles,
+  SHARE_PREVIEW_MAX_HEIGHT,
+  SHARE_PREVIEW_MAX_WIDTH,
+} from './SharePreviewModal.styles';
 
 interface SharePreviewModalProps {
   visible: boolean;
@@ -36,7 +47,17 @@ const SHARE_THEME_TABS: Array<{
   { id: 'light', label: 'בהיר יוקרתי', icon: 'sunny' },
 ];
 
+const SHARE_FORMAT_TABS: Array<{
+  id: ShareAspectRatio;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}> = [
+  { id: '1:1', label: 'ריבוע (1:1)', icon: 'square-outline' },
+  { id: '9:16', label: 'סטורי (9:16)', icon: 'phone-portrait-outline' },
+];
+
 const SHARE_THEME_IDS = SHARE_THEME_TABS.map((tab) => tab.id);
+const SHARE_FORMAT_IDS = SHARE_FORMAT_TABS.map((tab) => tab.id);
 
 export default function SharePreviewModal({
   visible,
@@ -49,31 +70,47 @@ export default function SharePreviewModal({
   const captureRef = useRef<ViewInstance>(null);
   const [sharing, setSharing] = useState(false);
   const [captureLaidOut, setCaptureLaidOut] = useState(false);
-  const [cardTheme, setCardTheme] = useState<ShareCardThemeMode>(() =>
-    theme.isDark ? 'dark' : 'light',
-  );
 
-  const { onSwitcherLayout, indicatorStyle, isReady } = useModeSwitcherIndicator(
+  const {
     cardTheme,
-    SHARE_THEME_IDS,
+    setCardTheme,
+    aspectRatio,
+    setAspectRatio,
+    includeDefaultText,
+    setIncludeDefaultText,
+    includeStoreLink,
+    setIncludeStoreLink,
+    caption,
+  } = useSharePreviewOptions(visible, data);
+
+  const themeSwitcher = useModeSwitcherIndicator(cardTheme, SHARE_THEME_IDS);
+  const formatSwitcher = useModeSwitcherIndicator(aspectRatio, SHARE_FORMAT_IDS);
+
+  const previewMetrics = useMemo(
+    () =>
+      getSharePreviewMetrics(
+        aspectRatio,
+        SHARE_PREVIEW_MAX_WIDTH,
+        SHARE_PREVIEW_MAX_HEIGHT,
+      ),
+    [aspectRatio],
   );
 
   useEffect(() => {
     if (visible) {
       setCaptureLaidOut(false);
-      setCardTheme(theme.isDark ? 'dark' : 'light');
     } else {
       setSharing(false);
       setCaptureLaidOut(false);
     }
-  }, [visible, data, theme.isDark]);
+  }, [visible, data, cardTheme, aspectRatio]);
 
   const handleShare = async () => {
     if (!data || sharing) return;
     setSharing(true);
     try {
       await waitForShareCaptureReady(captureLaidOut);
-      await captureAndShare(captureRef);
+      await captureAndShare(captureRef, { aspectRatio, message: caption });
     } finally {
       setSharing(false);
     }
@@ -83,7 +120,11 @@ export default function SharePreviewModal({
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
-      <View style={styles.content}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+        contentContainerStyle={styles.scrollContent}
+      >
         <TouchableOpacity
           style={styles.closeBtn}
           onPress={onClose}
@@ -97,14 +138,20 @@ export default function SharePreviewModal({
 
         <Text style={styles.title}>כך ייראה השיתוף שלך</Text>
 
-        <View style={styles.segmentedControl} onLayout={onSwitcherLayout}>
-          <Animated.View pointerEvents="none" style={[styles.indicator, indicatorStyle]} />
+        <View style={styles.segmentedControl} onLayout={themeSwitcher.onSwitcherLayout}>
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.indicator, themeSwitcher.indicatorStyle]}
+          />
           {SHARE_THEME_TABS.map((tab) => {
             const isActive = cardTheme === tab.id;
             return (
               <TouchableOpacity
                 key={tab.id}
-                style={[styles.segmentBtn, isActive && !isReady && styles.segmentBtnActiveFallback]}
+                style={[
+                  styles.segmentBtn,
+                  isActive && !themeSwitcher.isReady && styles.segmentBtnActiveFallback,
+                ]}
                 onPress={() => setCardTheme(tab.id)}
                 activeOpacity={0.8}
                 accessibilityRole="button"
@@ -126,14 +173,82 @@ export default function SharePreviewModal({
           })}
         </View>
 
-        <View style={styles.previewWrapper}>
+        <View style={styles.segmentedControl} onLayout={formatSwitcher.onSwitcherLayout}>
           <Animated.View
-            key={cardTheme}
-            entering={FadeIn.duration(240)}
-            style={styles.previewScaler}
+            pointerEvents="none"
+            style={[styles.indicator, formatSwitcher.indicatorStyle]}
+          />
+          {SHARE_FORMAT_TABS.map((tab) => {
+            const isActive = aspectRatio === tab.id;
+            return (
+              <TouchableOpacity
+                key={tab.id}
+                style={[
+                  styles.segmentBtn,
+                  isActive && !formatSwitcher.isReady && styles.segmentBtnActiveFallback,
+                ]}
+                onPress={() => setAspectRatio(tab.id)}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel={tab.label}
+                accessibilityState={{ selected: isActive }}
+              >
+                <Ionicons
+                  name={tab.icon}
+                  size={15}
+                  color={isActive ? theme.colors.accent : theme.colors.textMuted}
+                />
+                <Text
+                  style={[styles.segmentText, isActive && styles.segmentTextActive]}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <View style={styles.previewContainer}>
+          <View
+            style={[
+              styles.previewWrapper,
+              {
+                width: previewMetrics.previewWidth,
+                height: previewMetrics.previewHeight,
+              },
+            ]}
           >
-            <ShareProgressCard data={data} cardTheme={cardTheme} />
-          </Animated.View>
+            <Animated.View
+              key={`${cardTheme}-${aspectRatio}`}
+              entering={FadeIn.duration(240)}
+              style={{
+                width: previewMetrics.cardWidth,
+                height: previewMetrics.cardHeight,
+                transform: [{ scale: previewMetrics.scale }],
+              }}
+            >
+              <ShareProgressCard
+                data={data}
+                cardTheme={cardTheme}
+                aspectRatio={aspectRatio}
+              />
+            </Animated.View>
+          </View>
+        </View>
+
+        <View style={styles.togglesGroup}>
+          <ShareOptionToggleRow
+            label="צרף טקסט"
+            icon="chatbubble-outline"
+            value={includeDefaultText}
+            onValueChange={setIncludeDefaultText}
+          />
+          <ShareOptionToggleRow
+            label="צרף קישור לחנות"
+            icon="link-outline"
+            value={includeStoreLink}
+            onValueChange={setIncludeStoreLink}
+          />
         </View>
 
         <TouchableOpacity
@@ -160,13 +275,24 @@ export default function SharePreviewModal({
             <Text style={styles.secondaryText}>{secondaryAction.label}</Text>
           </TouchableOpacity>
         ) : null}
-      </View>
+      </ScrollView>
 
-      <View style={styles.captureHost} pointerEvents="none" collapsable={false}>
+      <View
+        style={[
+          styles.captureHost,
+          {
+            width: previewMetrics.cardWidth,
+            height: previewMetrics.cardHeight,
+          },
+        ]}
+        pointerEvents="none"
+        collapsable={false}
+      >
         <ShareProgressCard
           ref={captureRef}
           data={data}
           cardTheme={cardTheme}
+          aspectRatio={aspectRatio}
           onLayout={() => setCaptureLaidOut(true)}
         />
       </View>
