@@ -307,6 +307,7 @@ export function useTzuratLearnedMark({
     personalOnly,
     personalStatus,
     personalEnabled,
+    openTrackPicker,
     dafYomiStatus,
     markFullOnTrack,
     isCompletingMasechet,
