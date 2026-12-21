@@ -7,6 +7,7 @@ import {
 } from '../services/storeReview';
 import { getPartialAmud, getStopPoint, getStudyStatus } from '../utils/dafStatus';
 import { getDafDateStr } from '../utils/shas';
+import { CYCLE_14_NUMBER } from '../utils/dafYomiCycle';
 import { isTamidStartDaf } from '../utils/mishnahOnlySefaria';
 import { getMasechetProgressFromCache } from '../utils/progressCache';
 import { isPersonalTrackEnabled, type StudyTrackMode } from '../utils/personalTrack';
@@ -74,9 +75,11 @@ export function useTzuratLearnedMark({
 
   const dafYomiMasechetHe = isTamidStartDaf(masechetEn, dafNum) ? 'קינים' : masechetHe;
 
+  const activeCycleNumber = progressCache?.cycleNumber ?? CYCLE_14_NUMBER;
+
   const dateStr = useMemo(
-    () => (dafYomiMasechetHe ? getDafDateStr(dafYomiMasechetHe, dafNum) : null),
-    [dafYomiMasechetHe, dafNum],
+    () => (dafYomiMasechetHe ? getDafDateStr(dafYomiMasechetHe, dafNum, activeCycleNumber) : null),
+    [dafYomiMasechetHe, dafNum, activeCycleNumber],
   );
 
   const dafHeStr = useMemo(

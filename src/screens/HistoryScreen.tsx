@@ -13,6 +13,7 @@ import SharePreviewModal from "../components/Share/SharePreviewModal";
 import QuickJumpModal from "../components/QuickJump/QuickJumpModal";
 import { useAppStore } from "../store/useAppStore";
 import { SHAS_MASECHTOT } from "../data/shas";
+import { getCompletedCycles } from "../db/database";
 import { useTheme } from "../theme";
 import type { MainTabParamList, RootStackParamList } from "../navigation/types";
 import type { ShasShareData } from "../utils/shareProgressImage";
@@ -53,6 +54,15 @@ export default function HistoryScreen() {
 
   const progress = totalDafim > 0 ? learnedDafim / totalDafim : 0;
   const percentage = (progress * 100).toFixed(1);
+
+  const completedCyclesCount = useReactMemo(() => {
+    void progressCache;
+    try {
+      return getCompletedCycles().length;
+    } catch {
+      return 0;
+    }
+  }, [progressCache]);
 
   const [shareVisible, setShareVisible] = useState(false);
   const [shareData, setShareData] = useState<ShasShareData | null>(null);
@@ -115,6 +125,7 @@ export default function HistoryScreen() {
               learnedDafim={learnedDafim}
               completedMasechtot={completedMasechtot}
               totalDafim={totalDafim}
+              completedCyclesCount={completedCyclesCount}
             />
           </View>
 

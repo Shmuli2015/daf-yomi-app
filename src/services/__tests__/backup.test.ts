@@ -31,6 +31,7 @@ jest.mock('../../db/database', () => ({
   getPersonalTrackRecords: jest.fn().mockReturnValue([]),
   getPersonalDailyGoals: jest.fn().mockReturnValue([]),
   getAllReaderPositions: jest.fn().mockReturnValue([]),
+  getCompletedCycles: jest.fn().mockReturnValue([]),
 }));
 
 import {

@@ -106,8 +106,11 @@ export default function DafYomiHomeScreen({ navigation }: DafYomiHomeScreenProps
     showConfetti,
     setShowConfetti,
     showSiyumModal,
+    showShasSiyumModal,
+    shasCompletedCount,
     siyumMasechet,
     closeSiyum,
+    closeShasSiyum,
   } = useHomeMarking({
     currentDate,
     isFuture,
@@ -252,6 +255,8 @@ export default function DafYomiHomeScreen({ navigation }: DafYomiHomeScreenProps
         showPersonalDetailModal={showPersonalDetailModal}
         showQuickJumpModal={showQuickJumpModal}
         showSiyumModal={showSiyumModal}
+        showShasSiyumModal={showShasSiyumModal}
+        shasCompletedCount={shasCompletedCount}
         guideVisible={guideModalConfig.visible}
         guideInitialTab={guideModalConfig.initialTab}
         guideInitialCategory={guideModalConfig.initialCategory}
@@ -275,6 +280,7 @@ export default function DafYomiHomeScreen({ navigation }: DafYomiHomeScreenProps
         onCloseQuickJump={closeQuickJump}
         onCloseGuide={closeGuide}
         onCloseSiyum={closeSiyum}
+        onCloseShasSiyum={closeShasSiyum}
       />
 
       <HomeConfettiOverlay visible={showConfetti} onAnimationEnd={handleConfettiEnd} />

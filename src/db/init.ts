@@ -7,7 +7,7 @@ import {
   resetMigrationColumnChecks,
 } from './migrations';
 
-const CURRENT_SCHEMA_VERSION = 4;
+const CURRENT_SCHEMA_VERSION = 5;
 let walConfigured = false;
 
 function readUserVersion(): number {
@@ -70,6 +70,14 @@ export function initDB() {
       position_key TEXT PRIMARY KEY NOT NULL,
       anchor_index INTEGER NOT NULL,
       updated_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS completed_cycles (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      track TEXT NOT NULL,
+      cycle_number INTEGER DEFAULT NULL,
+      started_at TEXT DEFAULT NULL,
+      completed_at TEXT NOT NULL,
+      total_pages INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_daily_daf_status ON daily_daf(status);
     CREATE INDEX IF NOT EXISTS idx_personal_track_status ON personal_track_daf(status);
@@ -249,6 +257,7 @@ export function resetDB() {
   db.execSync('DROP TABLE IF EXISTS personal_track_daf;');
   db.execSync('DROP TABLE IF EXISTS personal_daily_goal;');
   db.execSync('DROP TABLE IF EXISTS reader_position;');
+  db.execSync('DROP TABLE IF EXISTS completed_cycles;');
   db.execSync('DROP TABLE IF EXISTS settings;');
   db.execSync('PRAGMA user_version = 0;');
   initDB();

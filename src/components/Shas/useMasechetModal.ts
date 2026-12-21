@@ -7,6 +7,7 @@ import {
 } from '../../services/storeReview';
 import { SHAS_MASECHTOT, numberToGematria } from '../../data/shas';
 import { getDafDateStr, getMasechetDafim } from '../../utils/shas';
+import { CYCLE_14_NUMBER } from '../../utils/dafYomiCycle';
 import { getStudyStatus, getPartialAmud, getStopPoint, type AmudSide } from '../../utils/dafStatus';
 import {
   buildMasechetMarkAllUpdates,
@@ -71,6 +72,9 @@ export function useMasechetModal({
   const masechetProgress = useAppStore(
     (s) => s.progressCache?.masechetProgress.get(masechet.he) ?? null,
   );
+  const activeCycleNumber = useAppStore(
+    (s) => s.progressCache?.cycleNumber ?? CYCLE_14_NUMBER,
+  );
 
   const dafimArray = useMemo(() => getMasechetDafim(masechet.he), [masechet.he]);
 
@@ -80,8 +84,8 @@ export function useMasechetModal({
   }, [windowWidth]);
 
   const recordByDate = useMemo(
-    () => buildMasechetRecordByDate(storeRecordByDate, masechet.he, dafimArray),
-    [storeRecordByDate, masechet.he, dafimArray],
+    () => buildMasechetRecordByDate(storeRecordByDate, masechet.he, dafimArray, activeCycleNumber),
+    [storeRecordByDate, masechet.he, dafimArray, activeCycleNumber],
   );
 
   const masechetPersonalRecords = useMemo(() => {
@@ -181,7 +185,7 @@ export function useMasechetModal({
       return;
     }
 
-    const dateStr = getDafDateStr(masechet.he, dafNum);
+    const dateStr = getDafDateStr(masechet.he, dafNum, activeCycleNumber);
     if (!dateStr) return;
 
     void triggerImpact('light');
@@ -209,7 +213,7 @@ export function useMasechetModal({
         }
       }
     }
-  }, [effectiveMode, masechet.en, masechet.he, togglePersonalDafLearned, personalLearnedSet, recordByDate, masechetStats.learned, dafimArray.length, toggleAnyDafLearned, setDafStudyStatus, settings]);
+  }, [effectiveMode, masechet.en, masechet.he, activeCycleNumber, togglePersonalDafLearned, personalLearnedSet, recordByDate, masechetStats.learned, dafimArray.length, toggleAnyDafLearned, setDafStudyStatus, settings]);
 
   const handleToggleDafRef = useRef(handleToggleDaf);
   handleToggleDafRef.current = handleToggleDaf;
@@ -244,13 +248,13 @@ export function useMasechetModal({
       return;
     }
 
-    const updates = buildMasechetMarkAllUpdates(masechet.he, dafimArray, recordByDate);
+    const updates = buildMasechetMarkAllUpdates(masechet.he, dafimArray, recordByDate, activeCycleNumber);
 
     if (updates.length > 0) {
       batchMarkDafim(updates);
       if (settings?.show_confetti) setTimeout(() => setShowConfetti(true), 200);
     }
-  }, [effectiveMode, masechet.en, masechet.he, dafimArray, personalLearnedSet, batchMarkPersonalDafim, recordByDate, batchMarkDafim, settings]);
+  }, [effectiveMode, masechet.en, masechet.he, activeCycleNumber, dafimArray, personalLearnedSet, batchMarkPersonalDafim, recordByDate, batchMarkDafim, settings]);
 
   const handleUnmarkAll = useCallback(() => {
     if (effectiveMode === 'personal') {
@@ -261,12 +265,12 @@ export function useMasechetModal({
       return;
     }
 
-    const updates = buildMasechetUnmarkAllUpdates(masechet.he, dafimArray, recordByDate);
+    const updates = buildMasechetUnmarkAllUpdates(masechet.he, dafimArray, recordByDate, activeCycleNumber);
 
     if (updates.length > 0) {
       batchUnmarkDafim(updates);
     }
-  }, [effectiveMode, masechet.en, masechet.he, dafimArray, personalActiveSet, batchUnmarkPersonalDafim, recordByDate, batchUnmarkDafim]);
+  }, [effectiveMode, masechet.en, masechet.he, activeCycleNumber, dafimArray, personalActiveSet, batchUnmarkPersonalDafim, recordByDate, batchUnmarkDafim]);
 
   const handleMarkAllPress = useCallback(() => setPendingAction('markAll'), []);
   const handleUnmarkAllPress = useCallback(() => setPendingAction('unmarkAll'), []);
@@ -304,7 +308,7 @@ export function useMasechetModal({
 
   const getCellProps = useCallback(
     (dafNum: number) => {
-      const dateStr = getDafDateStr(masechet.he, dafNum);
+      const dateStr = getDafDateStr(masechet.he, dafNum, activeCycleNumber);
       const rec = dateStr ? recordByDate.get(dateStr) : undefined;
       const studyStatus = rec ? getStudyStatus(rec) : 'none';
       const partialAmud = rec ? getPartialAmud(rec) : null;
@@ -325,6 +329,7 @@ export function useMasechetModal({
     },
     [
       masechet.he,
+      activeCycleNumber,
       recordByDate,
       isPersonalEnabled,
       personalLearnedSet,
@@ -340,13 +345,13 @@ export function useMasechetModal({
     if (effectiveMode === 'personal') {
       markPersonalDafLearned(masechet.en, dafNum);
     } else {
-      const dateStr = getDafDateStr(masechet.he, dafNum);
+      const dateStr = getDafDateStr(masechet.he, dafNum, activeCycleNumber);
       if (dateStr) {
         const dafHeStr = `דף ${numberToGematria(dafNum)}`;
         setDafStudyStatus(dateStr, masechet.he, dafHeStr, 'learned');
       }
     }
-  }, [selectedDafForMenu, effectiveMode, markPersonalDafLearned, masechet.en, masechet.he, setDafStudyStatus]);
+  }, [selectedDafForMenu, effectiveMode, markPersonalDafLearned, masechet.en, masechet.he, activeCycleNumber, setDafStudyStatus]);
 
   const handleMenuSelectHalfA = useCallback(() => {
     if (selectedDafForMenu === null) return;
@@ -355,13 +360,13 @@ export function useMasechetModal({
     if (effectiveMode === 'personal') {
       markPersonalPartialAmud(masechet.en, dafNum, 'a');
     } else {
-      const dateStr = getDafDateStr(masechet.he, dafNum);
+      const dateStr = getDafDateStr(masechet.he, dafNum, activeCycleNumber);
       if (dateStr) {
         const dafHeStr = `דף ${numberToGematria(dafNum)}`;
         markPartialAmud(dateStr, masechet.he, dafHeStr, 'a');
       }
     }
-  }, [selectedDafForMenu, effectiveMode, markPersonalPartialAmud, masechet.en, masechet.he, markPartialAmud]);
+  }, [selectedDafForMenu, effectiveMode, markPersonalPartialAmud, masechet.en, masechet.he, activeCycleNumber, markPartialAmud]);
 
   const handleMenuSelectHalfB = useCallback(() => {
     if (selectedDafForMenu === null) return;
@@ -370,13 +375,13 @@ export function useMasechetModal({
     if (effectiveMode === 'personal') {
       markPersonalPartialAmud(masechet.en, dafNum, 'b');
     } else {
-      const dateStr = getDafDateStr(masechet.he, dafNum);
+      const dateStr = getDafDateStr(masechet.he, dafNum, activeCycleNumber);
       if (dateStr) {
         const dafHeStr = `דף ${numberToGematria(dafNum)}`;
         markPartialAmud(dateStr, masechet.he, dafHeStr, 'b');
       }
     }
-  }, [selectedDafForMenu, effectiveMode, markPersonalPartialAmud, masechet.en, masechet.he, markPartialAmud]);
+  }, [selectedDafForMenu, effectiveMode, markPersonalPartialAmud, masechet.en, masechet.he, activeCycleNumber, markPartialAmud]);
 
   const handleMenuUnmark = useCallback(() => {
     if (selectedDafForMenu === null) return;
@@ -385,13 +390,13 @@ export function useMasechetModal({
     if (effectiveMode === 'personal') {
       setPersonalDafStudyStatus(masechet.en, dafNum, 'none');
     } else {
-      const dateStr = getDafDateStr(masechet.he, dafNum);
+      const dateStr = getDafDateStr(masechet.he, dafNum, activeCycleNumber);
       if (dateStr) {
         const dafHeStr = `דף ${numberToGematria(dafNum)}`;
         setDafStudyStatus(dateStr, masechet.he, dafHeStr, 'missed');
       }
     }
-  }, [selectedDafForMenu, effectiveMode, setPersonalDafStudyStatus, masechet.en, masechet.he, setDafStudyStatus]);
+  }, [selectedDafForMenu, effectiveMode, setPersonalDafStudyStatus, masechet.en, masechet.he, activeCycleNumber, setDafStudyStatus]);
 
   const handleMenuCancel = useCallback(() => {
     setSelectedDafForMenu(null);
@@ -402,41 +407,41 @@ export function useMasechetModal({
     if (effectiveMode === 'personal') {
       setPersonalDafStopPoint(masechet.en, selectedDafForMenu, note);
     } else {
-      const dStr = getDafDateStr(masechet.he, selectedDafForMenu);
+      const dStr = getDafDateStr(masechet.he, selectedDafForMenu, activeCycleNumber);
       if (dStr) {
         setDafStopPoint(dStr, masechet.he, `דף ${numberToGematria(selectedDafForMenu)}`, note);
       }
     }
     setSelectedDafForMenu(null);
-  }, [selectedDafForMenu, effectiveMode, setPersonalDafStopPoint, setDafStopPoint, masechet.en, masechet.he]);
+  }, [selectedDafForMenu, effectiveMode, setPersonalDafStopPoint, setDafStopPoint, masechet.en, masechet.he, activeCycleNumber]);
 
   const menuPartialAmud: AmudSide | null = useMemo(() => {
     if (selectedDafForMenu === null) return null;
     if (effectiveMode === 'personal') {
       return personalPartialMap.get(selectedDafForMenu)?.amud || null;
     }
-    const dStr = getDafDateStr(masechet.he, selectedDafForMenu);
+    const dStr = getDafDateStr(masechet.he, selectedDafForMenu, activeCycleNumber);
     return dStr ? getPartialAmud(recordByDate.get(dStr)) : null;
-  }, [selectedDafForMenu, effectiveMode, personalPartialMap, masechet.he, recordByDate]);
+  }, [selectedDafForMenu, effectiveMode, personalPartialMap, masechet.he, activeCycleNumber, recordByDate]);
 
   const menuStopPoint: string | null = useMemo(() => {
     if (selectedDafForMenu === null) return null;
     if (effectiveMode === 'personal') {
       return personalPartialMap.get(selectedDafForMenu)?.stop_point || null;
     }
-    const dStr = getDafDateStr(masechet.he, selectedDafForMenu);
+    const dStr = getDafDateStr(masechet.he, selectedDafForMenu, activeCycleNumber);
     return dStr ? getStopPoint(recordByDate.get(dStr)) : null;
-  }, [selectedDafForMenu, effectiveMode, personalPartialMap, masechet.he, recordByDate]);
+  }, [selectedDafForMenu, effectiveMode, personalPartialMap, masechet.he, activeCycleNumber, recordByDate]);
 
   const menuShowUnmark: boolean = useMemo(() => {
     if (selectedDafForMenu === null) return false;
     if (effectiveMode === 'personal') {
       return personalLearnedSet.has(selectedDafForMenu) || personalPartialMap.has(selectedDafForMenu);
     }
-    const dStr = getDafDateStr(masechet.he, selectedDafForMenu);
+    const dStr = getDafDateStr(masechet.he, selectedDafForMenu, activeCycleNumber);
     const st = dStr ? getStudyStatus(recordByDate.get(dStr)) : 'none';
     return st === 'learned' || st === 'partial';
-  }, [selectedDafForMenu, effectiveMode, personalLearnedSet, personalPartialMap, masechet.he, recordByDate]);
+  }, [selectedDafForMenu, effectiveMode, personalLearnedSet, personalPartialMap, masechet.he, activeCycleNumber, recordByDate]);
 
   return {
     mode,

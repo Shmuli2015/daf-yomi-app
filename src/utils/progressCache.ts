@@ -5,6 +5,11 @@ import { getMasechetDafim, getDafDateStr, stripNiqqud } from './shas';
 import { getDafDayDate } from './dafDayBoundary';
 import { getDateStr } from './dafYomi';
 import { getRecordProgress } from './dafStatus';
+import {
+  getCurrentDafYomiCycleNumber,
+  getCycleInfoForDate,
+  SHAS_TOTAL_PAGES,
+} from './dafYomiCycle';
 
 export interface SederProgressData {
   totalDafim: number;
@@ -27,14 +32,50 @@ export interface TotalShasProgress {
   percentage: number;
   dafYomiCount: number;
   personalCount: number;
+  isShasCompleted: boolean;
 }
 
 export interface ProgressCache {
   historyHash: string;
+  cycleNumber: number;
+  presentCycleNumbers: number[];
   masechetProgress: Map<string, MasechetProgressInfo>;
   sederProgress: Map<Seder, SederProgressData>;
   totalShasProgress: TotalShasProgress;
   streak: number;
+}
+
+function collectPresentCycleNumbers(
+  history: DailyRecord[],
+  activeCycleNumber: number,
+): number[] {
+  const set = new Set<number>([activeCycleNumber]);
+  for (let i = 0; i < history.length; i += 1) {
+    const r = history[i];
+    if (r.status === 'learned' || r.status === 'partial') {
+      set.add(getCycleInfoForDate(r.date).cycleNumber);
+    }
+  }
+  return Array.from(set).sort((a, b) => b - a);
+}
+
+function getDafYomiProgressAcrossCycles(
+  masechetHe: string,
+  dafNum: number,
+  cycleNumbers: number[],
+  historyByDate: Map<string, DailyRecord>,
+): number {
+  let maxProg = 0;
+  for (let i = 0; i < cycleNumbers.length; i += 1) {
+    const dateStr = getDafDateStr(masechetHe, dafNum, cycleNumbers[i]);
+    if (!dateStr) continue;
+    const record = historyByDate.get(dateStr);
+    if (!record) continue;
+    const prog = getRecordProgress(record);
+    if (prog > maxProg) maxProg = prog;
+    if (maxProg >= 1) return 1;
+  }
+  return maxProg;
 }
 
 let cachedResult: ProgressCache | null = null;
@@ -84,6 +125,7 @@ function generateHistoryHash(
   history: DailyRecord[],
   personalRecords: PersonalTrackRecord[] = [],
   dafTodayStr = '',
+  activeCycleNumber = 14,
 ): string {
   let progressSum = 0;
   let historyFingerprint = 0;
@@ -111,7 +153,7 @@ function generateHistoryHash(
   }
   const firstDate = history[0]?.date || '';
   const lastDate = history[history.length - 1]?.date || '';
-  return `${dafTodayStr}-${history.length}-${progressSum.toFixed(2)}-${historyFingerprint}-${firstDate}-${lastDate}-${personalRecords.length}-${personalLearnedCount}-${personalPartialCount}-${personalFingerprint}`;
+  return `${dafTodayStr}-${activeCycleNumber}-${history.length}-${progressSum.toFixed(2)}-${historyFingerprint}-${firstDate}-${lastDate}-${personalRecords.length}-${personalLearnedCount}-${personalPartialCount}-${personalFingerprint}`;
 }
 
 function calculateStreak(
@@ -161,11 +203,14 @@ export function buildProgressCache(
 ): ProgressCache {
   const settings = existingSettings ?? getSettings();
   const dafTodayStr = getDateStr(getDafDayDate(new Date(), settings));
-  const historyHash = generateHistoryHash(history, personalRecords, dafTodayStr);
+  const activeCycleNumber = getCurrentDafYomiCycleNumber(dafTodayStr);
+  const historyHash = generateHistoryHash(history, personalRecords, dafTodayStr, activeCycleNumber);
   
   if (cachedResult && cachedResult.historyHash === historyHash) {
     return cachedResult;
   }
+
+  const presentCycleNumbers = collectPresentCycleNumbers(history, activeCycleNumber);
 
   const historyByDate = existingHistoryByDate ?? new Map<string, DailyRecord>();
   if (!existingHistoryByDate) {
@@ -193,11 +238,14 @@ export function buildProgressCache(
     let personalLearned = 0;
 
     for (const dafNum of dafim) {
-      const dateStr = getDafDateStr(masechet.he, dafNum);
-      const historyRecord = dateStr ? historyByDate.get(dateStr) : undefined;
       const personalRecord = personalByKey.get(`${masechet.en}_${dafNum}`);
 
-      const dafYomiProg = historyRecord ? getRecordProgress(historyRecord) : 0;
+      const dafYomiProg = getDafYomiProgressAcrossCycles(
+        masechet.he,
+        dafNum,
+        presentCycleNumbers,
+        historyByDate,
+      );
       const personalProg = personalRecord?.status === 'learned' ? 1 : personalRecord?.status === 'partial' ? 0.5 : 0;
 
       if (dafYomiProg > 0) dafYomiLearned += dafYomiProg;
@@ -253,7 +301,7 @@ export function buildProgressCache(
     });
   }
 
-  const totalPages = 2711;
+  const totalPages = SHAS_TOTAL_PAGES;
   const percentage = Math.round((totalLearnedCount / totalPages) * 100);
   
   const totalShasProgress: TotalShasProgress = {
@@ -262,12 +310,15 @@ export function buildProgressCache(
     percentage,
     dafYomiCount: totalDafYomiCount,
     personalCount: totalPersonalCount,
+    isShasCompleted: totalLearnedCount >= totalPages,
   };
 
   const streak = calculateStreak(historyByDate, existingSettings);
 
   cachedResult = {
     historyHash,
+    cycleNumber: activeCycleNumber,
+    presentCycleNumbers,
     masechetProgress,
     sederProgress,
     totalShasProgress,
@@ -339,17 +390,25 @@ export function updateMasechetProgressInCache(
     personalLearned: 0,
   };
 
+  const settings = existingSettings ?? getSettings();
+  const dafTodayStr = getDateStr(getDafDayDate(new Date(), settings));
+  const activeCycleNumber = getCurrentDafYomiCycleNumber(dafTodayStr);
+  const presentCycleNumbers = collectPresentCycleNumbers(history, activeCycleNumber);
+
   const dafim = getMasechetDafim(masechet.he);
   let masechetLearned = 0;
   let dafYomiLearned = 0;
   let personalLearned = 0;
 
   for (const dafNum of dafim) {
-    const dateStr = getDafDateStr(masechet.he, dafNum);
-    const historyRecord = dateStr ? historyByDate.get(dateStr) : undefined;
     const personalRecord = personalByKey.get(`${masechet.en}_${dafNum}`);
 
-    const dafYomiProg = historyRecord ? getRecordProgress(historyRecord) : 0;
+    const dafYomiProg = getDafYomiProgressAcrossCycles(
+      masechet.he,
+      dafNum,
+      presentCycleNumbers,
+      historyByDate,
+    );
     const personalProg = personalRecord?.status === 'learned' ? 1 : personalRecord?.status === 'partial' ? 0.5 : 0;
 
     if (dafYomiProg > 0) dafYomiLearned += dafYomiProg;
@@ -397,16 +456,16 @@ export function updateMasechetProgressInCache(
   const totalLearnedCount = Math.max(0, cache.totalShasProgress.learnedCount + diffLearned);
   const totalDafYomiCount = Math.max(0, cache.totalShasProgress.dafYomiCount + diffDafYomi);
   const totalPersonalCount = Math.max(0, cache.totalShasProgress.personalCount + diffPersonal);
-  const totalPages = 2711;
+  const totalPages = SHAS_TOTAL_PAGES;
   const totalPercentage = Math.round((totalLearnedCount / totalPages) * 100);
 
   const streak = calculateStreak(historyByDate, existingSettings);
-  const settings = existingSettings ?? getSettings();
-  const dafTodayStr = getDateStr(getDafDayDate(new Date(), settings));
-  const historyHash = generateHistoryHash(history, personalRecords, dafTodayStr);
+  const historyHash = generateHistoryHash(history, personalRecords, dafTodayStr, activeCycleNumber);
 
   const updatedCache: ProgressCache = {
     historyHash,
+    cycleNumber: activeCycleNumber,
+    presentCycleNumbers,
     masechetProgress: newMasechetProgress,
     sederProgress: newSederProgress,
     totalShasProgress: {
@@ -415,6 +474,7 @@ export function updateMasechetProgressInCache(
       percentage: totalPercentage,
       dafYomiCount: totalDafYomiCount,
       personalCount: totalPersonalCount,
+      isShasCompleted: totalLearnedCount >= totalPages,
     },
     streak,
   };

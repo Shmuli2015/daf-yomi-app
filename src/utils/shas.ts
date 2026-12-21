@@ -2,6 +2,11 @@ import { DailyRecord } from '../db/database';
 import { SHAS_MASECHTOT, Seder } from '../data/shas';
 import { getRecordProgress } from './dafStatus';
 import { isTamidMasechet, isTamidStartDaf, TAMID_START_DAF } from './mishnahOnlySefaria';
+import {
+  CYCLE_14_NUMBER,
+  SHAS_TOTAL_PAGES,
+  shiftDateByCycle,
+} from './dafYomiCycle';
 
 export function stripNiqqud(str: string) {
   return str.replace(/[\u0591-\u05C7]/g, '');
@@ -145,24 +150,31 @@ export function getReaderDafim(masechetName: string): number[] {
   return [TAMID_START_DAF, ...dafim];
 }
 
-export function getDafDateStr(masechetHe: string, dafNum: number): string | null {
+export function getDafDateStr(
+  masechetHe: string,
+  dafNum: number,
+  cycleNumber = CYCLE_14_NUMBER,
+): string | null {
   const masechetNameSafe = stripNiqqud(masechetHe);
-  if (
+  const baseDateStr =
     dafNum === TAMID_START_DAF &&
     (masechetNameSafe === 'תמיד' || isTamidMasechet(masechetHe))
-  ) {
-    return getNormalizedDafDates().get(`קינים_${TAMID_START_DAF}`) ?? null;
-  }
-  const key = `${masechetNameSafe}_${dafNum}`;
-  return getNormalizedDafDates().get(key) ?? null;
+      ? getNormalizedDafDates().get(`קינים_${TAMID_START_DAF}`) ?? null
+      : getNormalizedDafDates().get(`${masechetNameSafe}_${dafNum}`) ?? null;
+  if (!baseDateStr) return null;
+  return shiftDateByCycle(baseDateStr, cycleNumber);
 }
 
-export function getMasechetProgress(masechetHe: string, history: DailyRecord[]) {
+export function getMasechetProgress(
+  masechetHe: string,
+  history: DailyRecord[],
+  cycleNumber = CYCLE_14_NUMBER,
+) {
   const dafim = getMasechetDafim(masechetHe);
   const masechetDates = new Set<string>();
   
   for (const d of dafim) {
-    const dateStr = getDafDateStr(masechetHe, d);
+    const dateStr = getDafDateStr(masechetHe, d, cycleNumber);
     if (dateStr) masechetDates.add(dateStr);
   }
 
@@ -188,7 +200,7 @@ export function buildLearnedDateSet(history: DailyRecord[]): Set<string> {
 }
 
 export function getTotalShasProgress(history: DailyRecord[]) {
-  const totalPages = 2711;
+  const totalPages = SHAS_TOTAL_PAGES;
   const learnedCount = history.reduce((sum, r) => sum + getRecordProgress(r), 0);
   const percentage = Math.round((learnedCount / totalPages) * 100);
   return { learnedCount, totalPages, percentage };
