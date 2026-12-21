@@ -11,7 +11,11 @@ import BottomSheetModal from '../../BottomSheetModal';
 import MasechetSelectList from '../../QuickJump/MasechetSelectList';
 import { useTheme } from '../../../theme';
 import { SHAS_MASECHTOT, type Masechet } from '../../../data/shas';
-import { getSiyumNusachSections } from '../../../data/siyumNusach';
+import {
+  SIYUM_KADDISH_NUSACH_OPTIONS,
+  getSiyumNusachSections,
+  type SiyumKaddishNusach,
+} from '../../../data/siyumNusach';
 import { createSiyumNusachModalStyles } from './SiyumNusachModal.styles';
 
 interface SiyumNusachModalProps {
@@ -49,6 +53,7 @@ export default function SiyumNusachModal({
     resolveInitialMasechet(initialMasechetEn, initialMasechetHe),
   );
   const [pickerExpanded, setPickerExpanded] = useState(false);
+  const [kaddishNusach, setKaddishNusach] = useState<SiyumKaddishNusach>('ashkenaz');
 
   useEffect(() => {
     if (!visible) return;
@@ -57,8 +62,8 @@ export default function SiyumNusachModal({
   }, [visible, initialMasechetEn, initialMasechetHe]);
 
   const sections = useMemo(
-    () => getSiyumNusachSections(selectedMasechet.he),
-    [selectedMasechet.he],
+    () => getSiyumNusachSections(selectedMasechet.he, kaddishNusach),
+    [selectedMasechet.he, kaddishNusach],
   );
 
   const scrollMaxHeight = Math.min(560, Math.round(windowHeight * 0.62));
@@ -114,6 +119,35 @@ export default function SiyumNusachModal({
             />
           </View>
         ) : null}
+
+        <View style={styles.nusachSection}>
+          <Text style={styles.nusachLabel}>נוסח קדיש</Text>
+          <View style={styles.nusachRow}>
+            {SIYUM_KADDISH_NUSACH_OPTIONS.map((option) => {
+              const isSelected = kaddishNusach === option.id;
+              return (
+                <TouchableOpacity
+                  key={option.id}
+                  style={[styles.nusachChip, isSelected && styles.nusachChipActive]}
+                  onPress={() => setKaddishNusach(option.id)}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={`נוסח קדיש: ${option.label}`}
+                >
+                  <Text
+                    style={[styles.nusachChipText, isSelected && styles.nusachChipTextActive]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.85}
+                  >
+                    {option.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
 
         <ScrollView
           style={[styles.scrollArea, { maxHeight: scrollMaxHeight }]}
