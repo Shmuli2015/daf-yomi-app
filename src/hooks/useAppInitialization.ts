@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { initDB } from '../db/database';
+import { captureException } from '../services/sentry';
 import { useAppStore } from '../store/useAppStore';
 import { cleanupAllApkDownloads } from '../services/apkInstall';
 import {
@@ -64,7 +65,11 @@ export function useAppInitialization() {
   const onSplashFinish = useCallback(() => {
     setShowSplash(false);
     useAppStore.getState().setAppReady(true);
-    useAppStore.getState().loadProgressData();
+    try {
+      useAppStore.getState().loadProgressData();
+    } catch (error) {
+      captureException(error);
+    }
   }, []);
 
   return {

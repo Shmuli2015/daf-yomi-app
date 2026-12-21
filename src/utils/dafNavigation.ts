@@ -201,7 +201,9 @@ export function getPrevDaf(loc: DafLocation): DafLocation | null {
 
   const idx = findMasechetIndex(masechetEn);
   if (idx <= 0) return null;
-  return firstLocationForMasechet(SHAS_MASECHTOT[idx - 1].en);
+  const prevLast = lastLocationForMasechet(SHAS_MASECHTOT[idx - 1].en);
+  if (!prevLast) return null;
+  return { ...prevLast, amud: isTamidStartDaf(prevLast.masechetEn, prevLast.dafNum) ? 'b' : 'a' };
 }
 
 export function parseDafEn(dafEn: string): { dafNum: number; amud: Amud } {

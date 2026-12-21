@@ -179,7 +179,9 @@ export const createDafYomiSlice: AppSliceCreator<DafYomiSlice> = (set, get) => (
       (state.recordByDate.size === 0 ? state.history.find((r) => r.date === dateStr) : undefined) ||
       getDailyRecord(dateStr);
     if (!cleanNote) {
-      if (existing?.amud) {
+      if (existing?.status === 'learned') {
+        updateDailyRecord(dateStr, masechet, daf, 'learned', 100, null, null);
+      } else if (existing?.amud) {
         updateDailyRecord(dateStr, masechet, daf, 'partial', 50, existing.amud, null);
       } else {
         updateDailyRecord(dateStr, masechet, daf, 'missed', 0, null, null);
@@ -235,9 +237,11 @@ export const createDafYomiSlice: AppSliceCreator<DafYomiSlice> = (set, get) => (
     batchUpdateDailyRecords(
       updates.map((u) => ({ ...u, status: 'learned' as const, amud: null })),
     );
-    const masechetIdentifier = updates[0]?.masechet;
+    const firstMasechet = updates[0]?.masechet;
+    const isSingleMasechet =
+      firstMasechet !== undefined && updates.every((u) => u.masechet === firstMasechet);
     get().refreshHistory(
-      masechetIdentifier,
+      isSingleMasechet ? firstMasechet : undefined,
       updates.map((u) => u.dateStr),
     );
   },
@@ -246,9 +250,11 @@ export const createDafYomiSlice: AppSliceCreator<DafYomiSlice> = (set, get) => (
     batchUpdateDailyRecords(
       updates.map((u) => ({ ...u, status: 'missed' as const, amud: null })),
     );
-    const masechetIdentifier = updates[0]?.masechet;
+    const firstMasechet = updates[0]?.masechet;
+    const isSingleMasechet =
+      firstMasechet !== undefined && updates.every((u) => u.masechet === firstMasechet);
     get().refreshHistory(
-      masechetIdentifier,
+      isSingleMasechet ? firstMasechet : undefined,
       updates.map((u) => u.dateStr),
     );
   },

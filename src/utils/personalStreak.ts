@@ -27,6 +27,7 @@ export function calculatePersonalStreak(
 
   let streak = 0;
   let cursor = parseDateStr(todayStr);
+  if (Number.isNaN(cursor.getTime())) return 0;
 
   for (;;) {
     const cursorStr = getDateStr(cursor);

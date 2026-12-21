@@ -90,9 +90,13 @@ export function getDailyQuote(
   date: Date = new Date(),
   pool: readonly DafYomiQuote[] = QUOTES,
 ): DafYomiQuote {
+  if (pool.length === 0) {
+    return QUOTES[0];
+  }
   const length = pool.length;
   const stride = getDailyQuoteStride(length);
-  return pool[(getLocalDayNumber(date) * stride) % length];
+  const rawIndex = (getLocalDayNumber(date) * stride) % length;
+  return pool[(rawIndex + length) % length];
 }
 
 export function getQuotesByCategory(

@@ -154,7 +154,10 @@ export default function DafYomiHomeScreen({ navigation }: DafYomiHomeScreenProps
     setShowConfetti,
   });
 
-  const upcomingMasechet = useMemo(() => getUpcomingMasechetInfo(new Date(), 6), []);
+  const upcomingMasechet = useMemo(() => {
+    void todayStr;
+    return getUpcomingMasechetInfo(new Date(), 6);
+  }, [todayStr]);
 
   if (!isAppReady) {
     return <View style={styles.loading} />;

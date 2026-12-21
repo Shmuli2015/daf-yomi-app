@@ -115,7 +115,10 @@ export default function DafMarkMenuContent({
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.stopPointCancelBtn}
-                onPress={() => setIsEditingStopPoint(false)}
+                onPress={() => {
+                  setStopPointInput(stopPoint ?? '');
+                  setIsEditingStopPoint(false);
+                }}
                 activeOpacity={0.8}
               >
                 <Text style={styles.stopPointCancelText}>ביטול</Text>

@@ -1,6 +1,7 @@
 import type { SettingsFeedback } from '../hooks/useSettingsFeedback';
 import type { BackupData } from '../services/backup';
 import { captureException } from '../services/sentry';
+import { getNotificationPermissionStatus } from './notificationPermission';
 import { scheduleNotifications } from './notifications';
 import {
   reminderModeFromSettings,
@@ -68,12 +69,13 @@ export async function applyImportedBackup(
   if (mode === 'replace') {
     try {
       const reminderMode = reminderModeFromSettings(backup.settings.notif_mode);
+      const osPermission = await getNotificationPermissionStatus();
       await scheduleNotifications(
         backup.settings.notification_hour,
         backup.settings.notification_minute,
         reminderMode,
         schedulesForReminderSettings(backup.settings.day_schedules, reminderMode),
-        backup.settings.notifications_enabled === 1,
+        backup.settings.notifications_enabled === 1 && osPermission === 'granted',
         { sound: backup.settings.notification_sound_enabled !== 0 },
       );
     } catch {

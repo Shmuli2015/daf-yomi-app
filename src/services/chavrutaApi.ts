@@ -243,6 +243,8 @@ async function writeCachedMasechet(masechetEn: string, amudim: ChavrutaAmud[]): 
     await FileSystem.writeAsStringAsync(manifestPath(masechetEn), JSON.stringify(manifest));
     return true;
   } catch {
+    cacheDirReady = false;
+    await deleteCachedMasechet(masechetEn);
     return false;
   }
 }
@@ -310,36 +312,44 @@ function startFullParse(masechetEn: string, html: string): Promise<boolean> {
   parseTokens.set(masechetEn, token);
 
   const promise = (async (): Promise<boolean> => {
-    await new Promise<void>((resolve) => setTimeout(resolve, 60));
-    if (token.cancelled) {
-      return false;
-    }
-    const amudim = parseChavrutaDocument(html);
-    if (amudim.length === 0) {
-      throw new Error('לא ניתן לפענח את ביאור חברותא למסכת זו');
-    }
-    let written = false;
-    await enqueueMasechetWrite(masechetEn, async () => {
+    try {
+      await new Promise<void>((resolve) => setTimeout(resolve, 60));
       if (token.cancelled) {
-        return;
+        return false;
       }
-      written = await writeCachedMasechet(masechetEn, amudim);
-      if (token.cancelled) {
-        if (parseTokens.get(masechetEn) === token || !parseTokens.has(masechetEn)) {
-          await deleteCachedMasechet(masechetEn);
-          memoryCache.delete(masechetEn);
+      const amudim = parseChavrutaDocument(html);
+      if (amudim.length === 0) {
+        throw new Error('לא ניתן לפענח את ביאור חברותא למסכת זו');
+      }
+      let written = false;
+      await enqueueMasechetWrite(masechetEn, async () => {
+        if (token.cancelled) {
+          return;
         }
-        written = false;
-        return;
-      }
-      setMemoryCacheEntry(masechetEn, {
-        complete: true,
-        amudim: new Map(amudim.map((page) => [amudMapKey(page.dafNum, page.amud), page])),
+        written = await writeCachedMasechet(masechetEn, amudim);
+        if (token.cancelled) {
+          if (parseTokens.get(masechetEn) === token || !parseTokens.has(masechetEn)) {
+            await deleteCachedMasechet(masechetEn);
+            memoryCache.delete(masechetEn);
+          }
+          written = false;
+          return;
+        }
+        setMemoryCacheEntry(masechetEn, {
+          complete: true,
+          amudim: new Map(amudim.map((page) => [amudMapKey(page.dafNum, page.amud), page])),
+        });
       });
-      rawHtml.delete(masechetEn);
+      return written;
+    } finally {
+      if (parseTokens.get(masechetEn) === token) {
+        parseTokens.delete(masechetEn);
+      }
+      if (rawHtml.get(masechetEn) === html) {
+        rawHtml.delete(masechetEn);
+      }
       releaseChavrutaHeadingCache(html);
-    });
-    return written;
+    }
   })();
 
   fullParseInFlight.set(masechetEn, promise);

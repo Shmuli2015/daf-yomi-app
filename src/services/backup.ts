@@ -22,6 +22,8 @@ import {
 import { toFileSharingUrl } from '../utils/shareProgressImage';
 import { normalizeAutoBackupInterval } from '../utils/autoBackupInterval';
 import { clampReaderFontSize, READER_FONT_SIZE_DEFAULT } from '../utils/readerFontSize';
+import { normalizeReaderLineHeight } from '../utils/readerLineHeight';
+import { normalizeShareAspectRatio } from '../utils/shareAspectRatio';
 import { parsePersonalPaceConfig, serializePersonalPaceConfig } from '../utils/personalPaceConfig';
 import { normalizeStudyFocusMode } from '../utils/studyFocusMode';
 import {
@@ -273,6 +275,10 @@ function validateBackupSettings(raw: unknown): BackupSettings | null {
         : null,
     store_review_card_snoozed_until: nullableStr('store_review_card_snoozed_until'),
     reader_theme: enumStr('reader_theme', ALLOWED_READER_THEMES, 'system'),
+    reader_line_height: normalizeReaderLineHeight(s.reader_line_height),
+    share_aspect_ratio: normalizeShareAspectRatio(s.share_aspect_ratio),
+    share_include_text: num('share_include_text', 1) === 0 ? 0 : 1,
+    share_include_store_link: num('share_include_store_link', 1) === 0 ? 0 : 1,
     auto_backup_enabled: 0,
     auto_backup_interval: normalizeAutoBackupInterval(s.auto_backup_interval),
     auto_backup_file_uri: null,
@@ -482,9 +488,30 @@ function migrateBackup(raw: Record<string, unknown>): BackupData | null {
   };
 }
 
+function utf8ByteLength(text: string): number {
+  let bytes = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code < 0x80) {
+      bytes += 1;
+    } else if (code < 0x800) {
+      bytes += 2;
+    } else if (code >= 0xd800 && code <= 0xdbff) {
+      bytes += 4;
+      i += 1;
+    } else {
+      bytes += 3;
+    }
+  }
+  return bytes;
+}
+
 export function parseBackupJson(json: string): BackupParseResult {
+  if (typeof json !== 'string') {
+    return { ok: false, error: 'מבנה הגיבוי אינו תקין.' };
+  }
   const normalizedJson = json.replace(/^\uFEFF/, '');
-  if (typeof normalizedJson !== 'string' || normalizedJson.length > MAX_BACKUP_SIZE_BYTES) {
+  if (utf8ByteLength(normalizedJson) > MAX_BACKUP_SIZE_BYTES) {
     return { ok: false, error: 'קובץ הגיבוי גדול מדי (מעל 5MB).' };
   }
 

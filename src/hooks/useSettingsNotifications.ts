@@ -360,6 +360,16 @@ export function useSettingsNotifications({
 
   const handleTestNotification = useCallback(async () => {
     try {
+      const status = await getNotificationPermissionStatus();
+      if (status !== 'granted') {
+        onFeedback({
+          title: 'נדרשת הרשאת התראות',
+          message: 'כדי לשלוח התראת בדיקה, יש לאפשר התראות בהגדרות המכשיר.',
+          iconName: 'notifications-off-outline',
+          compact: true,
+        });
+        return;
+      }
       await sendTestNotification(soundEnabled);
       onFeedback({
         title: 'התראת בדיקה',

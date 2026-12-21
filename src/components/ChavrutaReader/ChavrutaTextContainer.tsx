@@ -208,10 +208,27 @@ const ChavrutaTextContainer = React.memo(function ChavrutaTextContainer({
     },
   ).current;
 
+  const scrollRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (scrollRetryTimerRef.current) {
+        clearTimeout(scrollRetryTimerRef.current);
+        scrollRetryTimerRef.current = null;
+      }
+    };
+  }, []);
+
   const handleScrollToIndexFailed = useCallback(
     (info: { index: number; averageItemLength: number }) => {
       scrollReaderTo(scrollViewRef.current, info.averageItemLength * info.index, false);
-      setTimeout(() => scrollToIndex(info.index, 24, false), 60);
+      if (scrollRetryTimerRef.current) {
+        clearTimeout(scrollRetryTimerRef.current);
+      }
+      scrollRetryTimerRef.current = setTimeout(() => {
+        scrollRetryTimerRef.current = null;
+        scrollToIndex(info.index, 24, false);
+      }, 60);
     },
     [scrollToIndex, scrollViewRef],
   );
@@ -347,7 +364,7 @@ const ChavrutaTextContainer = React.memo(function ChavrutaTextContainer({
 
       <ChavrutaFootnoteSheet
         footnote={
-          activeFootnoteIndex == null ? null : data.footnotes[activeFootnoteIndex] ?? null
+          activeFootnoteIndex == null ? null : data.footnotes?.[activeFootnoteIndex] ?? null
         }
         onClose={() => setActiveFootnoteIndex(null)}
       />

@@ -332,22 +332,24 @@ export function useCalendarActions({
   const handleConfirmUnmark = useCallback(() => {
     if (selectedDate && selectedDafInfo) {
       const dateKey = getDateStr(selectedDate.greg());
-      if (isPersonalOnly && selectedEntry?.kind === 'learn') {
-        if (selectedEntry.target.amud) {
-          unmarkPersonalAmud(
+      if (isPersonalOnly) {
+        if (selectedEntry?.kind === 'learn') {
+          if (selectedEntry.target.amud) {
+            unmarkPersonalAmud(
+              selectedEntry.masechet,
+              selectedEntry.target.dafNum,
+              selectedEntry.target.amud,
+            );
+          } else {
+            setPersonalDafStudyStatus(selectedEntry.masechet, selectedEntry.target.dafNum, 'none');
+          }
+          persistPersonalGoal(
+            dateKey,
             selectedEntry.masechet,
             selectedEntry.target.dafNum,
             selectedEntry.target.amud,
           );
-        } else {
-          setPersonalDafStudyStatus(selectedEntry.masechet, selectedEntry.target.dafNum, 'none');
         }
-        persistPersonalGoal(
-          dateKey,
-          selectedEntry.masechet,
-          selectedEntry.target.dafNum,
-          selectedEntry.target.amud,
-        );
       } else {
         toggleAnyDafLearned(dateKey, selectedDafInfo.masechet, selectedDafInfo.daf);
       }
@@ -369,14 +371,16 @@ export function useCalendarActions({
     if (selectedDate && selectedDafInfo) {
       if (showConfettiSetting) setShowConfetti(true);
       const dateKey = getDateStr(selectedDate.greg());
-      if (isPersonalOnly && selectedEntry?.kind === 'learn') {
-        markPersonalDafLearned(selectedEntry.masechet, selectedEntry.target.dafNum);
-        persistPersonalGoal(
-          dateKey,
-          selectedEntry.masechet,
-          selectedEntry.target.dafNum,
-          selectedEntry.target.amud,
-        );
+      if (isPersonalOnly) {
+        if (selectedEntry?.kind === 'learn') {
+          markPersonalDafLearned(selectedEntry.masechet, selectedEntry.target.dafNum);
+          persistPersonalGoal(
+            dateKey,
+            selectedEntry.masechet,
+            selectedEntry.target.dafNum,
+            selectedEntry.target.amud,
+          );
+        }
       } else {
         setDafStudyStatus(
           dateKey,

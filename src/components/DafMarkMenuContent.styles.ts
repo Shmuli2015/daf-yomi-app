@@ -32,6 +32,7 @@ export const createDafMarkMenuStyles = (theme: Theme) =>
       marginBottom: 10,
     },
     optionText: {
+      flexShrink: 1,
       color: theme.colors.textPrimary,
       fontSize: 16,
       fontWeight: '700',

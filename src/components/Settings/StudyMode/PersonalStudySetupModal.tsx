@@ -43,7 +43,7 @@ export default function PersonalStudySetupModal({
   const dafim = useMemo(() => getMasechetDafim(masechetEn ?? 'Berachot'), [masechetEn]);
   const minDaf = dafim[0] ?? 2;
   const maxDaf = dafim[dafim.length - 1] ?? 2;
-  const masechetHe = masechetEn ? getMasechetHeByEn(masechetEn) : 'ברכות';
+  const masechetHe = masechetEn ? getMasechetHeByEn(masechetEn) : 'בחר מסכת';
 
   useEffect(() => {
     if (!visible) return;
@@ -112,7 +112,7 @@ export default function PersonalStudySetupModal({
 
             {startDaf > minDaf ? (
               <Text style={styles.startDafHint}>
-                דפים ב׳ עד {numberToGematria(startDaf - 1)} יסומנו כנלמדו
+                דפים {numberToGematria(minDaf)} עד {numberToGematria(startDaf - 1)} יסומנו כנלמדו
               </Text>
             ) : null}
           </View>

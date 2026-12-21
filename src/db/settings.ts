@@ -143,6 +143,7 @@ function normalizeSettingsRecord(row: SettingsRecord): SettingsRecord {
     daf_day_start_minute: clampedStart.minute,
     daf_day_start_schedules: JSON.stringify(schedules),
     store_review_streak7_prompted: row.store_review_streak7_prompted === 1 ? 1 : 0,
+    store_review_learned5_prompted: row.store_review_learned5_prompted === 1 ? 1 : 0,
     reader_theme: row.reader_theme || 'system',
     reader_line_height: normalizeReaderLineHeight(row.reader_line_height),
     auto_backup_enabled: row.auto_backup_enabled === 1 ? 1 : 0,
@@ -275,9 +276,17 @@ export function saveAutoBackupLocation(
   currentUri: string,
   previousUri: string | null,
   directoryUri: string | null,
+  enable = true,
 ) {
+  if (enable) {
+    db.runSync(
+      'UPDATE settings SET auto_backup_file_uri = ?, auto_backup_previous_file_uri = ?, auto_backup_directory_uri = ?, auto_backup_enabled = 1, auto_backup_failed = 0, auto_backup_issue = NULL WHERE id = 1',
+      [currentUri, previousUri, directoryUri],
+    );
+    return;
+  }
   db.runSync(
-    'UPDATE settings SET auto_backup_file_uri = ?, auto_backup_previous_file_uri = ?, auto_backup_directory_uri = ?, auto_backup_enabled = 1, auto_backup_failed = 0, auto_backup_issue = NULL WHERE id = 1',
+    'UPDATE settings SET auto_backup_file_uri = ?, auto_backup_previous_file_uri = ?, auto_backup_directory_uri = ?, auto_backup_failed = 0, auto_backup_issue = NULL WHERE id = 1',
     [currentUri, previousUri, directoryUri],
   );
 }

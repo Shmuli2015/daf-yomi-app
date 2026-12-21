@@ -141,6 +141,7 @@ function collectBoundaryMarkers(html: string): LocatedBoundary[] {
   );
   let startMatch: RegExpExecArray | null;
   while ((startMatch = startPattern.exec(html)) !== null) {
+    if (isInsideOpenSpan(html, startMatch.index)) continue;
     const titleHe = cleanSectionHeading(startMatch[1] ?? '');
     if (!titleHe) continue;
     if (isSectionDelimiterTitle(titleHe)) {
@@ -178,6 +179,7 @@ function collectBoundaryMarkers(html: string): LocatedBoundary[] {
   const hadaranPattern = new RegExp(HADARAN_PATTERN.source, HADARAN_PATTERN.flags);
   let hadaranMatch: RegExpExecArray | null;
   while ((hadaranMatch = hadaranPattern.exec(html)) !== null) {
+    if (isInsideOpenSpan(html, hadaranMatch.index)) continue;
     const titleHe = cleanHadaranTitle(hadaranMatch[1] ?? '');
     markers.push({
       index: hadaranMatch.index,
@@ -189,6 +191,7 @@ function collectBoundaryMarkers(html: string): LocatedBoundary[] {
   const salikaPattern = new RegExp(SALIKA_PATTERN.source, SALIKA_PATTERN.flags);
   let salikaMatch: RegExpExecArray | null;
   while ((salikaMatch = salikaPattern.exec(html)) !== null) {
+    if (isInsideOpenSpan(html, salikaMatch.index)) continue;
     const masechetHe = cleanMarkerTitle(salikaMatch[1] ?? '');
     const nearbyEnd = [...markers]
       .reverse()

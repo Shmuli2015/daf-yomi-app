@@ -127,8 +127,15 @@ export async function downloadApk(
     : undefined;
 
   const resumable = FileSystem.createDownloadResumable(url, localUri, {}, callback);
-  const result = await resumable.downloadAsync();
+  let result: FileSystem.FileSystemDownloadResult | undefined;
+  try {
+    result = await resumable.downloadAsync();
+  } catch (error) {
+    await FileSystem.deleteAsync(localUri, { idempotent: true }).catch(() => {});
+    throw error;
+  }
   if (!result?.uri) {
+    await FileSystem.deleteAsync(localUri, { idempotent: true }).catch(() => {});
     throw new ApkInstallError('download_failed', 'ההורדה נכשלה. נסו שוב או הורידו מהדפדפן.');
   }
   if (typeof result.status === 'number' && result.status !== 200) {
@@ -177,7 +184,10 @@ export async function openUnknownSourcesSettings(): Promise<void> {
       data: `package:${pkg}`,
     });
   } catch {
-    await IntentLauncher.startActivityAsync('android.settings.MANAGE_UNKNOWN_APP_SOURCES');
+    try {
+      await IntentLauncher.startActivityAsync('android.settings.MANAGE_UNKNOWN_APP_SOURCES');
+    } catch {
+    }
   }
 }
 

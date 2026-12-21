@@ -153,6 +153,7 @@ function writeBoundFiles(
   currentUri: string,
   previousUri: string | null,
   directoryUri: string | null,
+  enable = false,
 ): boolean {
   const existing = readExistingOrEmpty(currentUri);
   if (existing === null) return false;
@@ -160,7 +161,7 @@ function writeBoundFiles(
   const json = JSON.stringify(buildBackupData(), null, 2);
   const result = rotateAndWriteBackup(fileAccess(currentUri), previous.access, json);
   if (result !== 'written') return false;
-  saveAutoBackupLocation(currentUri, previous.uri, directoryUri);
+  saveAutoBackupLocation(currentUri, previous.uri, directoryUri, enable);
   setLastBackupAt(new Date().toISOString());
   return true;
 }
@@ -271,7 +272,7 @@ export async function enableAutoBackupWithPicker(): Promise<AutoBackupEnableResu
   return withBackupWriteLock(async () => {
     try {
       const current = findOrCreateFile(directory, AUTO_BACKUP_FILE_NAME);
-      if (writeBoundFiles(current.uri, null, directory.uri)) return 'enabled';
+      if (writeBoundFiles(current.uri, null, directory.uri, true)) return 'enabled';
       markIssue('failed');
       return 'error';
     } catch {

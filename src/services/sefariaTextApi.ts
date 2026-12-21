@@ -99,7 +99,10 @@ function writeMemoryCache(key: string, data: SefariaPageData): void {
   }
 }
 
+let cacheEpoch = 0;
+
 export function invalidateSefariaTextMemoryCache(): void {
+  cacheEpoch += 1;
   cacheDirReady = false;
   memoryCache.clear();
   inFlight.clear();
@@ -249,9 +252,16 @@ async function fetchFromNetwork(
   const [mainJson, ...commResults] = await Promise.all([mainPromise, ...commPromises]);
   throwIfAborted(signal);
 
+  if (mainJson?.error) {
+    throw new Error(String(mainJson.error));
+  }
+
   const titleHe = options.displayTitleHe || mainJson.heTitle || mainJson.ref || tref;
   const titleEn = mainJson.ref || tref;
   const rawSegments = flattenTextArray(mainJson.he);
+  if (rawSegments.length === 0) {
+    throw new Error('Sefaria returned empty text');
+  }
   const mishnahAddresses = options.mishnahLocation
     ? mishnahAddressesForPage(
         options.mishnahLocation.masechetEn,
@@ -514,14 +524,25 @@ async function loadSefariaPage(
     failedCommentators: [],
   };
 
+  const epoch = cacheEpoch;
   let savedToDisk = true;
+  if (epoch !== cacheEpoch) {
+    return { data, savedToDisk: false };
+  }
   try {
     await ensureCacheDir();
+    if (epoch !== cacheEpoch) {
+      return { data, savedToDisk: false };
+    }
     await FileSystem.writeAsStringAsync(cachePath, JSON.stringify(cacheData));
   } catch {
+    cacheDirReady = false;
     savedToDisk = false;
   }
 
+  if (epoch !== cacheEpoch) {
+    return { data, savedToDisk: false };
+  }
   writeMemoryCache(memKey, cacheData);
   return { data, savedToDisk };
 }

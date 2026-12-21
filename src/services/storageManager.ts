@@ -1,6 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 
 import { invalidateChavrutaMemoryCache } from './chavrutaApi';
+import { clearReaderPrefetchInFlight } from './readerPrefetch';
 import { invalidateSefariaChaptersMemoryCache } from './sefariaChapters';
 import { invalidateSefariaTextMemoryCache } from './sefariaTextApi';
 
@@ -153,6 +154,7 @@ export async function getStorageUsageSummary(): Promise<StorageUsageSummary> {
 }
 
 export async function clearStorageCache(): Promise<void> {
+  clearReaderPrefetchInFlight();
   invalidateChavrutaMemoryCache();
   invalidateSefariaChaptersMemoryCache();
   invalidateSefariaTextMemoryCache();

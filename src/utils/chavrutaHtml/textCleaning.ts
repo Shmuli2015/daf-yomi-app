@@ -64,7 +64,13 @@ export function decodeEntities(value: string): string {
     .replace(/&#8212;/g, '-')
     .replace(/&#x2013;/gi, '–')
     .replace(/&#x2014;/gi, '-')
-    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+    .replace(/&#(\d+);/g, (match, code) => {
+      const value = Number(code);
+      if (!Number.isInteger(value) || value < 0 || value > 0x10ffff) {
+        return match;
+      }
+      return String.fromCodePoint(value);
+    })
     .replace(/&amp;/gi, '&');
 }
 
