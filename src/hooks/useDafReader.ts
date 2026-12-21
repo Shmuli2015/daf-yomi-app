@@ -36,6 +36,17 @@ function locationRequestKey(loc: DafLocation, gemaraNikud: boolean): string {
 export function useDafReader(initialLocation: DafLocation) {
   const [location, setLocation] = useState<DafLocation>(initialLocation);
   const [navDirection, setNavDirection] = useState<NavDirection>(null);
+  const initialLocationKey = `${normalizeMasechetEn(initialLocation.masechetEn)}:${initialLocation.dafNum}:${initialLocation.amud}`;
+  const prevInitialLocationKeyRef = useRef(initialLocationKey);
+
+  useEffect(() => {
+    if (prevInitialLocationKeyRef.current === initialLocationKey) {
+      return;
+    }
+    prevInitialLocationKeyRef.current = initialLocationKey;
+    setNavDirection(null);
+    setLocation(initialLocation);
+  }, [initialLocation, initialLocationKey]);
   const storedViewMode = useAppStore(state => clampReaderViewMode(state.settings?.reader_view_mode));
   const storedShowNotes = useAppStore(state => state.settings?.show_chavruta_notes !== 0);
   const gemaraNikud = useAppStore(state => state.settings?.gemara_nikud !== 0);
@@ -206,7 +217,7 @@ export function useDafReader(initialLocation: DafLocation) {
     setLocation(newLocation);
   }, []);
 
-  const pageKey = `${location.masechetEn}-${location.dafNum}-${location.amud}`;
+  const pageKey = `${normalizedMasechet}-${location.dafNum}-${location.amud}`;
 
   return {
     location,

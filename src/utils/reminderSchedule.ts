@@ -112,7 +112,11 @@ export async function scheduleReminderWindow(
   sound: boolean,
 ): Promise<number> {
   const notificationPromises: Promise<string>[] = [];
-  const precomputedSchedule = preparePersonalScheduleForWindow(dafDaySettings, now, REMINDER_WINDOW_DAYS);
+  const precomputedSchedule = preparePersonalScheduleForWindow(
+    dafDaySettings,
+    now,
+    REMINDER_WINDOW_DAYS + 2,
+  );
 
   for (let dayOffset = 0; dayOffset < REMINDER_WINDOW_DAYS; dayOffset++) {
     const day = new Date(now);

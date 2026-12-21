@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useRef } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store/useAppStore';
 import {
@@ -166,6 +166,32 @@ export function useMasechetModal({
   const effectiveMode = isPersonalOnly ? 'personal' : isPersonalEnabled ? mode : 'dafYomi';
   const showModeToggle = isPersonalEnabled && !isPersonalOnly;
 
+  const confettiTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const bulkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (confettiTimerRef.current) {
+        clearTimeout(confettiTimerRef.current);
+        confettiTimerRef.current = null;
+      }
+      if (bulkTimerRef.current) {
+        clearTimeout(bulkTimerRef.current);
+        bulkTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const scheduleConfetti = useCallback(() => {
+    if (confettiTimerRef.current) {
+      clearTimeout(confettiTimerRef.current);
+    }
+    confettiTimerRef.current = setTimeout(() => {
+      confettiTimerRef.current = null;
+      setShowConfetti(true);
+    }, 200);
+  }, []);
+
   const handleToggleDaf = useCallback((dafNum: number) => {
     if (effectiveMode === 'personal') {
       void triggerImpact('light');
@@ -190,7 +216,13 @@ export function useMasechetModal({
 
     void triggerImpact('light');
     const currentStatus = getStudyStatus(recordByDate.get(dateStr));
-    const learnedBefore = masechetStats.learned;
+    let learnedBefore = 0;
+    for (const num of dafimArray) {
+      const numDateStr = getDafDateStr(masechet.he, num, activeCycleNumber);
+      if (numDateStr && getStudyStatus(recordByDate.get(numDateStr)) === 'learned') {
+        learnedBefore += 1;
+      }
+    }
     const dafHeStr = `דף ${numberToGematria(dafNum)}`;
 
     if (currentStatus === 'partial') {
@@ -209,11 +241,11 @@ export function useMasechetModal({
           state.progressCache?.totalShasProgress.learnedCount ?? 0,
         );
         if (settings?.show_confetti) {
-          setTimeout(() => setShowConfetti(true), 200);
+          scheduleConfetti();
         }
       }
     }
-  }, [effectiveMode, masechet.en, masechet.he, activeCycleNumber, togglePersonalDafLearned, personalLearnedSet, recordByDate, masechetStats.learned, dafimArray.length, toggleAnyDafLearned, setDafStudyStatus, settings]);
+  }, [effectiveMode, masechet.en, masechet.he, activeCycleNumber, togglePersonalDafLearned, personalLearnedSet, recordByDate, dafimArray, toggleAnyDafLearned, setDafStudyStatus, settings, scheduleConfetti]);
 
   const handleToggleDafRef = useRef(handleToggleDaf);
   handleToggleDafRef.current = handleToggleDaf;
@@ -243,7 +275,7 @@ export function useMasechetModal({
       const toMark = dafimArray.filter((dafNum) => !personalLearnedSet.has(dafNum));
       if (toMark.length > 0) {
         batchMarkPersonalDafim(masechet.en, toMark);
-        if (settings?.show_confetti) setTimeout(() => setShowConfetti(true), 200);
+        if (settings?.show_confetti) scheduleConfetti();
       }
       return;
     }
@@ -252,9 +284,9 @@ export function useMasechetModal({
 
     if (updates.length > 0) {
       batchMarkDafim(updates);
-      if (settings?.show_confetti) setTimeout(() => setShowConfetti(true), 200);
+      if (settings?.show_confetti) scheduleConfetti();
     }
-  }, [effectiveMode, masechet.en, masechet.he, activeCycleNumber, dafimArray, personalLearnedSet, batchMarkPersonalDafim, recordByDate, batchMarkDafim, settings]);
+  }, [effectiveMode, masechet.en, masechet.he, activeCycleNumber, dafimArray, personalLearnedSet, batchMarkPersonalDafim, recordByDate, batchMarkDafim, settings, scheduleConfetti]);
 
   const handleUnmarkAll = useCallback(() => {
     if (effectiveMode === 'personal') {
@@ -280,7 +312,11 @@ export function useMasechetModal({
     setIsLoading(true);
     setPendingAction(null);
 
-    setTimeout(() => {
+    if (bulkTimerRef.current) {
+      clearTimeout(bulkTimerRef.current);
+    }
+    bulkTimerRef.current = setTimeout(() => {
+      bulkTimerRef.current = null;
       try {
         if (action === 'markAll') {
           handleMarkAll();

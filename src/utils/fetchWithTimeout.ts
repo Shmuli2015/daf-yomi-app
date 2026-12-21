@@ -10,8 +10,13 @@ export async function fetchWithTimeout(
     controller.abort();
   }, timeoutMs);
 
+  const onAbort = () => controller.abort();
   if (init?.signal) {
-    init.signal.addEventListener('abort', () => controller.abort(), { once: true });
+    if (init.signal.aborted) {
+      controller.abort();
+    } else {
+      init.signal.addEventListener('abort', onAbort, { once: true });
+    }
   }
 
   try {
@@ -22,5 +27,8 @@ export async function fetchWithTimeout(
     return response;
   } finally {
     clearTimeout(timeoutId);
+    if (init?.signal) {
+      init.signal.removeEventListener('abort', onAbort);
+    }
   }
 }

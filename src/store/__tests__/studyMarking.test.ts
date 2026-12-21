@@ -281,6 +281,27 @@ describe('study marking store actions', () => {
     ]);
   });
 
+  it('batchMarkDafim and batchUnmarkDafim rebuild full progress cache when spanning multiple masechtot', () => {
+    const originalRefresh = useAppStore.getState().refreshHistory;
+    const refreshMock = jest.fn();
+    useAppStore.setState({ refreshHistory: refreshMock });
+    try {
+      const updates = [
+        { dateStr: '2026-12-21', masechet: 'ערכין', daf: 'דף ל"ד' },
+        { dateStr: '2026-12-22', masechet: 'תמורה', daf: 'דף ב\'' },
+      ];
+
+      useAppStore.getState().batchMarkDafim(updates);
+      expect(refreshMock).toHaveBeenCalledWith(undefined, ['2026-12-21', '2026-12-22']);
+
+      refreshMock.mockClear();
+      useAppStore.getState().batchUnmarkDafim(updates);
+      expect(refreshMock).toHaveBeenCalledWith(undefined, ['2026-12-21', '2026-12-22']);
+    } finally {
+      useAppStore.setState({ refreshHistory: originalRefresh });
+    }
+  });
+
   it('loadProgressData fills recordByDate and recentHistoryKey before any mark', () => {
     const today = getDateStr(new Date());
     const learned: DailyRecord = {

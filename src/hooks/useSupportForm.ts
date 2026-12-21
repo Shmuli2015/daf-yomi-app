@@ -52,11 +52,14 @@ export function useSupportForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successToastVisible, setSuccessToastVisible] = useState(false);
   const submittingRef = useRef(false);
+  const submitGenerationRef = useRef(0);
+  const pickingRef = useRef(false);
 
   useEffect(() => {
     if (!visible) {
       return;
     }
+    submitGenerationRef.current += 1;
     setCategory(initialCategory);
     setMessage(initialMessage);
     setReplyEmail('');
@@ -65,12 +68,19 @@ export function useSupportForm({
     setAttachments([]);
     setAttachmentError(null);
     setIsPickingAttachment(false);
+    pickingRef.current = false;
     setFieldErrors({});
     setSubmitError(null);
     setSubmitFailed(false);
     setIsSubmitting(false);
     submittingRef.current = false;
   }, [visible, initialCategory, initialMessage]);
+
+  useEffect(() => {
+    return () => {
+      submitGenerationRef.current += 1;
+    };
+  }, []);
 
   useEffect(() => {
     if (!successToastVisible) {
@@ -116,21 +126,31 @@ export function useSupportForm({
   }, []);
 
   const pickAttachment = useCallback(async () => {
+    if (pickingRef.current) {
+      return;
+    }
     const remainingSlots = SUPPORT_FORM_ATTACHMENT_MAX_COUNT - attachments.length;
+    pickingRef.current = true;
     setIsPickingAttachment(true);
     setAttachmentError(null);
-    const result = await pickSupportFormAttachments(remainingSlots);
-    setIsPickingAttachment(false);
-    if (result.ok) {
-      setAttachments((prev) => [...prev, ...result.attachments].slice(0, SUPPORT_FORM_ATTACHMENT_MAX_COUNT));
-      setSubmitError(null);
-      setSubmitFailed(false);
-      return;
+    try {
+      const result = await pickSupportFormAttachments(remainingSlots);
+      if (result.ok) {
+        setAttachments((prev) => [...prev, ...result.attachments].slice(0, SUPPORT_FORM_ATTACHMENT_MAX_COUNT));
+        setSubmitError(null);
+        setSubmitFailed(false);
+        return;
+      }
+      if (result.cancelled) {
+        return;
+      }
+      setAttachmentError(result.error);
+    } catch {
+      setAttachmentError('לא הצלחנו לטעון את התמונות. נסו שוב.');
+    } finally {
+      pickingRef.current = false;
+      setIsPickingAttachment(false);
     }
-    if (result.cancelled) {
-      return;
-    }
-    setAttachmentError(result.error);
   }, [attachments.length]);
 
   const openMailDraft = useCallback(async () => {
@@ -212,11 +232,15 @@ export function useSupportForm({
       return;
     }
 
+    const generation = submitGenerationRef.current;
     submittingRef.current = true;
     setIsSubmitting(true);
     setSubmitError(null);
     setSubmitFailed(false);
     const result = await submitSupportForm(payload);
+    if (submitGenerationRef.current !== generation) {
+      return;
+    }
     submittingRef.current = false;
     setIsSubmitting(false);
 

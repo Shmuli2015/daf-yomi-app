@@ -69,9 +69,10 @@ export async function handleStudyReminderResponse(params: {
   if (actionIdentifier === 'later') {
     const settings = getSettings();
     const soundEnabled = settings.notification_sound_enabled !== 0;
+    const isPersonal = track === 'personal' || isPersonalOnlyMode(settings);
     const snoozePromise = (
-      track === 'personal'
-        ? scheduleSnoozeReminder(soundEnabled, track)
+      isPersonal
+        ? scheduleSnoozeReminder(soundEnabled, 'personal')
         : scheduleSnoozeReminder(soundEnabled)
     ).catch(captureException);
     const dismissPromise = dismissReminderFromTray(notificationId);
@@ -84,9 +85,11 @@ export async function handleStudyReminderResponse(params: {
     const { loadInitialData } = useAppStore.getState();
     loadInitialData();
 
-    const opensDaf = getSettings().notification_opens_daf === 1;
+    const settings = getSettings();
+    const opensDaf = settings.notification_opens_daf === 1;
+    const isPersonal = track === 'personal' || isPersonalOnlyMode(settings);
     const target = opensDaf
-      ? track === 'personal'
+      ? isPersonal
         ? getPersonalReminderReaderTarget()
         : getStudyReminderTargetFromResponse(response)
       : null;

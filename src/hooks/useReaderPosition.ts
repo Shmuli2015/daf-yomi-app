@@ -30,13 +30,6 @@ export function useReaderPosition({
   const scrollToIndexRef = useRef(scrollToIndex);
   const itemCountRef = useRef(itemCount);
 
-  if (positionKeyRef.current !== positionKey) {
-    visibleIndexRef.current = null;
-    anchorsRef.current = new Map();
-    pendingRestoreRef.current = null;
-    positionKeyRef.current = positionKey;
-  }
-
   skipRestoreRef.current = skipRestore;
   scrollToIndexRef.current = scrollToIndex;
   itemCountRef.current = itemCount;
@@ -68,6 +61,7 @@ export function useReaderPosition({
   );
 
   useEffect(() => {
+    positionKeyRef.current = positionKey;
     anchorsRef.current = new Map();
     visibleIndexRef.current = null;
     pendingRestoreRef.current = null;
@@ -84,6 +78,9 @@ export function useReaderPosition({
               pendingRestoreRef.current = null;
             } else {
               restoreTimer = setTimeout(() => {
+                if (pendingRestoreRef.current !== saved) {
+                  return;
+                }
                 try {
                   const currentCount = itemCountRef.current;
                   if (currentCount != null && currentCount > 0 && saved >= currentCount) {
@@ -128,6 +125,9 @@ export function useReaderPosition({
       return;
     }
     const timer = setTimeout(() => {
+      if (pendingRestoreRef.current !== target) {
+        return;
+      }
       try {
         const count = itemCountRef.current;
         if (count != null && count > 0 && target >= count) {

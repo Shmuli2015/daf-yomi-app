@@ -33,7 +33,7 @@ export const createBackupResetSlice: AppSliceCreator<BackupResetSlice> = (
     get().refreshPersonalTrack();
     get().refreshHistory();
     set({ personalDailyGoals: getPersonalDailyGoals() });
-    if (mode === 'replace' || wasPersonalOnly || isPersonalOnlyMode(get().settings)) {
+    if (wasPersonalOnly !== isPersonalOnlyMode(get().settings) && mode !== 'replace') {
       void rescheduleStudyReminders();
     }
   },

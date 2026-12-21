@@ -1,5 +1,7 @@
 const mockDismissReminderFromTray = jest.fn(async () => undefined);
 const mockGetDailyRecord = jest.fn();
+const mockGetPersonalDailyGoals = jest.fn((): { date: string; status: string }[] => []);
+const mockGetSettings = jest.fn((): Record<string, unknown> => ({ daf_day_start_mode: 'midnight' }));
 const mockGetAllScheduledNotificationsAsync = jest.fn(async (): Promise<{ identifier: string }[]> => []);
 
 jest.mock('../dismissReminderFromTray', () => ({
@@ -7,7 +9,8 @@ jest.mock('../dismissReminderFromTray', () => ({
 }));
 jest.mock('../../db/database', () => ({
   getDailyRecord: mockGetDailyRecord,
-  getSettings: () => ({ daf_day_start_mode: 'midnight' }),
+  getPersonalDailyGoals: mockGetPersonalDailyGoals,
+  getSettings: () => mockGetSettings(),
 }));
 jest.mock('../dafYomi', () => ({
   getDateStr: () => '2026-09-22',
@@ -21,6 +24,8 @@ import { dismissStuckStudyReminders } from '../dismissStuckStudyReminders';
 describe('dismissStuckStudyReminders', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGetSettings.mockReturnValue({ daf_day_start_mode: 'midnight' });
+    mockGetPersonalDailyGoals.mockReturnValue([]);
   });
 
   it('dismisses when today is learned', async () => {
@@ -48,5 +53,32 @@ describe('dismissStuckStudyReminders', () => {
     await dismissStuckStudyReminders();
 
     expect(mockDismissReminderFromTray).not.toHaveBeenCalled();
+  });
+
+  it('ignores Daf Yomi completion in personal-only mode when personal goal is not done', async () => {
+    mockGetSettings.mockReturnValue({
+      daf_day_start_mode: 'midnight',
+      study_focus_mode: 'personalOnly',
+    });
+    mockGetDailyRecord.mockReturnValue({ status: 'learned' });
+    mockGetPersonalDailyGoals.mockReturnValue([{ date: '2026-09-22', status: 'pending' }]);
+    mockGetAllScheduledNotificationsAsync.mockResolvedValue([]);
+
+    await dismissStuckStudyReminders();
+
+    expect(mockDismissReminderFromTray).not.toHaveBeenCalled();
+  });
+
+  it('dismisses in personal-only mode when today personal goal is done', async () => {
+    mockGetSettings.mockReturnValue({
+      daf_day_start_mode: 'midnight',
+      study_focus_mode: 'personalOnly',
+    });
+    mockGetDailyRecord.mockReturnValue({ status: null });
+    mockGetPersonalDailyGoals.mockReturnValue([{ date: '2026-09-22', status: 'done' }]);
+
+    await dismissStuckStudyReminders();
+
+    expect(mockDismissReminderFromTray).toHaveBeenCalled();
   });
 });

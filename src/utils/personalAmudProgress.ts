@@ -20,13 +20,19 @@ export type PersonalAmudUnmark = {
 };
 
 export function resolvePersonalAmudUnmark(params: {
+  masechet?: string;
+  dafNum?: number;
   existing: ExistingRecord;
   amud: AmudSide;
 }): PersonalAmudUnmark {
-  const { existing, amud } = params;
+  const { masechet, dafNum, existing, amud } = params;
 
   if (existing?.status === 'learned') {
-    return { status: 'partial', amud: otherAmud(amud) };
+    const other = otherAmud(amud);
+    if (masechet !== undefined && dafNum !== undefined && !isAmudAvailable(masechet, dafNum, other)) {
+      return { status: 'none', amud: null };
+    }
+    return { status: 'partial', amud: other };
   }
   if (existing?.status === 'partial' && existing.amud === amud) {
     return { status: 'none', amud: null };

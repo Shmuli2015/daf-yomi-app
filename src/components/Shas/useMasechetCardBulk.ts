@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { SHAS_MASECHTOT } from '../../data/shas';
 import { useAppStore } from '../../store/useAppStore';
@@ -18,6 +18,16 @@ export function useMasechetCardBulk() {
   const [menuMasechet, setMenuMasechet] = useState<(typeof SHAS_MASECHTOT)[0] | null>(null);
   const [pendingAction, setPendingAction] = useState<BulkConfirmVariant | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const bulkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (bulkTimerRef.current) {
+        clearTimeout(bulkTimerRef.current);
+        bulkTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const {
     storeRecordByDate,
@@ -133,7 +143,11 @@ export function useMasechetCardBulk() {
     setPendingAction(null);
     setMenuMasechet(null);
 
-    setTimeout(() => {
+    if (bulkTimerRef.current) {
+      clearTimeout(bulkTimerRef.current);
+    }
+    bulkTimerRef.current = setTimeout(() => {
+      bulkTimerRef.current = null;
       try {
         if (action === 'markAll') {
           const recordByDate = buildMasechetRecordByDate(storeRecordByDate, masechetHe, dafim);

@@ -14,9 +14,14 @@ import { normalizeStudyFocusMode } from '../utils/studyFocusMode';
 import { clampReaderFontSize } from '../utils/readerFontSize';
 import { normalizeReaderLineHeight } from '../utils/readerLineHeight';
 import { clampReaderViewMode } from '../utils/readerViewMode';
+import { normalizeShareAspectRatio } from '../utils/shareAspectRatio';
 import { db } from './connection';
 import { getAllRecords } from './dailyRecords';
-import { migrateDailyDafColumns, migratePersonalTrackColumns } from './migrations';
+import {
+  ensureSharePreferencesColumns,
+  migrateDailyDafColumns,
+  migratePersonalTrackColumns,
+} from './migrations';
 import { getPersonalTrackRecords } from './personalTrack';
 import { applyMergePersonalTrackRecords } from './personalTrackMerge';
 import { applyMergePersonalDailyGoals, applyReplacePersonalDailyGoals } from './personalDailyGoal';
@@ -26,7 +31,7 @@ import type { DailyRecordInput, FullBackupInput, SettingsInput } from './types';
 
 function insertDailyRecord(record: DailyRecordInput) {
   db.runSync(
-    'INSERT INTO daily_daf (date, masechet, daf, status, percentage, amud, learnedAt, stop_point) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT OR REPLACE INTO daily_daf (date, masechet, daf, status, percentage, amud, learnedAt, stop_point) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     [
       record.date,
       record.masechet,
@@ -134,6 +139,7 @@ export function importRecords(records: DailyRecordInput[]) {
 export function importFullBackupTransaction(data: FullBackupInput, mode: 'replace' | 'merge') {
   migrateDailyDafColumns();
   migratePersonalTrackColumns();
+  ensureSharePreferencesColumns();
   db.withTransactionSync(() => {
     if (mode === 'replace') {
       db.runSync('DELETE FROM daily_daf');
@@ -145,7 +151,7 @@ export function importFullBackupTransaction(data: FullBackupInput, mode: 'replac
       const now = new Date().toISOString();
       for (const r of data.personalTrackRecords ?? []) {
         db.runSync(
-          'INSERT INTO personal_track_daf (masechet, daf_num, status, amud, learnedAt, stop_point) VALUES (?, ?, ?, ?, ?, ?)',
+          'INSERT OR REPLACE INTO personal_track_daf (masechet, daf_num, status, amud, learnedAt, stop_point) VALUES (?, ?, ?, ?, ?, ?)',
           [r.masechet, r.daf_num, r.status, r.amud ?? null, r.learnedAt || now, r.stop_point ?? null]
         );
       }
@@ -246,6 +252,9 @@ export function importSettingsFromBackup(settings: SettingsInput) {
       store_review_card_snoozed_until = ?,
       reader_theme = ?,
       reader_line_height = ?,
+      share_aspect_ratio = ?,
+      share_include_text = ?,
+      share_include_store_link = ?,
       store_migration_snooze_until = ?,
       study_focus_mode = ?,
       personal_pace_config = ?
@@ -296,6 +305,9 @@ export function importSettingsFromBackup(settings: SettingsInput) {
       settings.store_review_card_snoozed_until ?? null,
       settings.reader_theme || 'system',
       normalizeReaderLineHeight(settings.reader_line_height),
+      normalizeShareAspectRatio(settings.share_aspect_ratio),
+      settings.share_include_text === 0 ? 0 : 1,
+      settings.share_include_store_link === 0 ? 0 : 1,
       settings.store_migration_snooze_until ?? null,
       normalizeStudyFocusMode(settings.study_focus_mode),
       serializePersonalPaceConfig(parsePersonalPaceConfig(settings.personal_pace_config)),

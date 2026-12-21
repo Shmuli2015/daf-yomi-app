@@ -43,9 +43,11 @@ export function useAppUpdateCheck(options?: { pauseAutoCheck?: boolean }) {
     closeModal();
   }, [offer, refreshSettings, closeModal]);
 
+  const checkingRef = useRef(false);
+
   const runRemoteCheck = useCallback(
     async (force: boolean): Promise<UpdateCheckRunResult> => {
-      if (!isUpdateCheckConfigured()) return 'none';
+      if (!isUpdateCheckConfigured() || checkingRef.current) return 'none';
 
       const row = getSettings();
 
@@ -53,19 +55,23 @@ export function useAppUpdateCheck(options?: { pauseAutoCheck?: boolean }) {
         return 'none';
       }
 
-      touchLastUpdateCheckAt();
-      refreshSettings();
+      checkingRef.current = true;
+      try {
+        const next = await resolveUpdateOfferIfAny(installedVersion);
+        touchLastUpdateCheckAt();
+        refreshSettings();
+        if (!next) return 'none';
 
-      const next = await resolveUpdateOfferIfAny(installedVersion);
-      if (!next) return 'none';
+        if (!force && shouldSkipDueToDismissed(next.latestVersion, row.dismissed_update_version)) {
+          return 'dismissed';
+        }
 
-      if (!force && shouldSkipDueToDismissed(next.latestVersion, row.dismissed_update_version)) {
-        return 'dismissed';
+        setOffer(next);
+        setVisible(true);
+        return 'opened';
+      } finally {
+        checkingRef.current = false;
       }
-
-      setOffer(next);
-      setVisible(true);
-      return 'opened';
     },
     [installedVersion, refreshSettings],
   );

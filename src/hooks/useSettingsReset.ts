@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import type { ResetOptionType } from '../components/Settings/Modals/ResetOptionsModal.types';
 import type { SettingsFeedback } from './useSettingsFeedback';
 import { getResetConfirmTexts, getResetSuccessToast, runResetAction } from '../utils/settingsReset';
@@ -38,8 +38,11 @@ export function useSettingsReset({
     setPendingResetType(null);
   }, []);
 
+  const isResettingRef = useRef(false);
+
   const handleExecuteReset = useCallback(async () => {
-    if (!pendingResetType) return;
+    if (!pendingResetType || isResettingRef.current) return;
+    isResettingRef.current = true;
     try {
       await runResetAction(pendingResetType, {
         resetDafYomiState,
@@ -57,6 +60,7 @@ export function useSettingsReset({
         compact: true,
       });
     } finally {
+      isResettingRef.current = false;
       setShowResetConfirmModal(false);
       setPendingResetType(null);
     }

@@ -40,10 +40,6 @@ async function scheduleNotificationsUnlocked(
   enabled: boolean,
   options?: ScheduleNotificationsOptions,
 ): Promise<number> {
-  if (options?.promptForExactAlarm) {
-    await promptForExactAlarmPermission();
-  }
-
   const settings = getSettings();
 
   if (!enabled) {
@@ -73,6 +69,9 @@ export async function scheduleNotifications(
   enabled: boolean,
   options?: ScheduleNotificationsOptions,
 ): Promise<number> {
+  if (options?.promptForExactAlarm) {
+    await promptForExactAlarmPermission();
+  }
   try {
     return await withReminderScheduleLock(() =>
       scheduleNotificationsUnlocked(globalHour, globalMin, mode, schedules, enabled, options),

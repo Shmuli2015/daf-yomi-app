@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, Modal, StyleSheet, TouchableOpacity, FlatList, Pressable, useWindowDimensions, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -47,6 +47,12 @@ export default function PersonalMasechetDetailModal({
   const setPersonalDafStudyStatus = useAppStore((s) => s.setPersonalDafStudyStatus);
   const setPersonalDafStopPoint = useAppStore((s) => s.setPersonalDafStopPoint);
   const [selectedDafForMenu, setSelectedDafForMenu] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!visible) {
+      setSelectedDafForMenu(null);
+    }
+  }, [visible, masechetEn]);
 
   const masechet = useMemo(() => {
     if (!masechetEn) return null;

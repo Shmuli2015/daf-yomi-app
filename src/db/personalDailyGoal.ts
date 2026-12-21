@@ -9,7 +9,7 @@ const STATUS_RANK: Record<PersonalDailyGoalStatus, number> = {
 
 function insertGoal(goal: PersonalDailyGoalRecord) {
   db.runSync(
-    'INSERT INTO personal_daily_goal (date, masechet, unit, daf_num, amud, status, completedAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    'INSERT OR REPLACE INTO personal_daily_goal (date, masechet, unit, daf_num, amud, status, completedAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
     [
       goal.date,
       goal.masechet,

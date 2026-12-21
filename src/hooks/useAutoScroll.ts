@@ -56,15 +56,18 @@ export function useAutoScroll({
         const maxScroll = maxScrollRef.current;
         const currentY = scrollYRef.current;
 
-        if (maxScroll > 0 && currentY >= maxScroll - 1) {
+        if (maxScroll <= 0) {
+          lastTimeRef.current = time;
+          rafIdRef.current = requestAnimationFrame(tick);
+          return;
+        }
+
+        if (currentY >= maxScroll - 1) {
           onReachEnd?.();
           return;
         }
 
-        const nextY = Math.min(
-          maxScroll > 0 ? maxScroll : Infinity,
-          currentY + stepPerFrame * factor,
-        );
+        const nextY = Math.min(maxScroll, currentY + stepPerFrame * factor);
         scrollYRef.current = nextY;
         scrollReaderTo(scrollViewRef.current, nextY, false);
         lastTimeRef.current = time;

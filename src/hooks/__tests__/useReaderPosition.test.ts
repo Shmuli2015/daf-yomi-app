@@ -1,5 +1,5 @@
 import { useReaderPosition } from '../useReaderPosition';
-import { clearReaderPosition, getReaderPosition } from '../../db/database';
+import { clearReaderPosition, getReaderPosition, saveReaderPosition } from '../../db/database';
 
 jest.mock('../../db/database', () => ({
   clearReaderPosition: jest.fn(),
@@ -148,5 +148,37 @@ describe('useReaderPosition', () => {
 
     expect(clearReaderPosition).toHaveBeenCalledWith('Berachot-2-a|classic');
     expect(scrollToIndex).not.toHaveBeenCalled();
+  });
+
+  it('persists previous daf position when switching positionKey', () => {
+    (getReaderPosition as jest.Mock).mockReturnValue(null);
+    const scrollToIndex = jest.fn();
+    const scrollViewRef = { current: { scrollTo: jest.fn() } };
+    const scrollYRef = { current: 0 };
+
+    refIndex = 0;
+    const firstRender = useReaderPosition({
+      positionKey: 'Arachin-34-a|classic',
+      scrollViewRef,
+      scrollYRef,
+      scrollToIndex,
+      itemCount: 10,
+    });
+    runEffects();
+    firstRender.reportVisibleIndex(7);
+
+    refIndex = 0;
+    useReaderPosition({
+      positionKey: 'Arachin-34-b|classic',
+      scrollViewRef,
+      scrollYRef,
+      scrollToIndex,
+      itemCount: 10,
+    });
+    cleanups.forEach((cleanup) => cleanup?.());
+    cleanups = [];
+    runEffects();
+
+    expect(saveReaderPosition).toHaveBeenCalledWith('Arachin-34-a|classic', 7);
   });
 });

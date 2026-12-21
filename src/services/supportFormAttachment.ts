@@ -94,27 +94,27 @@ export async function pickSupportFormAttachments(
     };
   }
 
-  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!permission.granted) {
-    return {
-      ok: false,
-      error: 'אין הרשאה לגלריה. אפשר לאשר גישה לתמונות בהגדרות המכשיר.',
-    };
-  }
-
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ['images'],
-    allowsMultipleSelection: true,
-    selectionLimit: slots,
-    quality: 1,
-    exif: false,
-  });
-
-  if (result.canceled || !result.assets?.length) {
-    return { ok: false, cancelled: true, error: '' };
-  }
-
   try {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      return {
+        ok: false,
+        error: 'אין הרשאה לגלריה. אפשר לאשר גישה לתמונות בהגדרות המכשיר.',
+      };
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: true,
+      selectionLimit: slots,
+      quality: 1,
+      exif: false,
+    });
+
+    if (result.canceled || !result.assets?.length) {
+      return { ok: false, cancelled: true, error: '' };
+    }
+
     const selected = result.assets.slice(0, slots);
     const drafts: SupportFormAttachmentDraft[] = [];
     let skippedOversized = 0;

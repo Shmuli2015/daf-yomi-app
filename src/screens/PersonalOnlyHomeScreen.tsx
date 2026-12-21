@@ -99,7 +99,7 @@ export default function PersonalOnlyHomeScreen({ navigation }: PersonalOnlyHomeS
             streak={home.streak}
             last7Days={home.last7Days}
             hebrewDateStr={home.hebrewDateStr}
-            viewedDateStr={home.last7Days[home.last7Days.length - 1].dateStr}
+            viewedDateStr={home.last7Days[home.last7Days.length - 1]?.dateStr ?? ''}
             shasLearnedCount={home.shasProgress.learnedCount}
             shasTotalPages={home.shasProgress.totalPages}
             shasPercentage={home.shasProgress.percentage}

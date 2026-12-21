@@ -172,7 +172,7 @@ export const createPersonalTrackSlice: AppSliceCreator<PersonalTrackSlice> = (
     const existing = get().personalTrackRecords.find(
       (r) => r.masechet === masechetEn && r.daf_num === dafNum,
     );
-    const resolved = resolvePersonalAmudUnmark({ existing, amud });
+    const resolved = resolvePersonalAmudUnmark({ masechet: masechetEn, dafNum, existing, amud });
     updatePersonalTrackRecord(masechetEn, dafNum, resolved.status, resolved.amud);
     get().refreshPersonalTrack(masechetEn);
   },
@@ -220,7 +220,9 @@ export const createPersonalTrackSlice: AppSliceCreator<PersonalTrackSlice> = (
       (r) => r.masechet === masechetEn && r.daf_num === dafNum,
     );
     if (!cleanNote) {
-      if (existing?.amud) {
+      if (existing?.status === 'learned') {
+        updatePersonalTrackRecord(masechetEn, dafNum, 'learned', null, null);
+      } else if (existing?.amud) {
         updatePersonalTrackRecord(
           masechetEn,
           dafNum,

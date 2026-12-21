@@ -4,6 +4,8 @@ import { HDate, Locale } from '@hebcal/core';
 import { Ionicons } from '@expo/vector-icons';
 import BottomSheetModal from '../BottomSheetModal';
 import { getYearMonthsTractates } from '../../utils/monthTractates';
+import { getDafDayDate } from '../../utils/dafDayBoundary';
+import { useAppStore } from '../../store/useAppStore';
 import { useTheme } from '../../theme';
 import { triggerSelection } from '../../utils/haptics';
 import { createMonthYearPickerModalStyles } from './MonthYearPickerModal.styles';
@@ -26,6 +28,7 @@ export default function MonthYearPickerModal({
   onClose,
 }: MonthYearPickerModalProps) {
   const theme = useTheme();
+  const settings = useAppStore(state => state.settings);
   const styles = useMemo(() => createMonthYearPickerModalStyles(theme), [theme]);
 
   const [selectedYear, setSelectedYear] = useState(currentYear);
@@ -36,7 +39,10 @@ export default function MonthYearPickerModal({
     }
   }, [visible, currentYear]);
 
-  const todayHDate = useMemo(() => new HDate(), []);
+  const todayHDate = useMemo(() => {
+    void visible;
+    return new HDate(settings ? getDafDayDate(new Date(), settings) : new Date());
+  }, [visible, settings]);
   const todayYear = todayHDate.getFullYear();
   const todayMonth = todayHDate.getMonth();
 

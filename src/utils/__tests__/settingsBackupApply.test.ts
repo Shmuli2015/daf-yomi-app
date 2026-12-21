@@ -7,6 +7,9 @@ jest.mock('expo-notifications', () => ({
   AndroidNotificationPriority: { MAX: 'max' },
 }));
 jest.mock('react-native', () => ({ Platform: { OS: 'android' } }));
+jest.mock('../notificationPermission', () => ({
+  getNotificationPermissionStatus: jest.fn(async () => 'granted'),
+}));
 jest.mock('../notifications', () => ({
   scheduleNotifications: mockScheduleNotifications,
 }));

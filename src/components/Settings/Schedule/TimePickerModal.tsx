@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../../theme';
@@ -45,24 +45,30 @@ export const TimePickerModal = ({
   const [selectedHourIndex, setSelectedHourIndex] = useState(() =>
     Math.max(0, hours.indexOf(hour.toString().padStart(2, '0'))),
   );
-  const [selectedMinuteIndex, setSelectedMinuteIndex] = useState(Math.round(minute / 5) % 12);
+  const [selectedMinuteIndex, setSelectedMinuteIndex] = useState(
+    Math.min(11, Math.round(minute / 5)),
+  );
 
   useEffect(() => {
     if (visible) {
       const idx = hours.indexOf(hour.toString().padStart(2, '0'));
       setSelectedHourIndex(idx >= 0 ? idx : 0);
-      setSelectedMinuteIndex(Math.round(minute / 5) % 12);
+      setSelectedMinuteIndex(Math.min(11, Math.round(minute / 5)));
     }
   }, [visible, hour, minute, hours]);
 
   const selectedHour = Number(hours[selectedHourIndex] ?? minHour);
 
-  const handleSave = () => {
-    let nextMinute = selectedMinuteIndex * 5;
+  const resolveSelectedMinute = () => {
+    const nextMinute = selectedMinuteIndex * 5;
     if (selectedHour === 23 && minHour >= 14 && nextMinute > 30) {
-      nextMinute = 30;
+      return 30;
     }
-    onSave(selectedHour, nextMinute);
+    return nextMinute;
+  };
+
+  const handleSave = () => {
+    onSave(selectedHour, resolveSelectedMinute());
   };
 
   return (
@@ -112,7 +118,7 @@ export const TimePickerModal = ({
         {onApplyToActiveDays ? (
           <TouchableOpacity
             style={styles.secondaryBtn}
-            onPress={() => onApplyToActiveDays(selectedHour, selectedMinuteIndex * 5)}
+            onPress={() => onApplyToActiveDays(selectedHour, resolveSelectedMinute())}
             activeOpacity={0.8}
           >
             <Text style={styles.secondaryBtnText}>{applyToAllDaysLabel}</Text>

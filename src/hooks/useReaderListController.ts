@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 import { useScrollProgress } from './useScrollProgress';
 import { useReaderPosition } from './useReaderPosition';
@@ -114,10 +114,27 @@ export function useReaderListController({
     },
   ).current;
 
+  const scrollRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (scrollRetryTimerRef.current) {
+        clearTimeout(scrollRetryTimerRef.current);
+        scrollRetryTimerRef.current = null;
+      }
+    };
+  }, []);
+
   const handleScrollToIndexFailed = useCallback(
     (info: { index: number; averageItemLength: number }) => {
       scrollReaderTo(scrollViewRef.current, info.averageItemLength * info.index, false);
-      setTimeout(() => scrollToIndex(info.index, 24, false), 60);
+      if (scrollRetryTimerRef.current) {
+        clearTimeout(scrollRetryTimerRef.current);
+      }
+      scrollRetryTimerRef.current = setTimeout(() => {
+        scrollRetryTimerRef.current = null;
+        scrollToIndex(info.index, 24, false);
+      }, 60);
     },
     [scrollToIndex, scrollViewRef],
   );

@@ -26,6 +26,7 @@ jest.mock('../personalTrack', () => ({
 }));
 
 jest.mock('../migrations', () => ({
+  ensureSharePreferencesColumns: jest.fn(),
   migrateDailyDafColumns: jest.fn(),
   migratePersonalTrackColumns: jest.fn(),
 }));
@@ -137,10 +138,10 @@ describe('importBackup', () => {
     expect(db.withTransactionSync).toHaveBeenCalledTimes(1);
     expect(runSql()).toEqual([
       'DELETE FROM daily_daf',
-      'INSERT INTO daily_daf (date, masechet, daf, status, percentage, amud, learnedAt, stop_point) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT OR REPLACE INTO daily_daf (date, masechet, daf, status, percentage, amud, learnedAt, stop_point) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     ]);
     expect(db.runSync).toHaveBeenCalledWith(
-      'INSERT INTO daily_daf (date, masechet, daf, status, percentage, amud, learnedAt, stop_point) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT OR REPLACE INTO daily_daf (date, masechet, daf, status, percentage, amud, learnedAt, stop_point) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       [
         incoming.date,
         incoming.masechet,
@@ -159,7 +160,7 @@ describe('importBackup', () => {
     importRecords([incoming]);
 
     expect(runSql()).toEqual([
-      'INSERT INTO daily_daf (date, masechet, daf, status, percentage, amud, learnedAt, stop_point) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT OR REPLACE INTO daily_daf (date, masechet, daf, status, percentage, amud, learnedAt, stop_point) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     ]);
   });
 
@@ -221,8 +222,8 @@ describe('importBackup', () => {
     expect(sql).toContain('DELETE FROM daily_daf');
     expect(sql).toContain('DELETE FROM personal_track_daf');
     expect(sql.some((statement) => statement.includes('UPDATE settings SET'))).toBe(true);
-    expect(sql.some((statement) => statement.includes('INSERT INTO daily_daf'))).toBe(true);
-    expect(sql.some((statement) => statement.includes('INSERT INTO personal_track_daf'))).toBe(true);
+    expect(sql.some((statement) => statement.includes('INSERT OR REPLACE INTO daily_daf'))).toBe(true);
+    expect(sql.some((statement) => statement.includes('INSERT OR REPLACE INTO personal_track_daf'))).toBe(true);
   });
 
   it('replace mode wipes personal daily goals and restores the backed up ones', () => {
@@ -247,7 +248,7 @@ describe('importBackup', () => {
 
     const sql = runSql();
     expect(sql).toContain('DELETE FROM personal_daily_goal');
-    expect(sql.some((statement) => statement.includes('INSERT INTO personal_daily_goal'))).toBe(true);
+    expect(sql.some((statement) => statement.includes('INSERT OR REPLACE INTO personal_daily_goal'))).toBe(true);
   });
 
   it('replace mode clears personal daily goals when the backup has none', () => {
@@ -280,7 +281,7 @@ describe('importBackup', () => {
 
     const sql = runSql();
     expect(sql).not.toContain('DELETE FROM personal_daily_goal');
-    expect(sql.some((statement) => statement.includes('INSERT INTO personal_daily_goal'))).toBe(true);
+    expect(sql.some((statement) => statement.includes('INSERT OR REPLACE INTO personal_daily_goal'))).toBe(true);
   });
 
   it('merge mode does not delete tables or overwrite unrelated settings and unions pins', () => {

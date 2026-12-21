@@ -91,14 +91,16 @@ export default function TzuratHadafScreen() {
     () =>
       buildReaderSearchSegments(
         reader.viewMode,
-        reader.sefariaData,
-        reader.chavruta.data,
+        reader.sefariaLoading ? null : reader.sefariaData,
+        reader.chavruta.loading ? null : reader.chavruta.data,
         { includeCommentaries: chrome.searchIncludeCommentaries },
       ),
     [
       chrome.searchIncludeCommentaries,
       reader.viewMode,
+      reader.sefariaLoading,
       reader.sefariaData,
+      reader.chavruta.loading,
       reader.chavruta.data,
     ],
   );

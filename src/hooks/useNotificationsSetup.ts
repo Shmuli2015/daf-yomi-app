@@ -46,8 +46,23 @@ function reminderSignature(settings: ReturnType<typeof getSettings>): string {
     enabled: settings.notifications_enabled,
     sound: settings.notification_sound_enabled,
     schedules: settings.day_schedules,
+    dafDayStartMode: settings.daf_day_start_mode,
+    dafDayStartHour: settings.daf_day_start_hour,
+    dafDayStartMinute: settings.daf_day_start_minute,
+    dafDayStartSchedules: settings.daf_day_start_schedules,
+    studyFocusMode: settings.study_focus_mode,
+    tzOffset: new Date().getTimezoneOffset(),
     personal: personalProgressSignature(settings),
   });
+}
+
+async function hasScheduledStudyReminder(): Promise<boolean> {
+  try {
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    return scheduled.length > 0;
+  } catch {
+    return true;
+  }
 }
 
 async function wasScheduledToday(signature: string): Promise<boolean> {
@@ -60,7 +75,10 @@ async function wasScheduledToday(signature: string): Promise<boolean> {
       day?: string;
       signature?: string;
     };
-    return parsed.day === format(new Date(), 'yyyy-MM-dd') && parsed.signature === signature;
+    if (parsed.day !== format(new Date(), 'yyyy-MM-dd') || parsed.signature !== signature) {
+      return false;
+    }
+    return await hasScheduledStudyReminder();
   } catch {
     return false;
   }

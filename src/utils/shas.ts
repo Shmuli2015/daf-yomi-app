@@ -206,7 +206,11 @@ export function getTotalShasProgress(history: DailyRecord[]) {
   return { learnedCount, totalPages, percentage };
 }
 
-export function getSederProgress(seder: Seder, history: DailyRecord[]) {
+export function getSederProgress(
+  seder: Seder,
+  history: DailyRecord[],
+  cycleNumber: number = CYCLE_14_NUMBER,
+) {
   const sederMasechtot = SHAS_MASECHTOT.filter(m => m.seder === seder);
   
   let totalDafim = 0;
@@ -215,7 +219,7 @@ export function getSederProgress(seder: Seder, history: DailyRecord[]) {
   
   for (const masechet of sederMasechtot) {
     const dafim = getMasechetDafim(masechet.he);
-    const learned = getMasechetProgress(masechet.he, history);
+    const learned = getMasechetProgress(masechet.he, history, cycleNumber);
     
     totalDafim += dafim.length;
     learnedDafim += learned;

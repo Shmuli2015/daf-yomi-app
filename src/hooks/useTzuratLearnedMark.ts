@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store/useAppStore';
 import {
@@ -36,6 +36,17 @@ export function useTzuratLearnedMark({
   const [showHalfMenuInPicker, setShowHalfMenuInPicker] = useState(false);
   const [showStopPointModal, setShowStopPointModal] = useState(false);
   const [storedPendingTrack, setPendingTrack] = useState<StudyTrackMode>('dafYomi');
+
+  useEffect(() => {
+    setShowConfirm(false);
+    setShowSiyumModal(false);
+    setShowConfetti(false);
+    setShowTrackPicker(false);
+    setTrackPickerMode('full');
+    setShowHalfMenuInPicker(false);
+    setShowStopPointModal(false);
+    setPendingTrack('dafYomi');
+  }, [masechetEn, dafNum]);
 
   const {
     settings,

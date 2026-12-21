@@ -53,7 +53,7 @@ TaskManager.defineTask(BACKGROUND_NOTIFICATION_TASK, async ({ data, error }) => 
 });
 
 if (!isExpoGo) {
-  Notifications.registerTaskAsync(BACKGROUND_NOTIFICATION_TASK).catch(() => {});
+  Notifications.registerTaskAsync(BACKGROUND_NOTIFICATION_TASK).catch(captureException);
 }
 
 registerRootComponent(App);

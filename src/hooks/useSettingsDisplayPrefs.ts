@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import type { SettingsRecord } from '../db/database';
 import { getSettings } from '../db/database';
 import { ThemeMode } from '../theme';
@@ -132,6 +132,17 @@ export function useSettingsDisplayPrefs({
     [updateThemeMode],
   );
 
+  const pickerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (pickerTimerRef.current) {
+        clearTimeout(pickerTimerRef.current);
+        pickerTimerRef.current = null;
+      }
+    };
+  }, []);
+
   const handleDafDayStartModeSelect = useCallback(
     (mode: DafDayStartMode) => {
       const switchingToCustom = mode === 'custom_hour' && dafDayStartMode !== 'custom_hour';
@@ -143,15 +154,23 @@ export function useSettingsDisplayPrefs({
       }
       if (switchingToCustom) {
         scheduleIdleTask(() => {
-          setTimeout(() => {
+          if (pickerTimerRef.current) {
+            clearTimeout(pickerTimerRef.current);
+          }
+          pickerTimerRef.current = setTimeout(() => {
+            pickerTimerRef.current = null;
             setShowDafDayStartTimePicker(true);
             scheduleIdleTask(() => {
-              void rescheduleStudyReminders();
+              void rescheduleStudyReminders().catch(() => {});
             });
           }, 320);
         });
       } else {
-        void rescheduleStudyReminders();
+        if (pickerTimerRef.current) {
+          clearTimeout(pickerTimerRef.current);
+          pickerTimerRef.current = null;
+        }
+        void rescheduleStudyReminders().catch(() => {});
       }
     },
     [dafDayStartMode, setDafDayStartMode],
@@ -177,7 +196,7 @@ export function useSettingsDisplayPrefs({
         setDafDayStartTime(hour, minute);
       }
       setShowDafDayStartTimePicker(false);
-      void rescheduleStudyReminders();
+      void rescheduleStudyReminders().catch(() => {});
     },
     [dafDayStartSchedules, editingDafDayIndex, setDafDayStartSchedules, setDafDayStartTime],
   );
@@ -189,7 +208,7 @@ export function useSettingsDisplayPrefs({
       setDafDayStartSchedules(next);
       setEditingDafDayIndex(null);
       setShowDafDayStartTimePicker(false);
-      void rescheduleStudyReminders();
+      void rescheduleStudyReminders().catch(() => {});
     },
     [dafDayStartSchedules, setDafDayStartSchedules],
   );
@@ -201,11 +220,11 @@ export function useSettingsDisplayPrefs({
 
   const dafDayStartTimePickerHour =
     editingDafDayIndex !== null
-      ? dafDayStartSchedules[editingDafDayIndex].hour
+      ? dafDayStartSchedules[editingDafDayIndex]?.hour ?? dafDayStartHour
       : dafDayStartHour;
   const dafDayStartTimePickerMinute =
     editingDafDayIndex !== null
-      ? dafDayStartSchedules[editingDafDayIndex].minute
+      ? dafDayStartSchedules[editingDafDayIndex]?.minute ?? dafDayStartMinute
       : dafDayStartMinute;
   const dafDayStartTimePickerTitle =
     editingDafDayIndex !== null
