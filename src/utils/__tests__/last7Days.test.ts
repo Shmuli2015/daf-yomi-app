@@ -1,4 +1,9 @@
-import { buildLast7Days, buildRecentHistoryKey } from "../last7Days";
+import {
+  buildLast7Days,
+  buildLast7DaysFromMap,
+  buildRecentHistoryKey,
+  buildRecentHistoryKeyFromMap,
+} from "../last7Days";
 
 describe("buildLast7Days", () => {
   const today = new Date(2026, 8, 16);
@@ -56,5 +61,21 @@ describe("buildLast7Days", () => {
 
     expect(keyA).toBe(keyB);
     expect(keyA).not.toBe(keyC);
+  });
+
+  it("matches linear results when reading from recordByDate map", () => {
+    const records = [
+      { date: "2026-09-16", status: "learned" },
+      { date: "2026-09-14", status: "partial" },
+      { date: "2025-01-01", status: "learned" },
+    ];
+    const map = new Map(records.map((r) => [r.date, r]));
+
+    expect(buildRecentHistoryKeyFromMap(map, today)).toBe(
+      buildRecentHistoryKey(records, today),
+    );
+    expect(buildLast7DaysFromMap(map, today)).toEqual(
+      buildLast7Days(records, today),
+    );
   });
 });

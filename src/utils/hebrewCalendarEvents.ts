@@ -58,7 +58,7 @@ function normalizeEventName(raw: string): string {
 }
 
 const hebrewDayEventCache = new Map<string, HebrewDayEventInfo>();
-const HEBREW_DAY_EVENT_CACHE_MAX = 120;
+const HEBREW_DAY_EVENT_CACHE_MAX = 400;
 const sedraCache = new Map<number, Sedra>();
 
 function getSedraForYear(year: number): Sedra {

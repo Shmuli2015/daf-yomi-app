@@ -1,8 +1,71 @@
-import { getDailyRecord, type DailyRecord, type SettingsRecord } from '../db/database';
-import { buildRecentHistoryKey } from '../utils/last7Days';
+import { getDailyRecord, type DailyRecord, type PersonalTrackRecord, type SettingsRecord } from '../db/database';
+import { buildRecentHistoryKeyFromMap } from '../utils/last7Days';
 import { parsePinnedPersonalMasechtot } from '../utils/pinnedPersonalMasechtot';
 import { rescheduleStudyReminders } from '../utils/rescheduleStudyReminders';
 import { isPersonalOnlyMode } from '../utils/studyFocusMode';
+
+export function patchPersonalTrackRecordsList(
+  records: PersonalTrackRecord[],
+  masechetEn: string,
+  dafNum: number,
+  status: 'learned' | 'partial' | 'none',
+  amud: 'a' | 'b' | null,
+  stopPoint?: string | null,
+): PersonalTrackRecord[] {
+  const existingIdx = records.findIndex(
+    (r) => r.masechet === masechetEn && r.daf_num === dafNum,
+  );
+  if (status === 'none') {
+    if (existingIdx === -1) return records;
+    const next = records.slice();
+    next.splice(existingIdx, 1);
+    return next;
+  }
+  const now = new Date().toISOString();
+  const nextStopPoint =
+    status === 'learned'
+      ? null
+      : stopPoint !== undefined
+        ? stopPoint
+        : existingIdx !== -1
+          ? records[existingIdx].stop_point ?? null
+          : null;
+  const updated: PersonalTrackRecord =
+    existingIdx !== -1
+      ? {
+          ...records[existingIdx],
+          status,
+          amud,
+          learnedAt: now,
+          stop_point: nextStopPoint,
+        }
+      : {
+          masechet: masechetEn,
+          daf_num: dafNum,
+          status,
+          amud,
+          learnedAt: now,
+          stop_point: nextStopPoint,
+        };
+  if (existingIdx !== -1) {
+    const next = records.slice();
+    next[existingIdx] = updated;
+    return next;
+  }
+  let low = 0;
+  let high = records.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (records[mid].daf_num < dafNum) {
+      low = mid + 1;
+    } else {
+      high = mid;
+    }
+  }
+  const next = records.slice();
+  next.splice(low, 0, updated);
+  return next;
+}
 
 export function rescheduleRemindersIfPersonalOnly(
   settings: SettingsRecord | null | undefined,
@@ -30,7 +93,7 @@ export function historySlice(history: DailyRecord[]) {
   }
   return {
     history,
-    recentHistoryKey: buildRecentHistoryKey(history),
+    recentHistoryKey: buildRecentHistoryKeyFromMap(recordByDate),
     recordByDate,
   };
 }
@@ -95,7 +158,7 @@ export function patchHistoryState(
         );
   return {
     history: nextHistory,
-    recentHistoryKey: buildRecentHistoryKey(nextHistory),
+    recentHistoryKey: buildRecentHistoryKeyFromMap(nextRecordByDate),
     recordByDate: nextRecordByDate,
   };
 }

@@ -8,8 +8,16 @@ import {
   shiftDateByCycle,
 } from './dafYomiCycle';
 
+const stripNiqqudCache = new Map<string, string>();
+
 export function stripNiqqud(str: string) {
-  return str.replace(/[\u0591-\u05C7]/g, '');
+  const cached = stripNiqqudCache.get(str);
+  if (cached !== undefined) return cached;
+  const cleaned = str.replace(/[\u0591-\u05C7]/g, '');
+  if (stripNiqqudCache.size < 256) {
+    stripNiqqudCache.set(str, cleaned);
+  }
+  return cleaned;
 }
 
 let normalizedDafDates: Map<string, string> | null = null;

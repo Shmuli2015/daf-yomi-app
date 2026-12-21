@@ -63,7 +63,9 @@ export function useHomeMarking({
             total_pages: SHAS_TOTAL_PAGES,
           });
         }
-        setShasCompletedCount(getCompletedCycles().length);
+        const cyclesCount = getCompletedCycles().length;
+        state.refreshCompletedCyclesCount();
+        setShasCompletedCount(cyclesCount);
         setShowShasSiyumModal(true);
         return;
       }

@@ -32,6 +32,7 @@ export const createBackupResetSlice: AppSliceCreator<BackupResetSlice> = (
     get().refreshSettings();
     get().refreshPersonalTrack();
     get().refreshHistory();
+    get().refreshCompletedCyclesCount();
     set({ personalDailyGoals: getPersonalDailyGoals() });
     if (wasPersonalOnly !== isPersonalOnlyMode(get().settings) && mode !== 'replace') {
       void rescheduleStudyReminders();
@@ -94,6 +95,7 @@ export const createBackupResetSlice: AppSliceCreator<BackupResetSlice> = (
       todayDafNumValue: dafInfo.dafNum,
       todayAmud: dafInfo.amud,
       streak: 0,
+      completedCyclesCount: 0,
       progressCache: cache,
     });
     try {

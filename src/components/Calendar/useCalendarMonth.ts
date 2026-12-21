@@ -1,5 +1,12 @@
 import { useState, useMemo, useRef, useCallback } from 'react';
-import { Animated, Easing, PanResponder } from 'react-native';
+import { PanResponder } from 'react-native';
+import {
+  Easing,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { HDate, Locale } from '@hebcal/core';
 import { useAppStore } from '../../store/useAppStore';
 import { getPartialAmud, getStudyStatus, type AmudSide } from '../../utils/dafStatus';
@@ -70,28 +77,47 @@ export function useCalendarMonth({
   const dafDayStartMinute = useAppStore((s) => s.settings?.daf_day_start_minute);
   const dafDayStartSchedules = useAppStore((s) => s.settings?.daf_day_start_schedules);
 
-  const gridTranslateX = useRef(new Animated.Value(0)).current;
-  const gridOpacity = useRef(new Animated.Value(1)).current;
+  const gridTranslateX = useSharedValue(0);
+  const gridOpacity = useSharedValue(1);
 
-  const animateGridChange = useCallback((direction: 'next' | 'prev', changeFn: () => void) => {
-    const outDir = direction === 'next' ? SLIDE_PX : -SLIDE_PX;
-    const enterFrom = direction === 'next' ? -SLIDE_PX : SLIDE_PX;
+  const gridAnimatedStyle = useAnimatedStyle(() => ({
+    flex: 1,
+    justifyContent: 'space-between',
+    opacity: gridOpacity.value,
+    transform: [{ translateX: gridTranslateX.value }],
+  }));
 
-    gridOpacity.setValue(1);
-    gridTranslateX.setValue(0);
+  const animateGridChange = useCallback(
+    (direction: 'next' | 'prev', changeFn: () => void) => {
+      const outDir = direction === 'next' ? SLIDE_PX : -SLIDE_PX;
+      const enterFrom = direction === 'next' ? -SLIDE_PX : SLIDE_PX;
 
-    Animated.parallel([
-      Animated.timing(gridOpacity, { toValue: 0.4, duration: 85, useNativeDriver: true }),
-      Animated.timing(gridTranslateX, { toValue: outDir * 0.3, duration: 85, easing: Easing.out(Easing.ease), useNativeDriver: true }),
-    ]).start(() => {
-      changeFn();
-      gridTranslateX.setValue(enterFrom * 0.3);
-      Animated.parallel([
-        Animated.timing(gridOpacity, { toValue: 1, duration: 120, useNativeDriver: true }),
-        Animated.timing(gridTranslateX, { toValue: 0, duration: 120, easing: Easing.out(Easing.ease), useNativeDriver: true }),
-      ]).start();
-    });
-  }, [gridOpacity, gridTranslateX]);
+      const applyAndEnter = () => {
+        changeFn();
+        gridTranslateX.value = enterFrom * 0.3;
+        gridOpacity.value = withTiming(1, { duration: 120 });
+        gridTranslateX.value = withTiming(0, {
+          duration: 120,
+          easing: Easing.out(Easing.ease),
+        });
+      };
+
+      gridOpacity.value = 1;
+      gridTranslateX.value = 0;
+
+      gridOpacity.value = withTiming(0.4, { duration: 85 });
+      gridTranslateX.value = withTiming(
+        outDir * 0.3,
+        { duration: 85, easing: Easing.out(Easing.ease) },
+        (finished) => {
+          if (finished) {
+            runOnJS(applyAndEnter)();
+          }
+        },
+      );
+    },
+    [gridOpacity, gridTranslateX],
+  );
 
   const goNextMonth = useCallback(() => {
     animateGridChange('next', () => {
@@ -372,8 +398,7 @@ export function useCalendarMonth({
     isViewingTodayMonth,
     monthTractateSummary,
     monthTractateShort,
-    gridTranslateX,
-    gridOpacity,
+    gridAnimatedStyle,
     panResponder,
     goNextMonth,
     goPrevMonth,

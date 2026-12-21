@@ -393,7 +393,10 @@ export function updateMasechetProgressInCache(
   const settings = existingSettings ?? getSettings();
   const dafTodayStr = getDateStr(getDafDayDate(new Date(), settings));
   const activeCycleNumber = getCurrentDafYomiCycleNumber(dafTodayStr);
-  const presentCycleNumbers = collectPresentCycleNumbers(history, activeCycleNumber);
+  const presentCycleNumbers =
+    cache.cycleNumber === activeCycleNumber && cache.presentCycleNumbers.length > 0
+      ? cache.presentCycleNumbers
+      : collectPresentCycleNumbers(history, activeCycleNumber);
 
   const dafim = getMasechetDafim(masechet.he);
   let masechetLearned = 0;
