@@ -207,6 +207,15 @@ export default function TzuratHadafScreen() {
     [reader.location.masechetEn, reader.location.dafNum],
   );
 
+  const {
+    canMarkLearned,
+    studyStatus,
+    handleToggleLearned,
+    usesTrackPicker,
+    openTrackPicker,
+    handleSelectHalfA,
+  } = learnedMark;
+
   const pageFooter = useMemo(
     () => (
       <ReaderPageFooter
@@ -214,28 +223,33 @@ export default function TzuratHadafScreen() {
         hasAmudB={hasAmudB}
         canNextAmud={canNextAmud}
         canNextDaf={canNextDaf}
-        canMarkLearned={learnedMark.canMarkLearned}
-        studyStatus={learnedMark.studyStatus}
+        canMarkLearned={canMarkLearned}
+        studyStatus={studyStatus}
         palette={readerPalette}
         onNextAmud={handleNextAmud}
         onNextDaf={handleNextDaf}
-        onMarkLearned={learnedMark.handleToggleLearned}
+        onMarkLearned={handleToggleLearned}
         onMarkHalfAmudA={
-          learnedMark.usesTrackPicker
-            ? () => learnedMark.openTrackPicker('halfA')
-            : learnedMark.handleSelectHalfA
+          usesTrackPicker
+            ? () => openTrackPicker('halfA')
+            : handleSelectHalfA
         }
       />
     ),
     [
+      canMarkLearned,
       canNextAmud,
       canNextDaf,
       handleNextAmud,
       handleNextDaf,
+      handleSelectHalfA,
+      handleToggleLearned,
       hasAmudB,
-      learnedMark,
+      openTrackPicker,
       reader.location.amud,
       readerPalette,
+      studyStatus,
+      usesTrackPicker,
     ],
   );
 

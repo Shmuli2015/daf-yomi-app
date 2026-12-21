@@ -8,7 +8,10 @@ import {
   submitSupportForm,
   type SupportFormSubmitError,
 } from '../services/supportForm';
-import { pickSupportFormAttachments } from '../services/supportFormAttachment';
+import {
+  deleteSupportFormAttachmentFiles,
+  pickSupportFormAttachments,
+} from '../services/supportFormAttachment';
 import {
   SUPPORT_FORM_ATTACHMENT_MAX_COUNT,
   type SupportFormAttachmentDraft,
@@ -55,9 +58,17 @@ export function useSupportForm({
   const submitGenerationRef = useRef(0);
   const pickingRef = useRef(false);
 
+  const attachmentsRef = useRef<SupportFormAttachmentDraft[]>([]);
+  attachmentsRef.current = attachments;
+
   useEffect(() => {
     if (!visible) {
       return;
+    }
+    if (attachmentsRef.current.length > 0) {
+      void deleteSupportFormAttachmentFiles(
+        attachmentsRef.current.map((item) => item.previewUri),
+      );
     }
     submitGenerationRef.current += 1;
     setCategory(initialCategory);
@@ -93,7 +104,13 @@ export function useSupportForm({
   }, [successToastVisible]);
 
   const removeAttachment = useCallback((id: string) => {
-    setAttachments((prev) => prev.filter((item) => item.id !== id));
+    setAttachments((prev) => {
+      const removed = prev.find((item) => item.id === id);
+      if (removed) {
+        void deleteSupportFormAttachmentFiles([removed.previewUri]);
+      }
+      return prev.filter((item) => item.id !== id);
+    });
     setAttachmentError(null);
     setSubmitError(null);
   }, []);
@@ -245,6 +262,9 @@ export function useSupportForm({
     setIsSubmitting(false);
 
     if (result.ok) {
+      if (attachments.length > 0) {
+        void deleteSupportFormAttachmentFiles(attachments.map((item) => item.previewUri));
+      }
       void triggerSuccess();
       setSuccessToastVisible(true);
       onClose();

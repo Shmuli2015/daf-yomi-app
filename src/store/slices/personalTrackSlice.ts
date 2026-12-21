@@ -138,8 +138,13 @@ export const createPersonalTrackSlice: AppSliceCreator<PersonalTrackSlice> = (
     const config = parsePersonalPaceConfig(settings.personal_pace_config);
     const queued = config.queuedNextMasechet;
     if (!queued) return false;
-    get().setPersonalPaceConfig({ ...config, queuedNextMasechet: null });
-    get().promotePersonalMasechet(queued);
+    persistPersonalPaceConfig({ ...config, queuedNextMasechet: null });
+    persistPinnedPersonalMasechtot(
+      promotePinnedPersonalMasechet(get().pinnedPersonalMasechtot, queued),
+    );
+    get().refreshSettings();
+    get().refreshPersonalTrack();
+    rescheduleRemindersIfPersonalOnly(get().settings);
     return true;
   },
 

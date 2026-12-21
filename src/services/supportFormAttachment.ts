@@ -62,6 +62,7 @@ async function draftFromAsset(
   });
 
   if (estimateBase64DecodedBytes(contentBase64) > SUPPORT_FORM_ATTACHMENT_MAX_BYTES) {
+    await FileSystem.deleteAsync(compressedUri, { idempotent: true }).catch(() => {});
     return null;
   }
 
@@ -78,6 +79,12 @@ async function draftFromAsset(
   }
 
   return attachment;
+}
+
+export async function deleteSupportFormAttachmentFiles(uris: string[]): Promise<void> {
+  await Promise.all(
+    uris.map((uri) => FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {})),
+  );
 }
 
 export async function pickSupportFormAttachments(
