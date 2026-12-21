@@ -151,34 +151,37 @@ export function useNotificationsSetup() {
           }
         }
 
-        const s = getSettings();
-        let status = await getNotificationPermissionStatus();
-        if (cancelled) return;
-
-        if (status === 'undetermined' && s.notifications_enabled === 1) {
-          status = await requestNotificationPermission();
+        const syncSchedule = async (allowPrompt: boolean) => {
+          const s = getSettings();
+          let status = await getNotificationPermissionStatus();
           if (cancelled) return;
-        }
 
-        if (status === 'granted') {
-          const signature = reminderSignature(s);
-          const skip = s.notifications_enabled === 1 && (await wasScheduledToday(signature));
-          if (!skip) {
-            const reminderMode = reminderModeFromSettings(s.notif_mode);
-            await scheduleNotifications(
-              s.notification_hour,
-              s.notification_minute,
-              reminderMode,
-              schedulesForReminderSettings(s.day_schedules, reminderMode),
-              s.notifications_enabled === 1,
-              { sound: s.notification_sound_enabled !== 0 },
-            );
-            if (s.notifications_enabled === 1) {
-              await markScheduledToday(signature);
+          if (allowPrompt && status === 'undetermined' && s.notifications_enabled === 1) {
+            status = await requestNotificationPermission();
+            if (cancelled) return;
+          }
+
+          if (status === 'granted') {
+            const signature = reminderSignature(s);
+            const skip = s.notifications_enabled === 1 && (await wasScheduledToday(signature));
+            if (!skip) {
+              const reminderMode = reminderModeFromSettings(s.notif_mode);
+              await scheduleNotifications(
+                s.notification_hour,
+                s.notification_minute,
+                reminderMode,
+                schedulesForReminderSettings(s.day_schedules, reminderMode),
+                s.notifications_enabled === 1,
+                { sound: s.notification_sound_enabled !== 0 },
+              );
+              if (s.notifications_enabled === 1) {
+                await markScheduledToday(signature);
+              }
             }
           }
-        }
+        };
 
+        await syncSchedule(true);
         if (cancelled) return;
 
         await dismissStuckStudyReminders();
@@ -189,7 +192,33 @@ export function useNotificationsSetup() {
 
     const onAppStateChange = (nextState: AppStateStatus) => {
       if (nextState === 'active') {
-        void dismissStuckStudyReminders();
+        void (async () => {
+          try {
+            const s = getSettings();
+            if (s.notifications_enabled === 1) {
+              const status = await getNotificationPermissionStatus();
+              if (!cancelled && status === 'granted') {
+                const signature = reminderSignature(s);
+                const skip = await wasScheduledToday(signature);
+                if (!skip && !cancelled) {
+                  const reminderMode = reminderModeFromSettings(s.notif_mode);
+                  await scheduleNotifications(
+                    s.notification_hour,
+                    s.notification_minute,
+                    reminderMode,
+                    schedulesForReminderSettings(s.day_schedules, reminderMode),
+                    true,
+                    { sound: s.notification_sound_enabled !== 0 },
+                  );
+                  await markScheduledToday(signature);
+                }
+              }
+            }
+          } catch (e) {
+            captureException(e);
+          }
+          await dismissStuckStudyReminders();
+        })();
       }
     };
     const appStateSub = AppState.addEventListener('change', onAppStateChange);

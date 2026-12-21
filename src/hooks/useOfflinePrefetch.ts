@@ -69,6 +69,17 @@ export function useOfflinePrefetch({
   const [dafYomiStatus, setDafYomiStatus] = useState<OfflinePrefetchStatus | null>(null);
   const [personalStatus, setPersonalStatus] = useState<OfflinePrefetchStatus | null>(null);
   const cancelRef = useRef(false);
+  const runningRef = useRef(false);
+  const statusSeqRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      cancelRef.current = true;
+    };
+  }, []);
 
   const dafYomiMasechetInfo = useMemo(() => {
     const day = getDafByDate(getDafDayDate(new Date(), prefetchSettings));
@@ -88,6 +99,7 @@ export function useOfflinePrefetch({
   }, [prefetchSettings.activePersonalMasechet]);
 
   const refreshPrefetchStatus = useCallback(async () => {
+    const seq = ++statusSeqRef.current;
     try {
       const gemaraNikud = prefetchSettings.gemaraNikud;
       const days = await getOfflinePrefetchStatus({
@@ -95,12 +107,14 @@ export function useOfflinePrefetch({
         gemaraNikud,
         dafDaySettings: prefetchSettings,
       });
+      if (!mountedRef.current || statusSeqRef.current !== seq) return;
       setDaysStatus(days);
 
       if (dafYomiMasechetInfo) {
         const status = await getOfflineMasechetStatus(dafYomiMasechetInfo.masechetEn, {
           gemaraNikud,
         });
+        if (!mountedRef.current || statusSeqRef.current !== seq) return;
         setDafYomiStatus(status);
       } else {
         setDafYomiStatus(null);
@@ -110,11 +124,13 @@ export function useOfflinePrefetch({
         const status = await getOfflineMasechetStatus(personalMasechetInfo.masechetEn, {
           gemaraNikud,
         });
+        if (!mountedRef.current || statusSeqRef.current !== seq) return;
         setPersonalStatus(status);
       } else {
         setPersonalStatus(null);
       }
     } catch {
+      if (!mountedRef.current || statusSeqRef.current !== seq) return;
       setDaysStatus(null);
       setDafYomiStatus(null);
       setPersonalStatus(null);
@@ -200,10 +216,11 @@ export function useOfflinePrefetch({
       successMessage: string,
       runner: () => Promise<OfflinePrefetchResult>,
     ) => {
-      if (isPrefetching) {
+      if (runningRef.current) {
         return;
       }
 
+      runningRef.current = true;
       cancelRef.current = false;
       setIsPrefetching(true);
       setActiveTargetLabel(label);
@@ -211,12 +228,15 @@ export function useOfflinePrefetch({
 
       try {
         const result = await runner();
+        if (!mountedRef.current) return;
         setPrefetchProgress(null);
         setActiveTargetLabel(null);
         await refreshPrefetchStatus();
+        if (!mountedRef.current) return;
         onCompleted?.();
         reportResult(result, successMessage);
       } catch {
+        if (!mountedRef.current) return;
         setPrefetchProgress(null);
         setActiveTargetLabel(null);
         onFeedback?.({
@@ -227,11 +247,14 @@ export function useOfflinePrefetch({
           autoCloseMs: 3500,
         });
       } finally {
+        runningRef.current = false;
         cancelRef.current = false;
-        setIsPrefetching(false);
+        if (mountedRef.current) {
+          setIsPrefetching(false);
+        }
       }
     },
-    [isPrefetching, onCompleted, onFeedback, refreshPrefetchStatus, reportResult],
+    [onCompleted, onFeedback, refreshPrefetchStatus, reportResult],
   );
 
   const startDaysPrefetch = useCallback(async () => {
