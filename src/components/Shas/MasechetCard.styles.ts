@@ -1,7 +1,10 @@
 import { StyleSheet } from 'react-native';
 import type { Theme } from '../../theme';
 
-export function createMasechetCardStyles(theme: Theme) {
+let cachedTheme: Theme | null = null;
+let cachedStyles: ReturnType<typeof createMasechetCardStylesInner> | null = null;
+
+function createMasechetCardStylesInner(theme: Theme) {
   return StyleSheet.create({
     cardWrapper: {
       width: '47.5%',
@@ -122,4 +125,13 @@ export function createMasechetCardStyles(theme: Theme) {
       backgroundColor: theme.colors.accent,
     },
   });
+}
+
+export function createMasechetCardStyles(theme: Theme) {
+  if (cachedTheme === theme && cachedStyles) {
+    return cachedStyles;
+  }
+  cachedTheme = theme;
+  cachedStyles = createMasechetCardStylesInner(theme);
+  return cachedStyles;
 }

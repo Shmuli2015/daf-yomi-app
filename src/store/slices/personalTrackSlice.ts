@@ -25,13 +25,48 @@ import {
   updateMasechetProgressInCache,
 } from '../../utils/progressCache';
 import { rescheduleStudyReminders } from '../../utils/rescheduleStudyReminders';
-import { rescheduleRemindersIfPersonalOnly } from '../storeHelpers';
+import {
+  patchPersonalTrackRecordsList,
+  rescheduleRemindersIfPersonalOnly,
+} from '../storeHelpers';
 import type { AppSliceCreator, PersonalTrackSlice } from '../types';
 
 export const createPersonalTrackSlice: AppSliceCreator<PersonalTrackSlice> = (
   set,
   get,
-) => ({
+) => {
+  const commitSinglePersonalUpdate = (
+    masechetEn: string,
+    dafNum: number,
+    status: 'learned' | 'partial' | 'none',
+    amud: 'a' | 'b' | null,
+    stopPoint?: string | null,
+  ) => {
+    const { personalTrackRecords, settings, history, recordByDate, progressCache } = get();
+    const nextRecords = patchPersonalTrackRecordsList(
+      personalTrackRecords,
+      masechetEn,
+      dafNum,
+      status,
+      amud,
+      stopPoint,
+    );
+    const personalRecords = isPersonalTrackEnabled(settings) ? nextRecords : [];
+    const cache = progressCache
+      ? updateMasechetProgressInCache(
+          progressCache,
+          masechetEn,
+          history,
+          personalRecords,
+          recordByDate,
+          settings,
+        )
+      : buildProgressCache(history, personalRecords, recordByDate, settings);
+    set({ personalTrackRecords: nextRecords, progressCache: cache });
+    rescheduleRemindersIfPersonalOnly(settings);
+  };
+
+  return {
   personalTrackRecords: [],
   activePersonalMasechet: null,
   pinnedPersonalMasechtot: [],
@@ -169,7 +204,7 @@ export const createPersonalTrackSlice: AppSliceCreator<PersonalTrackSlice> = (
       amud,
     });
     updatePersonalTrackRecord(masechetEn, dafNum, resolved.status, resolved.amud, null);
-    get().refreshPersonalTrack(masechetEn);
+    commitSinglePersonalUpdate(masechetEn, dafNum, resolved.status, resolved.amud, null);
   },
 
   unmarkPersonalAmud: (masechetEn, dafNum, amud) => {
@@ -179,7 +214,7 @@ export const createPersonalTrackSlice: AppSliceCreator<PersonalTrackSlice> = (
     );
     const resolved = resolvePersonalAmudUnmark({ masechet: masechetEn, dafNum, existing, amud });
     updatePersonalTrackRecord(masechetEn, dafNum, resolved.status, resolved.amud);
-    get().refreshPersonalTrack(masechetEn);
+    commitSinglePersonalUpdate(masechetEn, dafNum, resolved.status, resolved.amud);
   },
 
   togglePersonalDafLearned: (masechetEn, dafNum) => {
@@ -190,13 +225,13 @@ export const createPersonalTrackSlice: AppSliceCreator<PersonalTrackSlice> = (
     );
     const newStatus = existing?.status === 'learned' ? 'none' : 'learned';
     updatePersonalTrackRecord(masechetEn, dafNum, newStatus, null);
-    get().refreshPersonalTrack(masechetEn);
+    commitSinglePersonalUpdate(masechetEn, dafNum, newStatus, null);
   },
 
   markPersonalDafLearned: (masechetEn, dafNum) => {
     if (!isPersonalTrackEnabled(get().settings)) return;
     updatePersonalTrackRecord(masechetEn, dafNum, 'learned', null);
-    get().refreshPersonalTrack(masechetEn);
+    commitSinglePersonalUpdate(masechetEn, dafNum, 'learned', null);
   },
 
   markPersonalPartialAmud: (masechetEn, dafNum, amud) => {
@@ -207,14 +242,15 @@ export const createPersonalTrackSlice: AppSliceCreator<PersonalTrackSlice> = (
     );
     const resolved = resolveAmudMark(existing, amud);
     const paceUnit = parsePersonalPaceConfig(get().settings?.personal_pace_config).unit;
+    const stopPointArg = paceUnit === 'amud' ? null : undefined;
     updatePersonalTrackRecord(
       masechetEn,
       dafNum,
       resolved.status,
       resolved.amud,
-      paceUnit === 'amud' ? null : undefined,
+      stopPointArg,
     );
-    get().refreshPersonalTrack(masechetEn);
+    commitSinglePersonalUpdate(masechetEn, dafNum, resolved.status, resolved.amud, stopPointArg);
   },
 
   setPersonalDafStopPoint: (masechetEn, dafNum, stopPoint) => {
@@ -227,6 +263,7 @@ export const createPersonalTrackSlice: AppSliceCreator<PersonalTrackSlice> = (
     if (!cleanNote) {
       if (existing?.status === 'learned') {
         updatePersonalTrackRecord(masechetEn, dafNum, 'learned', null, null);
+        commitSinglePersonalUpdate(masechetEn, dafNum, 'learned', null, null);
       } else if (existing?.amud) {
         updatePersonalTrackRecord(
           masechetEn,
@@ -235,8 +272,10 @@ export const createPersonalTrackSlice: AppSliceCreator<PersonalTrackSlice> = (
           existing.amud,
           null,
         );
+        commitSinglePersonalUpdate(masechetEn, dafNum, 'partial', existing.amud, null);
       } else {
         updatePersonalTrackRecord(masechetEn, dafNum, 'none', null, null);
+        commitSinglePersonalUpdate(masechetEn, dafNum, 'none', null, null);
       }
     } else {
       updatePersonalTrackRecord(
@@ -246,14 +285,14 @@ export const createPersonalTrackSlice: AppSliceCreator<PersonalTrackSlice> = (
         existing?.amud ?? null,
         cleanNote,
       );
+      commitSinglePersonalUpdate(masechetEn, dafNum, 'partial', existing?.amud ?? null, cleanNote);
     }
-    get().refreshPersonalTrack(masechetEn);
   },
 
   setPersonalDafStudyStatus: (masechetEn, dafNum, status, amud = null) => {
     if (!isPersonalTrackEnabled(get().settings)) return;
     updatePersonalTrackRecord(masechetEn, dafNum, status, amud);
-    get().refreshPersonalTrack(masechetEn);
+    commitSinglePersonalUpdate(masechetEn, dafNum, status, amud);
   },
 
   batchMarkPersonalDafim: (masechetEn, dafNums) => {
@@ -281,4 +320,5 @@ export const createPersonalTrackSlice: AppSliceCreator<PersonalTrackSlice> = (
     );
     get().refreshPersonalTrack(masechetEn);
   },
-});
+  };
+};

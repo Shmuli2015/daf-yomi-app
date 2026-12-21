@@ -27,11 +27,13 @@ export interface DafYomiSlice {
   todayDafNumValue: number;
   todayAmud: 'a' | 'b';
   streak: number;
+  completedCyclesCount: number;
   progressCache: ProgressCache | null;
   isAppReady: boolean;
 
   loadInitialData: () => void;
   loadProgressData: () => void;
+  refreshCompletedCyclesCount: () => void;
   setAppReady: (ready: boolean) => void;
   refreshHistory: (masechetIdentifier?: string, patchedDates?: string[]) => void;
   setCurrentDate: (date: Date) => void;

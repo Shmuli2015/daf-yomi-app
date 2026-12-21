@@ -22,7 +22,7 @@ type DafByDateResult = {
 };
 
 const dafByDateCache = new Map<string, DafByDateResult>();
-const DAF_BY_DATE_CACHE_MAX = 120;
+const DAF_BY_DATE_CACHE_MAX = 400;
 
 export function getDafByDate(date: Date): DafByDateResult {
   const cacheKey = getDateStr(date);

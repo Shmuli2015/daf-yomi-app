@@ -39,10 +39,21 @@ export function getCycleInfoForDate(dateStr: string): DafYomiCycleInfo {
   };
 }
 
+const shiftedDateCache = new Map<number, Map<string, string>>();
+
 export function shiftDateByCycle(dateStr: string, cycleNumber: number): string {
   const offsetDays = (cycleNumber - CYCLE_14_NUMBER) * SHAS_TOTAL_PAGES;
   if (offsetDays === 0) return dateStr;
-  return formatUtcDayMs(parseUtcDayMs(dateStr) + offsetDays * MS_PER_DAY);
+  let cycleMap = shiftedDateCache.get(cycleNumber);
+  if (!cycleMap) {
+    cycleMap = new Map<string, string>();
+    shiftedDateCache.set(cycleNumber, cycleMap);
+  }
+  const cached = cycleMap.get(dateStr);
+  if (cached !== undefined) return cached;
+  const shifted = formatUtcDayMs(parseUtcDayMs(dateStr) + offsetDays * MS_PER_DAY);
+  cycleMap.set(dateStr, shifted);
+  return shifted;
 }
 
 export function getCurrentDafYomiCycleNumber(todayDateStr: string): number {

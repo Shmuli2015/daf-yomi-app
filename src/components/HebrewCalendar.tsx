@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { View, Text, TouchableOpacity, Animated, useWindowDimensions } from 'react-native';
+import { View, Text, TouchableOpacity, useWindowDimensions } from 'react-native';
 import Reanimated from 'react-native-reanimated';
 import { HDate } from '@hebcal/core';
 import { Ionicons } from '@expo/vector-icons';
@@ -54,8 +54,7 @@ export default function HebrewCalendar() {
     isViewingTodayMonth,
     monthTractateSummary,
     monthTractateShort,
-    gridTranslateX,
-    gridOpacity,
+    gridAnimatedStyle,
     panResponder,
     goNextMonth,
     goPrevMonth,
@@ -179,11 +178,11 @@ export default function HebrewCalendar() {
           ))}
         </View>
 
-        <Animated.View style={{ flex: 1, justifyContent: 'space-between', transform: [{ translateX: gridTranslateX }], opacity: gridOpacity }}>
+        <Reanimated.View style={gridAnimatedStyle}>
           <View style={styles.grid}>
-            {calendarData.map((day, index) => (
+            {calendarData.map((day) => (
               <CalendarDay
-                key={index}
+                key={day.dateKey}
                 hdate={day.hdate}
                 isCurrentMonth={day.isCurrentMonth}
                 learned={day.learned}
@@ -201,7 +200,7 @@ export default function HebrewCalendar() {
               />
             ))}
           </View>
-        </Animated.View>
+        </Reanimated.View>
       </Reanimated.View>
 
       <CompactCalendarLegend />

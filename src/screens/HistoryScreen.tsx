@@ -13,7 +13,6 @@ import SharePreviewModal from "../components/Share/SharePreviewModal";
 import QuickJumpModal from "../components/QuickJump/QuickJumpModal";
 import { useAppStore } from "../store/useAppStore";
 import { SHAS_MASECHTOT } from "../data/shas";
-import { getCompletedCycles } from "../db/database";
 import { useTheme } from "../theme";
 import type { MainTabParamList, RootStackParamList } from "../navigation/types";
 import type { ShasShareData } from "../utils/shareProgressImage";
@@ -30,6 +29,7 @@ export default function HistoryScreen() {
   const theme = useTheme();
   const styles = useReactMemo(() => createHistoryScreenStyles(theme), [theme]);
   const progressCache = useAppStore(state => state.progressCache);
+  const completedCyclesCount = useAppStore(state => state.completedCyclesCount);
 
   const totalDafim = useReactMemo(
     () => SHAS_MASECHTOT.reduce((acc, m) => acc + m.pages, 0),
@@ -44,25 +44,17 @@ export default function HistoryScreen() {
   const completedMasechtot = useReactMemo(
     () => {
       if (!progressCache) return 0;
-      return SHAS_MASECHTOT.filter((m) => {
-        const progress = progressCache.masechetProgress.get(m.he);
-        return progress && progress.total > 0 && progress.learned >= progress.total;
-      }).length;
+      let total = 0;
+      for (const seder of progressCache.sederProgress.values()) {
+        total += seder.completedMasechtot;
+      }
+      return total;
     },
     [progressCache],
   );
 
   const progress = totalDafim > 0 ? learnedDafim / totalDafim : 0;
   const percentage = (progress * 100).toFixed(1);
-
-  const completedCyclesCount = useReactMemo(() => {
-    void progressCache;
-    try {
-      return getCompletedCycles().length;
-    } catch {
-      return 0;
-    }
-  }, [progressCache]);
 
   const [shareVisible, setShareVisible] = useState(false);
   const [shareData, setShareData] = useState<ShasShareData | null>(null);

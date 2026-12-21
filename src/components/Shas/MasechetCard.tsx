@@ -30,7 +30,8 @@ const MasechetCard = React.memo(function MasechetCard({
   const styles = useMemo(() => createMasechetCardStyles(theme), [theme]);
 
   const clampedPercent = Math.min(100, Math.max(0, data.percent));
-  const cardLabel = `${stripNiqqud(data.m.he)}, ${
+  const masechetName = stripNiqqud(data.m.he);
+  const cardLabel = `${masechetName}, ${
     data.isCompleted
       ? 'הושלמה במלואה'
       : `${data.learned} מתוך ${data.m.pages} דפים נלמדו, ${clampedPercent} אחוזים`
@@ -53,7 +54,7 @@ const MasechetCard = React.memo(function MasechetCard({
             style={[styles.masechetName, data.isCompleted && styles.masechetNameCompleted]}
             numberOfLines={2}
           >
-            {stripNiqqud(data.m.he)}
+            {masechetName}
           </Text>
           {data.isCompleted && (
             <View style={styles.completedBadgeHeader}>

@@ -1,6 +1,7 @@
 import {
   batchUpdateDailyRecords,
   getAllRecords,
+  getCompletedCycles,
   getDailyRecord,
   getPersonalDailyGoals,
   getPersonalTrackRecords,
@@ -33,10 +34,19 @@ export const createDafYomiSlice: AppSliceCreator<DafYomiSlice> = (set, get) => (
   todayDafNumValue: 2,
   todayAmud: 'a',
   streak: 0,
+  completedCyclesCount: 0,
   progressCache: null,
   isAppReady: false,
 
   setAppReady: (ready) => set({ isAppReady: ready }),
+
+  refreshCompletedCyclesCount: () => {
+    try {
+      set({ completedCyclesCount: getCompletedCycles().length });
+    } catch {
+      set({ completedCyclesCount: 0 });
+    }
+  },
 
   loadInitialData: () => {
     const settings = getSettings();
@@ -75,11 +85,19 @@ export const createDafYomiSlice: AppSliceCreator<DafYomiSlice> = (set, get) => (
     const dateStr = getDateStr(currentDate);
     const record = sliced.recordByDate.get(dateStr) || get().todayRecord;
 
+    let completedCyclesCount = 0;
+    try {
+      completedCyclesCount = getCompletedCycles().length;
+    } catch {
+      completedCyclesCount = 0;
+    }
+
     set({
       ...sliced,
       personalTrackRecords,
       progressCache: cache,
       streak: cache.streak,
+      completedCyclesCount,
       todayRecord: record,
       personalDailyGoals: getPersonalDailyGoals(),
       ...derivePinnedState(settings),

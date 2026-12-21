@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store/useAppStore';
 import { getDafDayDate } from '../utils/dafDayBoundary';
-import { buildLast7Days } from '../utils/last7Days';
+import { buildLast7DaysFromMap } from '../utils/last7Days';
 import { dafYomiDisplayMasechetHe, kinnimTamidCalendarDisplay } from '../utils/mishnahOnlySefaria';
 import { getMasechetDafim } from '../utils/shas';
 import { formatMasechetEndCountdown, getDaysUntilMasechetEnd } from '../utils/masechetEndCountdown';
@@ -130,8 +130,9 @@ export function useHomeScreenData(nudgeDismissedFor: string | null) {
   const last7Days = useMemo(() => {
     void recentHistoryKey;
     void todayStr;
-    const settings = useAppStore.getState().settings ?? {};
-    return buildLast7Days(useAppStore.getState().history, getDafDayDate(new Date(), settings));
+    const state = useAppStore.getState();
+    const settings = state.settings ?? {};
+    return buildLast7DaysFromMap(state.recordByDate, getDafDayDate(new Date(), settings));
   }, [recentHistoryKey, todayStr]);
 
   const showYesterdayNudge = useMemo(() => {

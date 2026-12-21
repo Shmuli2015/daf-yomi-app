@@ -12,6 +12,40 @@ export type Last7DayRecord = {
   isToday: boolean;
 };
 
+export function buildRecentHistoryKeyFromMap(
+  recordByDate: ReadonlyMap<string, { status?: string | null }>,
+  today: Date = new Date(),
+): string {
+  const parts: string[] = [];
+  for (let i = 0; i < 7; i += 1) {
+    const dateStr = getDateStr(subDays(today, i));
+    parts.push(`${dateStr}:${recordByDate.get(dateStr)?.status ?? ""}`);
+  }
+  return parts.join("|");
+}
+
+export function buildLast7DaysFromMap(
+  recordByDate: ReadonlyMap<string, { date: string; status?: string }>,
+  today: Date,
+): Last7DayRecord[] {
+  const todayDateStr = getDateStr(today);
+  const result: Last7DayRecord[] = [];
+  for (let i = 0; i < 7; i += 1) {
+    const d = subDays(today, 6 - i);
+    const dateStr = getDateStr(d);
+    const record = recordByDate.get(dateStr);
+    result.push({
+      date: d,
+      dateStr,
+      status: record?.status || "missed",
+      dayName: format(d, "EEEEEE"),
+      dayNameHe: DAYS_HE[d.getDay()],
+      isToday: dateStr === todayDateStr,
+    });
+  }
+  return result;
+}
+
 export function buildRecentHistoryKey(
   history: Array<{ date: string; status?: string | null }>,
   today: Date = new Date(),

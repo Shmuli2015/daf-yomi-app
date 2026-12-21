@@ -23,7 +23,7 @@ interface CommentaryBodyTextProps {
   selectable?: boolean;
 }
 
-export default function CommentaryBodyText({
+const CommentaryBodyText = React.memo(function CommentaryBodyText({
   text,
   commentator,
   baseStyle,
@@ -97,7 +97,9 @@ export default function CommentaryBodyText({
       })}
     </Text>
   );
-}
+});
+
+export default CommentaryBodyText;
 
 const styles = StyleSheet.create({
   gemaraRun: {
