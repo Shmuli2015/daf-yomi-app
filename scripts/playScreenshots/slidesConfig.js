@@ -8,7 +8,7 @@ const SLIDES_CONFIG = [
     sourceType: 'image',
     imagePath: 'docs/screenshots/01-home-daf-yomi.jpg',
     statusBarVariant: 'sb-warm',
-    cropTop: 60,
+    cropTop: 0,
   },
   {
     fileName: '02-reader-commentaries.png',
@@ -38,7 +38,12 @@ const SLIDES_CONFIG = [
     sourceType: 'image',
     imagePath: 'docs/screenshots/03-calendar.jpg',
     statusBarVariant: 'sb-warm',
-    cropTop: 60,
+    cropTop: 0,
+    headerOverlay: {
+      title: 'לוח שנה',
+      subtitle: 'מעקב למידה לפי תאריך עברי',
+      height: 112,
+    },
   },
   {
     fileName: '05-shas-progress.png',
@@ -49,7 +54,7 @@ const SLIDES_CONFIG = [
     sourceType: 'image',
     imagePath: 'docs/screenshots/04-shas-progress.jpg',
     statusBarVariant: 'sb-warm',
-    cropTop: 60,
+    cropTop: 0,
     headerOverlay: {
       title: 'התקדמות בש״ס',
       subtitle: 'מעקב לימוד של כל מסכתות הש״ס',

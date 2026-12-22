@@ -60,7 +60,7 @@ export default function PersonalTrackOverviewCard({
           </View>
 
           <View style={styles.addBtn}>
-            <Ionicons name="add-circle" size={18} color={theme.colors.white} />
+            <Ionicons name="add-circle" size={18} color={theme.colors.onAccent} />
             <Text style={styles.addBtnText}>בחר מסכת ללימוד</Text>
           </View>
         </TouchableOpacity>
@@ -99,7 +99,7 @@ export default function PersonalTrackOverviewCard({
           onPress={onOpenPicker}
           activeOpacity={0.8}
         >
-          <Ionicons name="apps-outline" size={16} color={theme.colors.white} />
+          <Ionicons name="apps-outline" size={16} color={theme.colors.onAccent} />
           <Text style={styles.primaryActionText}>לכל מסכתות הש״ס</Text>
         </TouchableOpacity>
       </View>

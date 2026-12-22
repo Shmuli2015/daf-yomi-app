@@ -55,7 +55,7 @@ export function createPersonalTrackOverviewCardStyles(theme: Theme) {
       gap: 8,
     },
     addBtnText: {
-      color: theme.colors.white,
+      color: theme.colors.onAccent,
       fontSize: 14,
       fontWeight: '800',
     },
@@ -130,7 +130,7 @@ export function createPersonalTrackOverviewCardStyles(theme: Theme) {
       gap: 8,
     },
     primaryActionText: {
-      color: theme.colors.white,
+      color: theme.colors.onAccent,
       fontSize: 13,
       fontWeight: '700',
     },

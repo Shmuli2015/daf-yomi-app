@@ -39,7 +39,7 @@ export const createHomeHeroCardStyles = (theme: ReturnType<typeof useTheme>) =>
     dafCardInner: {
       overflow: 'hidden',
       borderRadius: 32,
-      padding: 24,
+      padding: 20,
     },
     cardHeader: {
       flexDirection: 'row',
@@ -62,7 +62,7 @@ export const createHomeHeroCardStyles = (theme: ReturnType<typeof useTheme>) =>
       borderRadius: 10,
     },
     dailyStudyText: {
-      color: theme.colors.accent,
+      color: theme.colors.accentText,
       fontSize: 12,
       fontWeight: '800',
       letterSpacing: 0.3,
@@ -102,7 +102,7 @@ export const createHomeHeroCardStyles = (theme: ReturnType<typeof useTheme>) =>
     dafBadgeTextMain: {
       fontSize: 15,
       fontWeight: '800',
-      color: theme.colors.accent,
+      color: theme.colors.accentText,
     },
     sharedNote: {
       marginTop: 6,
@@ -186,7 +186,7 @@ export const createHomeHeroCardStyles = (theme: ReturnType<typeof useTheme>) =>
       elevation: 5,
     },
     studyPrimaryText: {
-      color: theme.colors.white,
+      color: theme.colors.onAccent,
       fontSize: 16,
       fontWeight: '800',
     },
@@ -260,12 +260,10 @@ export const createHomeHeroCardStyles = (theme: ReturnType<typeof useTheme>) =>
       writingDirection: 'rtl',
     },
     halfDafTip: {
-      backgroundColor: theme.colors.background,
-      borderRadius: 14,
-      paddingVertical: 9,
-      paddingHorizontal: 12,
-      borderWidth: 1,
-      borderColor: theme.colors.accentBorder,
+      backgroundColor: theme.colors.accentLight,
+      borderRadius: 12,
+      paddingVertical: 7,
+      paddingHorizontal: 10,
     },
     halfDafTipInner: {
       flexDirection: 'row',

@@ -55,7 +55,7 @@ export const createPersonalTrackBannerStyles = (theme: ReturnType<typeof useThem
       gap: 8,
     },
     addBtnText: {
-      color: theme.colors.white,
+      color: theme.colors.onAccent,
       fontSize: 14,
       fontWeight: '800',
     },
@@ -229,7 +229,7 @@ export const createPersonalTrackBannerStyles = (theme: ReturnType<typeof useThem
       marginTop: 0,
     },
     quickMarkText: {
-      color: theme.colors.white,
+      color: theme.colors.onAccent,
       fontSize: 13,
       fontWeight: '700',
     },

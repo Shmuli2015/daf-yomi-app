@@ -207,7 +207,7 @@ const HomeHeroCard = React.memo(function HomeHeroCard({
             accessibilityRole="button"
             accessibilityLabel={studyLabel}
           >
-            <Ionicons name="reader-outline" size={20} color={theme.colors.white} />
+            <Ionicons name="reader-outline" size={20} color={theme.colors.onAccent} />
             <Text style={styles.studyPrimaryText}>{studyLabel}</Text>
           </TouchableOpacity>
 
@@ -290,7 +290,7 @@ const HomeHeroCard = React.memo(function HomeHeroCard({
                   <View style={styles.halfDafTipInner}>
                     <Text style={styles.halfDafTipText}>
                       <Text style={styles.halfDafTipBold}>טיפ: </Text>
-                      לחיצה ארוכה על הכפתור מאפשרת סימון חצי דף (עמוד א' או עמוד ב') בנפרד.
+                      לחיצה ארוכה על הכפתור מאפשרת סימון חצי דף (עמוד א׳ או עמוד ב׳) בנפרד.
                     </Text>
                     <TouchableOpacity
                       onPress={onDismissHalfDafTip}

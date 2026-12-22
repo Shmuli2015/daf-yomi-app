@@ -30,7 +30,7 @@ export function createAutoScrollFloatingBarStyles(theme: Theme) {
     playPauseBtnText: {
       fontSize: 12,
       fontWeight: '700',
-      color: theme.colors.surface,
+      color: theme.colors.onAccent,
       textAlign: Platform.OS === 'web' ? 'right' : 'left',
       writingDirection: 'rtl',
     },
@@ -62,7 +62,7 @@ export function createAutoScrollFloatingBarStyles(theme: Theme) {
     speedBtnTextActive: {
       fontSize: 13,
       fontWeight: '800',
-      color: theme.colors.surface,
+      color: theme.colors.onAccent,
     },
     closeBtn: {
       width: 28,
