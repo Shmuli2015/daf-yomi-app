@@ -1,5 +1,12 @@
-import React, { useMemo, useCallback } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useMemo, useCallback, useRef, useEffect } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  type LayoutChangeEvent,
+  type ScrollViewInstance,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme';
 import {
@@ -25,6 +32,43 @@ export function GuideCategoryPills({
 }: GuideCategoryPillsProps) {
   const theme = useTheme();
   const styles = useMemo(() => createGuideCategoryPillsStyles(theme), [theme]);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const pillLayoutsRef = useRef<Record<string, { x: number; width: number }>>({});
+  const scrollWidthRef = useRef(0);
+  const contentWidthRef = useRef(0);
+
+  const scrollToActivePill = useCallback((categoryId: GuideCategoryId | null) => {
+    if (!scrollRef.current) return;
+    if (categoryId === null) {
+      return;
+    }
+    const layout = pillLayoutsRef.current[categoryId];
+    const viewportWidth = scrollWidthRef.current;
+    const contentWidth = contentWidthRef.current;
+    if (!layout || viewportWidth <= 0 || contentWidth <= viewportWidth) return;
+    const maxOffset = Math.max(0, contentWidth - viewportWidth);
+    const centeredOffset = layout.x - (viewportWidth - layout.width) / 2;
+    const clampedOffset = Math.max(0, Math.min(centeredOffset, maxOffset));
+    scrollRef.current.scrollTo({ x: clampedOffset, animated: true });
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      scrollToActivePill(activeCategoryId);
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [activeCategoryId, scrollToActivePill]);
+
+  const handlePillLayout = useCallback(
+    (categoryId: GuideCategoryId) => (event: LayoutChangeEvent) => {
+      const { x, width } = event.nativeEvent.layout;
+      pillLayoutsRef.current[categoryId] = { x, width };
+      if (activeCategoryId === categoryId) {
+        scrollToActivePill(categoryId);
+      }
+    },
+    [activeCategoryId, scrollToActivePill],
+  );
 
   const handleSelect = useCallback(
     (categoryId: GuideCategoryId | null) => {
@@ -37,9 +81,22 @@ export function GuideCategoryPills({
   return (
     <View style={styles.container}>
       <ScrollView
+        ref={scrollRef}
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        onLayout={(event) => {
+          scrollWidthRef.current = event.nativeEvent.layout.width;
+          if (activeCategoryId) {
+            scrollToActivePill(activeCategoryId);
+          }
+        }}
+        onContentSizeChange={(width) => {
+          contentWidthRef.current = width;
+          if (activeCategoryId) {
+            scrollToActivePill(activeCategoryId);
+          }
+        }}
       >
         <TouchableOpacity
           style={[styles.pill, activeCategoryId === null && styles.pillActive]}
@@ -77,6 +134,7 @@ export function GuideCategoryPills({
               key={category.id}
               style={[styles.pill, isSelected && styles.pillActive]}
               onPress={() => handleSelect(category.id)}
+              onLayout={handlePillLayout(category.id)}
               activeOpacity={0.7}
               accessibilityRole="button"
               accessibilityState={{ selected: isSelected }}

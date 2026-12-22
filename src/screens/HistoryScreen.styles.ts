@@ -14,6 +14,15 @@ export function createHistoryScreenStyles(theme: Theme) {
     pageHeader: {
       paddingHorizontal: 20,
       marginBottom: 20,
+    },
+    headerLine: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 12,
+    },
+    headerTextGroup: {
+      flex: 1,
       alignItems: 'flex-start',
     },
     headerRow: {

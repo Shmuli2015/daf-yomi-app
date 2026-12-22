@@ -12,12 +12,13 @@ export interface GuideFaqGroup {
 
 export function filterFaqItems(items: GuideFaqItemData[], tokens: string[]): GuideFaqItemData[] {
   if (tokens.length === 0) return items;
-  return items.filter((item) =>
-    matchesAllTokens(
-      `${item.question} ${item.answer} ${getGuideCategory(item.categoryId).label}`,
+  return items.filter((item) => {
+    const keywordsText = item.keywords?.join(' ') ?? '';
+    return matchesAllTokens(
+      `${item.question} ${item.answer} ${getGuideCategory(item.categoryId).label} ${keywordsText}`,
       tokens,
-    ),
-  );
+    );
+  });
 }
 
 export function filterGuideSections(

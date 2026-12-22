@@ -1,6 +1,13 @@
 import type { ImageSourcePropType } from 'react-native';
 
-export type GuideScreenshotId = 'home' | 'reader' | 'calendar' | 'shas' | 'settings';
+export type GuideScreenshotId =
+  | 'home'
+  | 'reader'
+  | 'calendar'
+  | 'shas'
+  | 'settings'
+  | 'share'
+  | 'siyum_nusach';
 
 export interface GuideScreenshotMeta {
   id: GuideScreenshotId;
@@ -44,6 +51,20 @@ export const GUIDE_SCREENSHOTS: Record<GuideScreenshotId, GuideScreenshotMeta> =
     source: require('../../../assets/guide/settings.jpg'),
     title: 'מסך ההגדרות ומצב לימוד',
     caption: 'בחירת מצב לימוד, תזכורות, חוויית קריאה, גיבוי ולימוד ללא רשת',
+    aspectRatio: 540 / 1200,
+  },
+  share: {
+    id: 'share',
+    source: require('../../../assets/guide/share.jpg'),
+    title: 'אפשרויות שיתוף תמונה',
+    caption: 'בחירת עיצוב, פורמט ריבוע או סטורי ומתגים לצירוף טקסט וקישור לחנות',
+    aspectRatio: 540 / 1200,
+  },
+  siyum_nusach: {
+    id: 'siyum_nusach',
+    source: require('../../../assets/guide/siyum_nusach.jpg'),
+    title: 'נוסח סיום מסכת',
+    caption: 'הדרן, תפילות הסיום וקדיש מנוקדים עם בחירת מסכת ונוסח קדיש',
     aspectRatio: 540 / 1200,
   },
 };

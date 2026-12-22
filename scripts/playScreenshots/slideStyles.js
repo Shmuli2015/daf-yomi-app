@@ -960,22 +960,63 @@ function buildSlideStyles() {
 
     .siyum-wrap {
       flex: 1;
-      padding: 24px;
+      padding: 18px 24px 20px 24px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 20px;
+      gap: 14px;
+    }
+
+    .siyum-sheet-title {
+      font-size: 28px;
+      font-weight: 900;
+      color: #0F172A;
+      text-align: center;
+      margin-bottom: 2px;
+    }
+
+    .siyum-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .siyum-seg-row {
+      display: flex;
+      gap: 8px;
+      padding: 5px;
+      border-radius: 999px;
+      background: #F1F5F9;
+      border: 1px solid #E2E8F0;
+    }
+
+    .siyum-seg {
+      flex: 1;
+      height: 44px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: #64748B;
+    }
+
+    .siyum-seg-active {
+      background: #FFFFFF;
+      color: #B47D1E;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
     }
 
     .share-frame-card {
       position: relative;
-      border-radius: 30px;
-      padding: 46px 32px 32px 32px;
+      border-radius: 28px;
+      padding: 28px 26px 22px 26px;
       background: linear-gradient(155deg, #FFFDF9 0%, #F8EED9 55%, #FFFDF9 100%);
       border: 2px solid rgba(201, 150, 60, 0.55);
       box-shadow:
-        0 20px 44px rgba(15, 23, 42, 0.1),
-        inset 0 0 0 8px rgba(201, 150, 60, 0.1);
+        0 18px 40px rgba(15, 23, 42, 0.1),
+        inset 0 0 0 7px rgba(201, 150, 60, 0.1);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -987,139 +1028,177 @@ function buildSlideStyles() {
       align-items: center;
       gap: 14px;
       color: #9A6E18;
-      font-size: 20px;
+      font-size: 18px;
       font-weight: 700;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
 
     .sf-line {
-      width: 44px;
+      width: 40px;
       height: 2px;
       background: rgba(201, 150, 60, 0.48);
     }
 
     .sf-chip {
-      padding: 8px 22px;
+      padding: 6px 20px;
       border-radius: 999px;
       background: rgba(201, 150, 60, 0.15);
       border: 1px solid rgba(201, 150, 60, 0.42);
       color: #9A6E18;
-      font-size: 20px;
+      font-size: 18px;
       font-weight: 800;
-      margin-bottom: 24px;
+      margin-bottom: 16px;
     }
 
     .ribbon-ring {
-      width: 142px;
-      height: 142px;
+      width: 112px;
+      height: 112px;
       border-radius: 50%;
       border: 2px solid rgba(201, 150, 60, 0.45);
       background: rgba(201, 150, 60, 0.14);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 22px;
+      margin-bottom: 16px;
     }
 
     .mazal-title {
       font-family: 'Frank Ruhl', 'David', serif;
-      font-size: 70px;
+      font-size: 58px;
       font-weight: 900;
       color: #B47D1E;
       line-height: 1.05;
-      margin-bottom: 10px;
+      margin-bottom: 6px;
     }
 
     .siyum-sub {
-      font-size: 26px;
+      font-size: 22px;
       font-weight: 600;
       color: #475569;
-      margin-bottom: 10px;
+      margin-bottom: 6px;
     }
 
     .siyum-masechet {
-      font-size: 56px;
+      font-size: 46px;
       font-weight: 900;
       color: #0F172A;
-      margin-bottom: 22px;
+      margin-bottom: 14px;
     }
 
     .siyum-pages-pill {
-      padding: 10px 28px;
+      padding: 8px 24px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.85);
       border: 1.5px solid rgba(201, 150, 60, 0.45);
       color: #9A6E18;
-      font-size: 23px;
+      font-size: 20px;
       font-weight: 800;
-      margin-bottom: 22px;
+      margin-bottom: 14px;
     }
 
     .hadran-box {
       width: 100%;
-      padding: 18px 20px;
-      border-radius: 20px;
+      padding: 14px 18px;
+      border-radius: 18px;
       background: rgba(201, 150, 60, 0.12);
       border: 1px solid rgba(201, 150, 60, 0.32);
-      margin-bottom: 24px;
+      margin-bottom: 16px;
     }
 
     .hadran-1 {
       font-family: 'Frank Ruhl', 'David', serif;
-      font-size: 25px;
+      font-size: 22px;
       font-weight: 700;
       color: #0F172A;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
 
     .hadran-2 {
-      font-size: 19px;
+      font-size: 17px;
       font-weight: 700;
       color: #9A6E18;
     }
 
     .sf-footer {
       width: 100%;
-      padding-top: 18px;
+      padding-top: 14px;
       border-top: 1px solid rgba(201, 150, 60, 0.28);
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 14px;
+      gap: 12px;
     }
 
     .sf-logo {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
       object-fit: cover;
     }
 
     .sf-app-name {
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 800;
       color: #0F172A;
       text-align: right;
     }
 
     .sf-app-tag {
-      font-size: 16px;
+      font-size: 14px;
       color: #64748B;
       text-align: right;
     }
 
+    .siyum-toggles {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .siyum-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px;
+      border-radius: 16px;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      font-size: 18px;
+      font-weight: 700;
+      color: #0F172A;
+    }
+
+    .siyum-switch {
+      width: 48px;
+      height: 28px;
+      border-radius: 999px;
+      background: #C9963C;
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .siyum-switch-knob {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.18);
+    }
+
     .siyum-actions {
       display: flex;
-      gap: 14px;
+      gap: 12px;
     }
 
     .siyum-share-btn {
       flex: 1;
-      height: 66px;
-      border-radius: 20px;
+      height: 60px;
+      border-radius: 18px;
       background: linear-gradient(90deg, #B8832B 0%, #C9963C 100%);
       color: #FFFFFF;
-      font-size: 23px;
+      font-size: 22px;
       font-weight: 800;
       display: flex;
       align-items: center;
