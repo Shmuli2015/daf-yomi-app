@@ -11,6 +11,8 @@ import ScreenTopGradient from "../components/ScreenTopGradient";
 import ShareIconButton from "../components/Share/ShareIconButton";
 import SharePreviewModal from "../components/Share/SharePreviewModal";
 import QuickJumpModal from "../components/QuickJump/QuickJumpModal";
+import GuideHelpButton from "../components/Guide/GuideHelpButton";
+import GuideModal from "../components/Guide/GuideModalGate";
 import { useAppStore } from "../store/useAppStore";
 import { SHAS_MASECHTOT } from "../data/shas";
 import { useTheme } from "../theme";
@@ -59,6 +61,7 @@ export default function HistoryScreen() {
   const [shareVisible, setShareVisible] = useState(false);
   const [shareData, setShareData] = useState<ShasShareData | null>(null);
   const [showQuickJump, setShowQuickJump] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
 
   const handleSharePress = useCallback(() => {
     setShareData({
@@ -99,11 +102,19 @@ export default function HistoryScreen() {
         >
           <Animated.View entering={FadeIn.duration(450)}>
           <View style={styles.pageHeader}>
-            <View style={styles.headerRow}>
-              <View style={styles.accentBar} />
-              <Text style={styles.pageTitle}>התקדמות בש״ס</Text>
+            <View style={styles.headerLine}>
+              <View style={styles.headerTextGroup}>
+                <View style={styles.headerRow}>
+                  <View style={styles.accentBar} />
+                  <Text style={styles.pageTitle}>התקדמות בש״ס</Text>
+                </View>
+                <Text style={styles.pageSubtitle}>מעקב לימוד של כל מסכתות הש״ס</Text>
+              </View>
+              <GuideHelpButton
+                onPress={() => setShowGuide(true)}
+                accessibilityLabel="מדריך למסך הש״ס"
+              />
             </View>
-            <Text style={styles.pageSubtitle}>מעקב לימוד של כל מסכתות הש״ס</Text>
           </View>
           </Animated.View>
 
@@ -144,6 +155,13 @@ export default function HistoryScreen() {
           });
         }}
         onClose={() => setShowQuickJump(false)}
+      />
+
+      <GuideModal
+        visible={showGuide}
+        onClose={() => setShowGuide(false)}
+        initialTab="faq"
+        initialCategory="progress"
       />
     </View>
   );

@@ -1,10 +1,11 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { useScrollToTop } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import HebrewCalendar from '../components/HebrewCalendar';
 import CalendarHeader from '../components/Calendar/CalendarHeader';
 import ScreenTopGradient from '../components/ScreenTopGradient';
+import GuideModal from '../components/Guide/GuideModalGate';
 import { useTheme } from '../theme';
 import { createCalendarScreenStyles } from './CalendarScreen.styles';
 
@@ -13,6 +14,7 @@ export default function CalendarScreen() {
   useScrollToTop(scrollRef as never);
   const theme = useTheme();
   const styles = useMemo(() => createCalendarScreenStyles(theme), [theme]);
+  const [showGuide, setShowGuide] = useState(false);
 
   return (
     <View style={styles.outer}>
@@ -24,10 +26,17 @@ export default function CalendarScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <CalendarHeader />
+          <CalendarHeader onOpenGuide={() => setShowGuide(true)} />
           <HebrewCalendar />
         </ScrollView>
       </SafeAreaView>
+
+      <GuideModal
+        visible={showGuide}
+        onClose={() => setShowGuide(false)}
+        initialTab="faq"
+        initialCategory="navigation"
+      />
     </View>
   );
 }

@@ -447,6 +447,19 @@ function renderSiyumShareScreen(appIconDataUri) {
     ${renderStatusBar('sb-warm')}
     <div class="app-ui ui-warm">
       <div class="siyum-wrap">
+        <div class="siyum-sheet-title">כך ייראה השיתוף שלך</div>
+
+        <div class="siyum-controls">
+          <div class="siyum-seg-row">
+            <div class="siyum-seg siyum-seg-active">בהיר יוקרתי</div>
+            <div class="siyum-seg">כהה מלכותי</div>
+          </div>
+          <div class="siyum-seg-row">
+            <div class="siyum-seg siyum-seg-active">סטורי (9:16)</div>
+            <div class="siyum-seg">ריבוע (1:1)</div>
+          </div>
+        </div>
+
         <div class="share-frame-card">
           <div class="sf-brand">
             <span class="sf-line"></span>
@@ -457,7 +470,7 @@ function renderSiyumShareScreen(appIconDataUri) {
           <div class="sf-chip">סיום מסכת ש״ס</div>
 
           <div class="ribbon-ring">
-            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#C9963C" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#C9963C" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="8" r="6"/>
               <path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/>
             </svg>
@@ -470,8 +483,8 @@ function renderSiyumShareScreen(appIconDataUri) {
           <div class="siyum-pages-pill">זכית לסיים 63 דפי גמרא</div>
 
           <div class="hadran-box">
-            <div class="hadran-1">הֲדְרָן עֲלָךְ מַסֶּכֶת בְּרָכוֹת וַהֲדָרָךְ עֲלַן</div>
-            <div class="hadran-2">דַּעְתַּן עֲלָךְ וְדַעְתָּךְ עֲלַן • תּוֹרָה צִוָּה לָנוּ מֹשֶׁה</div>
+            <div class="hadran-1">הֲדָרָן עֲלָךְ מַסֶּכֶת בְּרָכוֹת וַהֲדָרָךְ עֲלָן</div>
+            <div class="hadran-2">דַּעְתָּן עֲלָךְ וְדַעְתָּךְ עֲלָן • תּוֹרָה צִוָּה לָנוּ מֹשֶׁה</div>
           </div>
 
           <div class="sf-footer">
@@ -483,9 +496,19 @@ function renderSiyumShareScreen(appIconDataUri) {
           </div>
         </div>
 
+        <div class="siyum-toggles">
+          <div class="siyum-toggle-row">
+            <span>צרף טקסט</span>
+            <span class="siyum-switch"><span class="siyum-switch-knob"></span></span>
+          </div>
+          <div class="siyum-toggle-row">
+            <span>צרף קישור לחנות</span>
+            <span class="siyum-switch"><span class="siyum-switch-knob"></span></span>
+          </div>
+        </div>
+
         <div class="siyum-actions">
-          <div class="siyum-share-btn">שתף כרטיס התקדמות</div>
-          <div class="siyum-close-btn">סגור</div>
+          <div class="siyum-share-btn">שתף תמונה</div>
         </div>
       </div>
     </div>

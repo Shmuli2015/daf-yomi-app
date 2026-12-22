@@ -27,6 +27,7 @@ const MOCK_FAQS: GuideFaqItemData[] = [
     id: 'faq-3',
     icon: 'checkmark-outline',
     categoryId: 'marking',
+    keywords: ['עמוד', 'פיצול'],
     question: 'איך מסמנים חצי דף?',
     answer: 'בלחיצה ארוכה על כפתור הסימון.',
   },
@@ -66,6 +67,12 @@ describe('guideFilters', () => {
     it('matches by category label', () => {
       const filtered = filterFaqItems(MOCK_FAQS, ['קורא']);
       expect(filtered.some((item) => item.id === 'faq-1')).toBe(true);
+    });
+
+    it('matches by hidden search keywords', () => {
+      const filtered = filterFaqItems(MOCK_FAQS, ['פיצול']);
+      expect(filtered).toHaveLength(1);
+      expect(filtered[0].id).toBe('faq-3');
     });
   });
 

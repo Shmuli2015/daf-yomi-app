@@ -79,7 +79,7 @@ const SLIDES_CONFIG = [
     theme: 'light',
     badge: 'סיום מסכת ושיתוף התקדמות',
     headline: 'חוגגים כל סיום מסכת',
-    subtitle: 'נוסח הדרן עלך וכרטיס התקדמות מעוצב לשיתוף עם חברים',
+    subtitle: 'כרטיס מעוצב בריבוע או סטורי עם כיתוב, קישור ונוסח מנוקד',
     sourceType: 'mock',
     mockKey: 'siyumShare',
   },
