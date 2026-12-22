@@ -39,7 +39,7 @@ export function SettingsSearchBar({
       />
       <TextInput
         style={styles.input}
-        placeholder="חפש בהגדרות..."
+        placeholder="חיפוש בהגדרות..."
         placeholderTextColor={theme.colors.textMuted}
         value={value}
         onChangeText={onChangeText}
@@ -48,7 +48,7 @@ export function SettingsSearchBar({
         returnKeyType="search"
         autoCapitalize="none"
         autoCorrect={false}
-        accessibilityLabel="חפש בהגדרות"
+        accessibilityLabel="חיפוש בהגדרות"
       />
       {showResultCount && (
         <View style={styles.countBadge}>

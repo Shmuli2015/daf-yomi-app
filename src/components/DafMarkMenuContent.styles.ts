@@ -115,7 +115,7 @@ export const createDafMarkMenuStyles = (theme: Theme) =>
       justifyContent: 'center',
     },
     stopPointSaveText: {
-      color: theme.colors.white,
+      color: theme.colors.onAccent,
       fontSize: 15,
       fontWeight: '700',
     },

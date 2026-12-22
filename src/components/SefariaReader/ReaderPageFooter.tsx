@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { LIGHT_THEME, useTheme } from '../../theme';
+import { useTheme } from '../../theme';
 import type { Amud } from '../../utils/dafNavigation';
 import type { ReaderThemePalette } from '../../utils/readerTheme';
 import { createReaderPageFooterStyles } from './ReaderPageFooter.styles';
@@ -35,7 +35,7 @@ export default function ReaderPageFooter({
 }: ReaderPageFooterProps) {
   const theme = useTheme();
   const styles = useMemo(() => createReaderPageFooterStyles(theme), [theme]);
-  const onAccent = LIGHT_THEME.colors.surface;
+  const onAccent = theme.colors.onAccent;
   const isLearned = studyStatus === 'learned';
 
   if (amud === 'a' && hasAmudB) {

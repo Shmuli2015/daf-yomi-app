@@ -28,6 +28,11 @@ export default function CompactCalendarLegend() {
         <View style={[styles.swatch, styles.todaySwatch]} />
         <Text style={styles.label} numberOfLines={1}>היום</Text>
       </View>
+
+      <View style={styles.legendItem}>
+        <View style={styles.eventDot} />
+        <Text style={styles.label} numberOfLines={1}>שבת / מועד</Text>
+      </View>
     </View>
   );
 }
@@ -82,6 +87,12 @@ const createStyles = (theme: ReturnType<typeof useTheme>) =>
       backgroundColor: theme.colors.accentLight,
       borderColor: theme.colors.accent,
       borderWidth: 1.5,
+    },
+    eventDot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: theme.colors.accent,
     },
     label: {
       fontSize: 10.5,

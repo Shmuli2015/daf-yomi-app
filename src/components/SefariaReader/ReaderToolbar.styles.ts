@@ -1,8 +1,8 @@
 import { StyleSheet } from 'react-native';
-import { LIGHT_THEME, type Theme } from '../../theme';
+import type { Theme } from '../../theme';
 
 export function createReaderToolbarStyles(theme: Theme) {
-  const onAccent = LIGHT_THEME.colors.surface;
+  const onAccent = theme.colors.onAccent;
 
   return StyleSheet.create({
     container: {
@@ -50,7 +50,7 @@ export function createReaderToolbarStyles(theme: Theme) {
       color: onAccent,
     },
     modeTextInactive: {
-      color: theme.colors.textMuted,
+      color: theme.colors.textSecondary,
     },
     controlsRow: {
       flexDirection: 'row',
@@ -122,7 +122,7 @@ export function createReaderToolbarStyles(theme: Theme) {
     notesBtnText: {
       fontSize: 12,
       fontWeight: '700',
-      color: theme.colors.textMuted,
+      color: theme.colors.textSecondary,
     },
     notesBtnTextActive: {
       color: onAccent,

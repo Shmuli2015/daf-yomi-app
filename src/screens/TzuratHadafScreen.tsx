@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
@@ -51,6 +52,7 @@ export default function TzuratHadafScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<Route>();
   const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => createTzuratHadafScreenStyles(theme), [theme]);
   const isLandscape = width > height;
   const scrollProgress = useSharedValue(0);
@@ -200,7 +202,15 @@ export default function TzuratHadafScreen() {
     enabled: !search.isSearchActive && !chrome.autoScrollActive,
   });
 
-  const fabBottomOffset = chrome.autoScrollActive ? 88 : chrome.isFullscreen ? 76 : 24;
+  const navBarHeight = isLandscape ? 58 + insets.bottom : 74 + insets.bottom;
+  const autoScrollBottomOffset = chrome.isFullscreen
+    ? Math.max(insets.bottom, 12) + 12
+    : navBarHeight + 12;
+  const fabBottomOffset = chrome.autoScrollActive
+    ? autoScrollBottomOffset + 60
+    : chrome.isFullscreen
+      ? Math.max(insets.bottom, 12) + 64
+      : 24;
 
   const hasAmudB = useMemo(
     () => isAmudAvailable(reader.location.masechetEn, reader.location.dafNum, 'b'),
@@ -548,14 +558,14 @@ export default function TzuratHadafScreen() {
         title="הועתק ללוח"
         message={locationLabel}
         iconName="checkmark-circle"
-        extraBottom={chrome.isFullscreen ? 16 : 64}
+        extraBottom={chrome.isFullscreen ? 12 : isLandscape ? 66 : 82}
       />
 
       {chrome.autoScrollActive && (
         <AutoScrollFloatingBar
           isPaused={chrome.autoScrollPaused}
           level={chrome.autoScrollLevel}
-          bottomOffset={chrome.isFullscreen ? 20 : 64}
+          bottomOffset={autoScrollBottomOffset}
           onTogglePlayPause={chrome.toggleAutoScrollPause}
           onChangeLevel={chrome.setAutoScrollLevel}
           onClose={chrome.closeAutoScroll}

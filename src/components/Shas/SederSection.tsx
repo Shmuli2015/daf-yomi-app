@@ -59,7 +59,9 @@ const SederSection = React.memo(function SederSection({
             <View style={styles.titleInfo}>
               <Text style={styles.sederName}>{sederName}</Text>
               <Text style={styles.statLine}>
-                {`\u200F${completedMasechtot} מתוך ${totalMasechtot} מסכתות`}
+                {totalMasechtot === 1
+                  ? `\u200F${completedMasechtot} מתוך מסכת אחת`
+                  : `\u200F${completedMasechtot} מתוך ${totalMasechtot} מסכתות`}
               </Text>
               <Text style={styles.statLine}>
                 {`\u200F${formatProgressCount(learnedDafim)} מתוך ${totalDafim} דפים`}

@@ -1,8 +1,8 @@
 import { Platform, StyleSheet } from 'react-native';
-import { LIGHT_THEME, type Theme } from '../../theme';
+import type { Theme } from '../../theme';
 
 export function createReaderPageFooterStyles(theme: Theme) {
-  const onAccent = LIGHT_THEME.colors.surface;
+  const onAccent = theme.colors.onAccent;
 
   return StyleSheet.create({
     container: {

@@ -64,7 +64,7 @@ export default function AutoScrollFloatingBar({
         <Ionicons
           name={isPaused ? 'play' : 'pause'}
           size={14}
-          color={theme.colors.surface}
+          color={theme.colors.onAccent}
         />
         <Text style={styles.playPauseBtnText}>
           {isPaused ? 'המשך' : 'השהה'}

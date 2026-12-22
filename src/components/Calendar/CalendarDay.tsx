@@ -82,23 +82,23 @@ const CalendarDay = React.memo(
     const borderWidth = !isCurrentMonth ? 0 : isSelected ? 2 : isToday ? 2 : partial ? 1.5 : 1;
 
     const textColor = learned
-      ? theme.colors.white
+      ? theme.colors.onAccent
       : isToday
-        ? theme.colors.accent
+        ? theme.colors.accentText
         : isCurrentMonth
           ? theme.colors.textPrimary
           : theme.colors.textMuted;
 
     const gregColor = learned
-      ? 'rgba(255, 255, 255, 0.72)'
+      ? theme.colors.onAccent
       : isToday
-        ? theme.colors.accent
+        ? theme.colors.accentText
         : theme.colors.textMuted;
 
     const dafChipBackground = !isCurrentMonth
       ? 'transparent'
       : learned
-        ? 'rgba(255, 255, 255, 0.22)'
+        ? 'rgba(24, 24, 27, 0.14)'
         : isToday
           ? theme.colors.surface
           : partial
@@ -108,9 +108,9 @@ const CalendarDay = React.memo(
     const dafTextColor = !isCurrentMonth
       ? theme.colors.textMuted
       : learned
-        ? theme.colors.white
+        ? theme.colors.onAccent
         : isToday || partial
-          ? theme.colors.accent
+          ? theme.colors.accentText
           : theme.colors.textSecondary;
 
     const statusText = learned

@@ -17,7 +17,7 @@ export const GEDOLIM_QUOTES: readonly DafYomiQuote[] = [
   },
   {
     id: 'gedolim-rambam-3-1',
-    text: 'כתר תורה הרי מנח ועומד ומוכן לכל ישראל',
+    text: 'כתר תורה הרי מונח ועומד ומוכן לכל ישראל',
     source: 'רמב״ם, הלכות תלמוד תורה ג, א',
     author: 'הרמב״ם',
     category: 'gedolim',

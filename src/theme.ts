@@ -11,6 +11,8 @@ export type Theme = {
     surface: string;
     primary: string;
     accent: string;
+    onAccent: string;
+    accentText: string;
     accentLight: string;
     accentBorder: string;
     accentBorderStrong: string;
@@ -67,6 +69,8 @@ export const DARK_THEME: Theme = {
     surface: '#1E1E1E',
     primary: '#E0E0E0',
     accent: '#C9963C',
+    onAccent: '#18181B',
+    accentText: '#D4A54D',
     accentLight: 'rgba(201,150,60,0.1)',
     accentBorder: 'rgba(201,150,60,0.25)',
     accentBorderStrong: 'rgba(201,150,60,0.4)',
@@ -80,7 +84,7 @@ export const DARK_THEME: Theme = {
     muted: '#6B7280',
     textPrimary: '#FFFFFF',
     textSecondary: '#A1A1AA',
-    textMuted: '#52525B',
+    textMuted: '#8E8E98',
     border: '#27272A',
     progressTrack: '#3F3F46',
     tabBar: '#18181B',
@@ -161,6 +165,7 @@ export const LIGHT_THEME: Theme = {
     progressTrack: '#CBD5E1',
     tabBar: '#FFFFFF',
     accentLight: 'rgba(201,150,60,0.14)',
+    accentText: '#9A6E18',
     successBorder: '#BBF7D0',
   },
 };

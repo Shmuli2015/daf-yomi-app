@@ -48,6 +48,7 @@ export default function TzuratHeader({
   const btnSize = isLandscape ? 34 : 40;
   const iconSize = isLandscape ? 18 : 20;
   const markLabel = isLearned ? 'נלמד' : isPartial ? 'סיימתי!' : 'סמן כנלמד';
+  const btnHitSlop = isLandscape ? { top: 7, bottom: 7, left: 7, right: 7 } : { top: 4, bottom: 4, left: 4, right: 4 };
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + (isLandscape ? 4 : 8) }]}>
@@ -61,7 +62,12 @@ export default function TzuratHeader({
           accessibilityLabel={onPressTitle ? `קפיצה מהירה: ${title} ${formatDafLabel(dafNum, amud)}` : undefined}
         >
           <View style={styles.titleRow}>
-            <Text style={styles.masechet} numberOfLines={1}>
+            <Text
+              style={styles.masechet}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+            >
               {title}
             </Text>
             {onPressTitle ? (
@@ -83,6 +89,8 @@ export default function TzuratHeader({
             onPress={onClose}
             style={[styles.iconBtn, { width: btnSize, height: btnSize }]}
             activeOpacity={0.7}
+            hitSlop={btnHitSlop}
+            accessibilityRole="button"
             accessibilityLabel="סגור"
           >
             <Ionicons name="close" size={iconSize + 2} color={theme.colors.textPrimary} />
@@ -94,7 +102,9 @@ export default function TzuratHeader({
                 onPress={onToggleFullscreen}
                 style={[styles.iconBtn, { width: btnSize, height: btnSize }]}
                 activeOpacity={0.7}
-                accessibilityLabel="מסך מלא"
+                hitSlop={btnHitSlop}
+                accessibilityRole="button"
+                accessibilityLabel={isFullscreen ? 'צא ממסך מלא' : 'מסך מלא'}
               >
                 <Ionicons
                   name={isFullscreen ? 'contract-outline' : 'expand-outline'}
@@ -115,7 +125,11 @@ export default function TzuratHeader({
                   isLearned ? styles.markBtnLearned : isPartial ? styles.markBtnPartial : styles.markBtnPending,
                 ]}
                 activeOpacity={0.7}
+                hitSlop={btnHitSlop}
+                accessibilityRole="button"
                 accessibilityLabel={markLabel}
+                accessibilityState={{ selected: isLearned }}
+                accessibilityHint={!isLearned && onLongPressLearned ? 'לחיצה ארוכה לפתיחת תפריט סימון חצי דף' : undefined}
               >
                 <Ionicons
                   name={isLearned ? 'checkmark-circle' : isPartial ? 'ellipse' : 'checkmark-circle-outline'}

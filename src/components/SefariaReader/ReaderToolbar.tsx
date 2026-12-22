@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
-import { LIGHT_THEME, useTheme } from '../../theme';
+import { useTheme } from '../../theme';
 import { useModeSwitcherIndicator } from '../../hooks/useModeSwitcherIndicator';
 import { triggerImpact } from '../../utils/haptics';
 import type { ReaderLineHeight } from '../../utils/readerLineHeight';
@@ -73,7 +73,8 @@ export default function ReaderToolbar({
 }: ReaderToolbarProps) {
   const theme = useTheme();
   const styles = useMemo(() => createReaderToolbarStyles(theme), [theme]);
-  const onAccent = LIGHT_THEME.colors.surface;
+  const onAccent = theme.colors.onAccent;
+  const toolbarButtonHitSlop = { top: 6, bottom: 6, left: 6, right: 6 };
   const showNotesToggle = viewMode === 'chavruta' && chavrutaAvailable && onToggleNotes != null;
   const showNikudToggle = viewMode === 'classic' && nikudAvailable && onToggleGemaraNikud != null;
 
@@ -115,7 +116,7 @@ export default function ReaderToolbar({
               <Ionicons
                 name={mode.icon}
                 size={14}
-                color={isActive ? onAccent : theme.colors.textMuted}
+                color={isActive ? onAccent : theme.colors.textSecondary}
               />
               <Text
                 numberOfLines={1}
@@ -144,7 +145,7 @@ export default function ReaderToolbar({
             <Ionicons
               name="document-text-outline"
               size={14}
-              color={showNotes ? onAccent : theme.colors.textMuted}
+              color={showNotes ? onAccent : theme.colors.textSecondary}
             />
             <Text style={[styles.notesBtnText, showNotes && styles.notesBtnTextActive]}>
               הערות
@@ -160,9 +161,9 @@ export default function ReaderToolbar({
             accessibilityState={{ selected: gemaraNikud }}
           >
             <Ionicons
-              name="text-outline"
+              name={gemaraNikud ? 'eye-outline' : 'eye-off-outline'}
               size={14}
-              color={gemaraNikud ? onAccent : theme.colors.textMuted}
+              color={gemaraNikud ? onAccent : theme.colors.textSecondary}
             />
             <Text style={[styles.notesBtnText, gemaraNikud && styles.notesBtnTextActive]}>
               ניקוד
@@ -184,6 +185,7 @@ export default function ReaderToolbar({
                 onToggleSearch();
               }}
               activeOpacity={0.7}
+              hitSlop={toolbarButtonHitSlop}
               accessibilityRole="button"
               accessibilityLabel="חיפוש בעמוד"
               accessibilityState={{ selected: searchActive }}
@@ -207,6 +209,7 @@ export default function ReaderToolbar({
                 onToggleAutoScroll();
               }}
               activeOpacity={0.7}
+              hitSlop={toolbarButtonHitSlop}
               accessibilityRole="button"
               accessibilityLabel="גלילה אוטומטית"
               accessibilityState={{ selected: autoScrollActive }}
@@ -224,6 +227,7 @@ export default function ReaderToolbar({
               style={styles.helpBtn}
               onPress={onOpenGuide}
               activeOpacity={0.7}
+              hitSlop={toolbarButtonHitSlop}
               accessibilityRole="button"
               accessibilityLabel="מדריך ושאלות נפוצות לקורא"
             >
@@ -242,6 +246,7 @@ export default function ReaderToolbar({
               setShowDisplaySheet(true);
             }}
             activeOpacity={0.7}
+            hitSlop={toolbarButtonHitSlop}
             accessibilityRole="button"
             accessibilityLabel="הגדרות תצוגה וגופן"
           >

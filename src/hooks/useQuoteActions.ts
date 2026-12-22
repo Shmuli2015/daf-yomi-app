@@ -8,8 +8,17 @@ import type { ShareProgressData } from '../utils/shareProgressImage';
 const COPIED_FEEDBACK_MS = 2000;
 const TEXT_SHARE_SIGNATURE = 'נשלח מתוך מסע דף - אפליקציית הדף היומי';
 
+function normalizeQuoteAuthor(value: string): string {
+  return value.trim().replace(/^ה(?=[\u05D0-\u05EA])/, '');
+}
+
 export function getQuoteSourceLabel(quote: DafYomiQuote): string | null {
   if (quote.author && quote.source) {
+    const normalizedAuthor = normalizeQuoteAuthor(quote.author);
+    const normalizedSource = normalizeQuoteAuthor(quote.source);
+    if (normalizedAuthor.length > 0 && normalizedSource.startsWith(normalizedAuthor)) {
+      return quote.source;
+    }
     return `${quote.author} · ${quote.source}`;
   }
   return quote.source || quote.author || null;
