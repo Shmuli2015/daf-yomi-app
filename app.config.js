@@ -57,6 +57,7 @@ module.exports = {
         },
       ],
       './plugins/withAndroidBuildOptimization.js',
+      './plugins/withFoojayPluginPortal.js',
       './plugins/withDismissNotificationOnAction.js',
       [
         '@sentry/react-native/expo',

@@ -20,7 +20,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src App.tsx index.ts",
     "test": "jest",
-    "ci": "npm run typecheck && npm run lint && npm test -- --ci && npx expo-doctor"
+    "ci": "npm run typecheck && npm run lint && npm test -- --ci && npx expo-doctor",
+    "postinstall": "node scripts/patchReactNativeGradlePluginRepositories.js"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
