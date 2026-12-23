@@ -41,7 +41,7 @@ function fileToDataUri(relPath, mimeType) {
 function renderScreenInner(slide, appIconDataUri) {
   if (slide.sourceType === 'image') {
     const imgDataUri = fileToDataUri(slide.imagePath, 'image/jpeg');
-    const cropTop = slide.cropTop || 44;
+    const cropTop = slide.cropTop ?? 44;
     const headerOverlayHtml = slide.headerOverlay
       ? `
         <div class="photo-header-overlay" style="height: ${slide.headerOverlay.height}px;">
