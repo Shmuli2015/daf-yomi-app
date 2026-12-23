@@ -93,7 +93,11 @@ export default function SelectedDafCard({
       : isFuture
         ? 'למדתי מראש'
         : 'סמן כנלמד';
-  const toggleIconColor = isPartial ? theme.colors.accent : theme.colors.white;
+  const toggleIconColor = isPartial
+    ? theme.colors.accent
+    : isLearned
+      ? theme.colors.white
+      : theme.colors.onAccent;
 
   return (
     <Animated.View style={[styles.container, { transform: [{ scale }], opacity }]}>
@@ -163,7 +167,11 @@ export default function SelectedDafCard({
           <Text
             style={[
               styles.toggleText,
-              isPartial ? styles.toggleTextPartial : styles.toggleTextFilled,
+              isPartial
+                ? styles.toggleTextPartial
+                : isLearned
+                  ? styles.toggleTextFilled
+                  : styles.toggleTextOnAccent,
             ]}
           >
             {toggleLabel}

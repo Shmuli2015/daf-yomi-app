@@ -131,6 +131,7 @@ export const createSelectedDafCardStyles = (theme: Theme) =>
     },
     toggleText: { fontSize: 15, fontWeight: '900', letterSpacing: -0.1 },
     toggleTextFilled: { color: theme.colors.white },
+    toggleTextOnAccent: { color: theme.colors.onAccent },
     toggleTextPartial: { color: theme.colors.accent },
     catchUpCard: {
       flexDirection: 'row',

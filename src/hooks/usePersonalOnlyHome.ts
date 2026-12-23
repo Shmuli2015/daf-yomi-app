@@ -12,6 +12,10 @@ import { triggerSelection } from '../utils/haptics';
 import { getHomeDateInfo } from '../utils/homeDateInfo';
 import { countRemainingPersonalUnits } from '../utils/personalPace';
 import {
+  getPersonalPartialAmud,
+  resolveContinueAmud,
+} from '../utils/personalAmudProgress';
+import {
   formatPersonalPaceLabel,
   formatRemainingStudyDaysLabel,
   getMasechetHeByEn,
@@ -111,25 +115,58 @@ export function usePersonalOnlyHome(
 
   const handleOpenGoalReader = useCallback(() => {
     if (plan?.kind !== 'learn') return;
+    const goalAmud =
+      plan.goal.amud ??
+      resolveContinueAmud(
+        plan.goal.masechet,
+        plan.goal.daf_num,
+        getPersonalPartialAmud(
+          useAppStore.getState().personalTrackRecords,
+          plan.goal.masechet,
+          plan.goal.daf_num,
+        ),
+        'a',
+      );
     openReader({
       masechetEn: plan.goal.masechet,
       dafNum: plan.goal.daf_num,
-      amud: plan.goal.amud ?? 'a',
+      amud: goalAmud,
     });
   }, [plan, openReader]);
 
   const handleOpenOffDayReader = useCallback(() => {
     if (plan?.kind !== 'offDay' || !plan.nextTarget) return;
+    const nextAmud =
+      plan.nextTarget.amud ??
+      resolveContinueAmud(
+        plan.masechet,
+        plan.nextTarget.dafNum,
+        getPersonalPartialAmud(
+          useAppStore.getState().personalTrackRecords,
+          plan.masechet,
+          plan.nextTarget.dafNum,
+        ),
+        'a',
+      );
     openReader({
       masechetEn: plan.masechet,
       dafNum: plan.nextTarget.dafNum,
-      amud: plan.nextTarget.amud ?? 'a',
+      amud: nextAmud,
     });
   }, [plan, openReader]);
 
   const handleOpenPersonalReader = useCallback(
     (masechetEn: string, dafNum: number) => {
-      openReader({ masechetEn, dafNum, amud: 'a' });
+      const partialAmud = getPersonalPartialAmud(
+        useAppStore.getState().personalTrackRecords,
+        masechetEn,
+        dafNum,
+      );
+      openReader({
+        masechetEn,
+        dafNum,
+        amud: resolveContinueAmud(masechetEn, dafNum, partialAmud, 'a'),
+      });
     },
     [openReader],
   );

@@ -5,7 +5,10 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useAppStore } from '../store/useAppStore';
 import { getDafDayYesterday } from '../utils/dafDayBoundary';
 import { SHAS_MASECHTOT } from '../data/shas';
-import { isAmudAvailable } from '../utils/shas';
+import {
+  getPersonalPartialAmud,
+  resolveContinueAmud,
+} from '../utils/personalAmudProgress';
 import { triggerSelection } from '../utils/haptics';
 import type { RootStackParamList, MainTabParamList } from '../navigation/types';
 
@@ -51,24 +54,33 @@ export function useHomeScreenActions({
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   const handleOpenTzuratHadaf = useCallback(() => {
-    const canContinueAmudB =
-      partialAmud === 'a' && isAmudAvailable(todayMasechetEn, todayDafNumValue, 'b');
+    const amud = resolveContinueAmud(
+      todayMasechetEn,
+      todayDafNumValue,
+      partialAmud,
+      todayAmud,
+    );
     rootNavigation.navigate('TzuratHadaf', {
       masechetEn: todayMasechetEn,
       masechetHe: todayMasechet,
       dafNum: todayDafNumValue,
-      amud: canContinueAmudB ? 'b' : todayAmud,
+      amud,
     });
   }, [rootNavigation, todayMasechetEn, todayMasechet, todayDafNumValue, todayAmud, partialAmud]);
 
   const handleOpenPersonalTzuratHadaf = useCallback(
     (masechetEn: string, dafNum: number) => {
       const match = SHAS_MASECHTOT.find((m) => m.en === masechetEn);
+      const personalPartialAmud = getPersonalPartialAmud(
+        useAppStore.getState().personalTrackRecords,
+        masechetEn,
+        dafNum,
+      );
       rootNavigation.navigate('TzuratHadaf', {
         masechetEn,
         masechetHe: match ? match.he : masechetEn,
         dafNum,
-        amud: 'a',
+        amud: resolveContinueAmud(masechetEn, dafNum, personalPartialAmud, 'a'),
       });
     },
     [rootNavigation],
