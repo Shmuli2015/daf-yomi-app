@@ -21,7 +21,7 @@ export function createGuideScreenshotPreviewStyles(theme: Theme) {
     },
     image: {
       position: 'absolute',
-      top: -28,
+      top: 0,
       left: 0,
     },
     expandBadge: {

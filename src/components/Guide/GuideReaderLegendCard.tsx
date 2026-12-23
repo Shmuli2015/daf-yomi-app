@@ -44,7 +44,7 @@ const READER_LEGEND_ITEMS: ReaderIconItem[] = [
   },
   {
     id: 'nikud',
-    icon: 'text-outline',
+    icon: 'eye-outline',
     label: 'ניקוד בגמרא',
     hint: 'הדלקה וכיבוי ניקוד',
   },

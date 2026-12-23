@@ -30,7 +30,7 @@ export const GUIDE_SCREENSHOTS: Record<GuideScreenshotId, GuideScreenshotMeta> =
     source: require('../../../assets/guide/reader.jpg'),
     title: 'קורא הטקסט',
     caption: 'טאבים לגמרא, שטיינזלץ וחברותא, סרגל כלים ופירושים מוטמעים',
-    aspectRatio: 540 / 1080,
+    aspectRatio: 540 / 1200,
   },
   calendar: {
     id: 'calendar',
@@ -44,7 +44,7 @@ export const GUIDE_SCREENSHOTS: Record<GuideScreenshotId, GuideScreenshotMeta> =
     source: require('../../../assets/guide/shas.jpg'),
     title: 'התקדמות בש״ס',
     caption: 'טבעת התקדמות כללית, סינון לפי סטטוס ורשימת סדרי הש״ס',
-    aspectRatio: 540 / 1080,
+    aspectRatio: 540 / 1200,
   },
   settings: {
     id: 'settings',
