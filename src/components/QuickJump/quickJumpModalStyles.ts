@@ -167,7 +167,7 @@ export function createQuickJumpStyles(theme: Theme) {
       color: theme.colors.textSecondary,
     },
     amudButtonTextActive: {
-      color: theme.colors.surface,
+      color: theme.colors.onAccent,
     },
     amudButtonTextDisabled: {
       color: theme.colors.textMuted,
@@ -201,7 +201,7 @@ export function createQuickJumpStyles(theme: Theme) {
     submitButtonText: {
       fontSize: 16,
       fontWeight: '700',
-      color: theme.colors.surface,
+      color: theme.colors.onAccent,
     },
   });
 }

@@ -40,6 +40,30 @@ export function resolvePersonalAmudUnmark(params: {
   return { status: existing ? existing.status : 'none', amud: existing?.amud ?? null };
 }
 
+export function getPersonalPartialAmud(
+  records: ReadonlyArray<Pick<PersonalTrackRecord, 'masechet' | 'daf_num' | 'status' | 'amud'>>,
+  masechetEn: string,
+  dafNum: number,
+): AmudSide | null {
+  const record = records.find(
+    (item) => item.masechet === masechetEn && item.daf_num === dafNum,
+  );
+  if (!record || record.status !== 'partial') return null;
+  return record.amud ?? null;
+}
+
+export function resolveContinueAmud(
+  masechetEn: string,
+  dafNum: number,
+  partialAmud: AmudSide | null,
+  fallbackAmud: AmudSide = 'a',
+): AmudSide {
+  if (partialAmud === 'a' && isAmudAvailable(masechetEn, dafNum, 'b')) {
+    return 'b';
+  }
+  return fallbackAmud;
+}
+
 export function resolvePersonalAmudProgress(params: {
   masechet: string;
   dafNum: number;

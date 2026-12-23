@@ -112,7 +112,7 @@ export default function QuickJumpModal({
               <Ionicons name="search" size={18} color={theme.colors.textMuted} style={styles.searchIcon} />
               <TextInput
                 style={styles.searchInput}
-                placeholder="חפש מסכת..."
+                placeholder="חיפוש מסכת..."
                 placeholderTextColor={theme.colors.textMuted}
                 value={searchQuery}
                 onChangeText={setSearchQuery}
@@ -206,7 +206,7 @@ export default function QuickJumpModal({
               onPress={handleSubmit}
               activeOpacity={0.8}
             >
-              <Ionicons name="book-outline" size={20} color={theme.colors.surface} />
+              <Ionicons name="book-outline" size={20} color={theme.colors.onAccent} />
               <Text style={styles.submitButtonText}>
                 פתח את {selectedMasechet.he} דף {numberToGematria(selectedDaf)} ({amud === 'a' ? "עמוד א׳" : "עמוד ב׳"})
               </Text>
