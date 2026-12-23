@@ -1,4 +1,5 @@
 const mockDismissReminderFromTray = jest.fn(async () => undefined);
+const mockCancelExistingSnoozeReminders = jest.fn(async () => undefined);
 const mockGetDailyRecord = jest.fn();
 const mockGetPersonalDailyGoals = jest.fn((): { date: string; status: string }[] => []);
 const mockGetSettings = jest.fn((): Record<string, unknown> => ({ daf_day_start_mode: 'midnight' }));
@@ -6,6 +7,9 @@ const mockGetAllScheduledNotificationsAsync = jest.fn(async (): Promise<{ identi
 
 jest.mock('../dismissReminderFromTray', () => ({
   dismissReminderFromTray: mockDismissReminderFromTray,
+}));
+jest.mock('../scheduleSnoozeReminder', () => ({
+  cancelExistingSnoozeReminders: mockCancelExistingSnoozeReminders,
 }));
 jest.mock('../../db/database', () => ({
   getDailyRecord: mockGetDailyRecord,
@@ -33,6 +37,7 @@ describe('dismissStuckStudyReminders', () => {
 
     await dismissStuckStudyReminders();
 
+    expect(mockCancelExistingSnoozeReminders).toHaveBeenCalled();
     expect(mockDismissReminderFromTray).toHaveBeenCalled();
     expect(mockGetAllScheduledNotificationsAsync).not.toHaveBeenCalled();
   });

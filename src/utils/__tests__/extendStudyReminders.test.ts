@@ -2,6 +2,7 @@ const mockGetAllScheduled = jest.fn();
 const mockCancelScheduled = jest.fn(async () => undefined);
 const mockScheduleNotificationAsync = jest.fn(async () => 'id');
 const mockGetSettings = jest.fn();
+const mockGetAllRecords = jest.fn(() => []);
 
 jest.mock('expo-notifications', () => ({
   getAllScheduledNotificationsAsync: mockGetAllScheduled,
@@ -13,6 +14,7 @@ jest.mock('expo-notifications', () => ({
 jest.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 jest.mock('../../db/database', () => ({
   getSettings: mockGetSettings,
+  getAllRecords: mockGetAllRecords,
   getPersonalTrackRecords: jest.fn(() => []),
   getPersonalDailyGoals: jest.fn(() => []),
 }));
@@ -45,6 +47,7 @@ describe('extendStudyReminders', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGetAllRecords.mockReturnValue([]);
     mockGetSettings.mockReturnValue({
       notifications_enabled: 1,
       notif_mode: 'daily',
@@ -102,6 +105,20 @@ describe('extendStudyReminders', () => {
     mockGetSettings.mockReturnValue({ notifications_enabled: 0 });
 
     expect(await extendStudyReminders(now)).toBe(0);
+    expect(mockScheduleNotificationAsync).not.toHaveBeenCalled();
+  });
+
+  it('skips future dates that are already marked learned', async () => {
+    const times: number[] = [];
+    for (let offset = 0; offset < 29; offset += 1) {
+      times.push(new Date(2026, 9, 15 + offset, 7, 30, 0, 0).getTime());
+    }
+    mockGetAllScheduled.mockResolvedValue(times.map(time => reminderAt(time)));
+    mockGetAllRecords.mockReturnValue([{ date: '2026-11-13', status: 'learned' }] as never);
+
+    const added = await extendStudyReminders(now);
+
+    expect(added).toBe(0);
     expect(mockScheduleNotificationAsync).not.toHaveBeenCalled();
   });
 });

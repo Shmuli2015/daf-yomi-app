@@ -4,6 +4,7 @@ jest.mock('expo-notifications', () => ({
 
 const mockDismissReminderFromTray = jest.fn(async () => undefined);
 const mockScheduleSnoozeReminder = jest.fn(async () => undefined);
+const mockCancelExistingSnoozeReminders = jest.fn(async () => undefined);
 const mockRequestHomeTabFocus = jest.fn();
 const mockGetSettings = jest.fn(() => ({ notification_sound_enabled: 1, notification_opens_daf: 0 }));
 const mockQueuePendingDafOpen = jest.fn();
@@ -21,6 +22,7 @@ jest.mock('../dismissReminderFromTray', () => ({
 }));
 jest.mock('../scheduleSnoozeReminder', () => ({
   scheduleSnoozeReminder: mockScheduleSnoozeReminder,
+  cancelExistingSnoozeReminders: mockCancelExistingSnoozeReminders,
 }));
 jest.mock('../homeTabFocus', () => ({
   requestHomeTabFocus: mockRequestHomeTabFocus,
@@ -75,6 +77,7 @@ describe('handleStudyReminderResponse', () => {
     });
 
     expect(mockDismissReminderFromTray).toHaveBeenCalledWith('notif-1');
+    expect(mockCancelExistingSnoozeReminders).toHaveBeenCalled();
     expect(mockLoadInitialData).toHaveBeenCalled();
     expect(mockMarkTodayAsLearned).toHaveBeenCalled();
     expect(mockSetDafStudyStatus).not.toHaveBeenCalled();

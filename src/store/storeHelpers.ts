@@ -1,7 +1,11 @@
 import { getDailyRecord, type DailyRecord, type PersonalTrackRecord, type SettingsRecord } from '../db/database';
+import { getDafDayDate } from '../utils/dafDayBoundary';
+import { getDateStr } from '../utils/dafYomi';
 import { buildRecentHistoryKeyFromMap } from '../utils/last7Days';
 import { parsePinnedPersonalMasechtot } from '../utils/pinnedPersonalMasechtot';
+import { REMINDER_WINDOW_DAYS, isDateInReminderWindow } from '../utils/reminderCompletion';
 import { rescheduleStudyReminders } from '../utils/rescheduleStudyReminders';
+import { cancelExistingSnoozeReminders } from '../utils/scheduleSnoozeReminder';
 import { isPersonalOnlyMode } from '../utils/studyFocusMode';
 
 export function patchPersonalTrackRecordsList(
@@ -71,6 +75,26 @@ export function rescheduleRemindersIfPersonalOnly(
   settings: SettingsRecord | null | undefined,
 ) {
   if (isPersonalOnlyMode(settings)) {
+    void rescheduleStudyReminders();
+  }
+}
+
+export function rescheduleRemindersIfDafYomi(
+  settings: SettingsRecord | null | undefined,
+  updatedDates: string[],
+  cancelSnoozeForToday = false,
+) {
+  if (isPersonalOnlyMode(settings) || updatedDates.length === 0) return;
+  const todayStr = getDateStr(
+    settings ? getDafDayDate(new Date(), settings) : new Date(),
+  );
+  if (cancelSnoozeForToday && updatedDates.includes(todayStr)) {
+    void cancelExistingSnoozeReminders();
+  }
+  const touchesWindow = updatedDates.some((dateStr) =>
+    isDateInReminderWindow(dateStr, todayStr, REMINDER_WINDOW_DAYS),
+  );
+  if (touchesWindow) {
     void rescheduleStudyReminders();
   }
 }

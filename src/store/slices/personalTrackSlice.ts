@@ -8,6 +8,8 @@ import {
   updatePersonalTrackRecord,
   upsertPersonalDailyGoal,
 } from '../../db/database';
+import { getDafDayDate } from '../../utils/dafDayBoundary';
+import { getDateStr } from '../../utils/dafYomi';
 import { resolveAmudMark } from '../../utils/dafStatus';
 import {
   resolvePersonalAmudProgress,
@@ -25,6 +27,8 @@ import {
   updateMasechetProgressInCache,
 } from '../../utils/progressCache';
 import { rescheduleStudyReminders } from '../../utils/rescheduleStudyReminders';
+import { cancelExistingSnoozeReminders } from '../../utils/scheduleSnoozeReminder';
+import { isPersonalOnlyMode } from '../../utils/studyFocusMode';
 import {
   patchPersonalTrackRecordsList,
   rescheduleRemindersIfPersonalOnly,
@@ -190,6 +194,14 @@ export const createPersonalTrackSlice: AppSliceCreator<PersonalTrackSlice> = (
   savePersonalDailyGoal: (goal) => {
     upsertPersonalDailyGoal(goal);
     set({ personalDailyGoals: getPersonalDailyGoals() });
+    const settings = get().settings;
+    if (settings && isPersonalOnlyMode(settings)) {
+      const todayStr = getDateStr(getDafDayDate(new Date(), settings));
+      if (goal.status === 'done' && goal.date === todayStr) {
+        void cancelExistingSnoozeReminders();
+      }
+      rescheduleRemindersIfPersonalOnly(settings);
+    }
   },
 
   markPersonalAmudLearned: (masechetEn, dafNum, amud) => {

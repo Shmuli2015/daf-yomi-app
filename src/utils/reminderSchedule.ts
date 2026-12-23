@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { getPersonalDailyGoals, getPersonalTrackRecords } from '../db/database';
+import { getAllRecords, getPersonalDailyGoals, getPersonalTrackRecords } from '../db/database';
 import { getDafDayDate } from './dafDayBoundary';
 import { getDateStr } from './dafYomi';
 import { getStudyReminderCopy } from './notificationCopy';
@@ -12,6 +12,13 @@ import {
 } from './personalReminders';
 import { parsePersonalPaceConfig } from './personalPaceConfig';
 import { projectPersonalSchedule, type PersonalScheduleEntry } from './personalSchedule';
+import {
+  REMINDER_WINDOW_DAYS,
+  getCompletedDafYomiDates,
+  getCompletedPersonalGoalDates,
+  isReminderDateCompleted,
+  type ReminderCompletionContext,
+} from './reminderCompletion';
 import { isPersonalOnlyMode } from './studyFocusMode';
 import { buildStudyReminderTarget } from './studyReminderTarget';
 import {
@@ -42,7 +49,7 @@ export function buildReminderContent(
   return { title: copy.title, body: copy.body, data: buildStudyReminderTarget(dafDate) };
 }
 
-export const REMINDER_WINDOW_DAYS = 30;
+export { REMINDER_WINDOW_DAYS };
 
 export {
   DEFAULT_SCHEDULES,
@@ -105,6 +112,23 @@ export function preparePersonalScheduleForWindow(
   });
 }
 
+export function createReminderCompletionContext(
+  dafDaySettings: ReminderSettings,
+  precomputedSchedule?: Map<string, PersonalScheduleEntry>,
+): ReminderCompletionContext {
+  if (isPersonalOnlyMode(dafDaySettings)) {
+    return {
+      kind: 'personal',
+      completedGoalDates: getCompletedPersonalGoalDates(getPersonalDailyGoals()),
+      precomputedSchedule,
+    };
+  }
+  return {
+    kind: 'dafYomi',
+    completedDates: getCompletedDafYomiDates(getAllRecords()),
+  };
+}
+
 export async function scheduleReminderWindow(
   now: Date,
   config: ReminderConfig,
@@ -117,6 +141,7 @@ export async function scheduleReminderWindow(
     now,
     REMINDER_WINDOW_DAYS + 2,
   );
+  const completionContext = createReminderCompletionContext(dafDaySettings, precomputedSchedule);
 
   for (let dayOffset = 0; dayOffset < REMINDER_WINDOW_DAYS; dayOffset++) {
     const day = new Date(now);
@@ -125,7 +150,11 @@ export async function scheduleReminderWindow(
     if (!reminderTime || reminderTime.getTime() <= now.getTime()) {
       continue;
     }
-    if (!isReminderDayAllowed(dafDaySettings, getDafDayDate(reminderTime, dafDaySettings))) {
+    const dafDate = getDafDayDate(reminderTime, dafDaySettings);
+    if (!isReminderDayAllowed(dafDaySettings, dafDate)) {
+      continue;
+    }
+    if (isReminderDateCompleted(getDateStr(dafDate), completionContext)) {
       continue;
     }
     notificationPromises.push(

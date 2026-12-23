@@ -6,6 +6,7 @@ import { dismissReminderFromTray } from './dismissReminderFromTray';
 import { isPersonalOnlyMode } from './studyFocusMode';
 
 import { isSnoozeReminderId } from './snoozeConstants';
+import { cancelExistingSnoozeReminders } from './scheduleSnoozeReminder';
 
 export async function dismissStuckStudyReminders(): Promise<void> {
   try {
@@ -15,7 +16,7 @@ export async function dismissStuckStudyReminders(): Promise<void> {
       ? getPersonalDailyGoals().some(goal => goal.date === todayStr && goal.status === 'done')
       : getDailyRecord(todayStr)?.status === 'learned';
     if (isTodayDone) {
-      await dismissReminderFromTray();
+      await Promise.all([cancelExistingSnoozeReminders(), dismissReminderFromTray()]);
       return;
     }
 
