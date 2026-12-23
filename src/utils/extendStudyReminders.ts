@@ -1,9 +1,12 @@
 import * as Notifications from 'expo-notifications';
 import { getSettings } from '../db/database';
 import { getDafDayDate } from './dafDayBoundary';
+import { getDateStr } from './dafYomi';
 import { isReminderDayAllowed } from './personalReminders';
+import { isReminderDateCompleted } from './reminderCompletion';
 import {
   REMINDER_WINDOW_DAYS,
+  createReminderCompletionContext,
   getScheduledForFromContentData,
   preparePersonalScheduleForWindow,
   reminderModeFromSettings,
@@ -62,6 +65,7 @@ async function runExtension(now: Date): Promise<number> {
   }
 
   const precomputedSchedule = preparePersonalScheduleForWindow(settings, now, REMINDER_WINDOW_DAYS + 14);
+  const completionContext = createReminderCompletionContext(settings, precomputedSchedule);
   const horizon = now.getTime() + REMINDER_WINDOW_DAYS * DAY_MS;
 
   const day = new Date(Math.max(...upcomingTimes));
@@ -77,7 +81,11 @@ async function runExtension(now: Date): Promise<number> {
     if (reminderTime.getTime() <= now.getTime() || scheduledTimes.has(reminderTime.getTime())) {
       continue;
     }
-    if (!isReminderDayAllowed(settings, getDafDayDate(reminderTime, settings))) {
+    const dafDate = getDafDayDate(reminderTime, settings);
+    if (!isReminderDayAllowed(settings, dafDate)) {
+      continue;
+    }
+    if (isReminderDateCompleted(getDateStr(dafDate), completionContext)) {
       continue;
     }
     await scheduleStudyReminderAt(reminderTime, settings, sound, precomputedSchedule);

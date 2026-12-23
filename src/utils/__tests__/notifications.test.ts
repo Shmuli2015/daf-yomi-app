@@ -17,6 +17,7 @@ jest.mock('expo-notifications', () => ({
 jest.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 jest.mock('../../db/database', () => ({
   getSettings: mockGetSettings,
+  getAllRecords: jest.fn(() => []),
   getPersonalTrackRecords: jest.fn(() => []),
   getPersonalDailyGoals: jest.fn(() => []),
 }));

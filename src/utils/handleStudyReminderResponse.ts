@@ -4,7 +4,10 @@ import { useAppStore } from '../store/useAppStore';
 import { dismissReminderFromTray } from './dismissReminderFromTray';
 import { requestHomeTabFocus } from './homeTabFocus';
 import { queuePendingDafOpen } from './pendingDafOpen';
-import { scheduleSnoozeReminder } from './scheduleSnoozeReminder';
+import {
+  cancelExistingSnoozeReminders,
+  scheduleSnoozeReminder,
+} from './scheduleSnoozeReminder';
 import { finishPersonalGoalFromReminder, getPersonalReminderReaderTarget } from './personalReminderActions';
 import { isPersonalOnlyMode } from './studyFocusMode';
 import {
@@ -35,7 +38,10 @@ export async function handleStudyReminderResponse(params: {
           refreshPersonalTrack();
           refreshPersonalDailyGoals();
         }
-        await dismissReminderFromTray(notificationId);
+        await Promise.all([
+          cancelExistingSnoozeReminders(),
+          dismissReminderFromTray(notificationId),
+        ]);
         return;
       }
 
@@ -62,7 +68,10 @@ export async function handleStudyReminderResponse(params: {
     } catch (error) {
       captureException(error);
     }
-    await dismissReminderFromTray(notificationId);
+    await Promise.all([
+      cancelExistingSnoozeReminders(),
+      dismissReminderFromTray(notificationId),
+    ]);
     return;
   }
 

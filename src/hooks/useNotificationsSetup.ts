@@ -5,7 +5,9 @@ import { format } from 'date-fns';
 import * as Notifications from 'expo-notifications';
 import type { EventSubscription } from 'expo';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
-import { getSettings , getPersonalTrackRecords } from '../db/database';
+import { getDailyRecord, getPersonalDailyGoals, getPersonalTrackRecords, getSettings } from '../db/database';
+import { getDafDayDate } from '../utils/dafDayBoundary';
+import { getDateStr } from '../utils/dafYomi';
 import { scheduleNotifications } from '../utils/notifications';
 import {
   reminderModeFromSettings,
@@ -35,7 +37,17 @@ function personalProgressSignature(settings: ReturnType<typeof getSettings>): st
   if (!primary) return 'none';
   const config = parsePersonalPaceConfig(settings.personal_pace_config);
   const next = findNextPersonalTarget(primary, config.unit, getPersonalTrackRecords());
-  return `${primary}|${config.unit}|${config.studyDays}|${next ? `${next.dafNum}:${next.amud}` : 'done'}`;
+  const todayStr = getDateStr(getDafDayDate(new Date(), settings));
+  const todayDone = getPersonalDailyGoals().some(
+    (goal) => goal.date === todayStr && goal.status === 'done',
+  );
+  return `${primary}|${config.unit}|${config.studyDays}|${next ? `${next.dafNum}:${next.amud}` : 'done'}|${todayDone ? 'done' : 'open'}`;
+}
+
+function dafYomiCompletionSignature(settings: ReturnType<typeof getSettings>): string | null {
+  if (isPersonalOnlyMode(settings)) return null;
+  const todayStr = getDateStr(getDafDayDate(new Date(), settings));
+  return `${todayStr}:${getDailyRecord(todayStr)?.status === 'learned' ? 'learned' : 'open'}`;
 }
 
 function reminderSignature(settings: ReturnType<typeof getSettings>): string {
@@ -53,6 +65,7 @@ function reminderSignature(settings: ReturnType<typeof getSettings>): string {
     studyFocusMode: settings.study_focus_mode,
     tzOffset: new Date().getTimezoneOffset(),
     personal: personalProgressSignature(settings),
+    dafYomiToday: dafYomiCompletionSignature(settings),
   });
 }
 

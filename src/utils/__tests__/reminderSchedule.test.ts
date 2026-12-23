@@ -1,20 +1,26 @@
+const mockScheduleNotificationAsync = jest.fn(async () => 'id');
+const mockGetAllRecords = jest.fn(() => []);
+
 jest.mock('expo-notifications', () => ({
-  scheduleNotificationAsync: jest.fn(),
+  scheduleNotificationAsync: mockScheduleNotificationAsync,
   SchedulableTriggerInputTypes: { DATE: 'date' },
   AndroidNotificationPriority: { MAX: 'max' },
 }));
 jest.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 jest.mock('../../db/database', () => ({
+  getAllRecords: mockGetAllRecords,
   getPersonalTrackRecords: jest.fn(() => []),
   getPersonalDailyGoals: jest.fn(() => []),
 }));
 
 import {
   DEFAULT_SCHEDULES,
+  REMINDER_WINDOW_DAYS,
   parseDaySchedulesJson,
   reminderModeFromSettings,
   resolveReminderTime,
   resolveSchedulesForReminderMode,
+  scheduleReminderWindow,
   type DaySchedule,
 } from '../reminderSchedule';
 
@@ -139,5 +145,36 @@ describe('resolveReminderTime', () => {
       schedules: distinctWeek,
     });
     expect(saturdayResult).toBeNull();
+  });
+});
+
+describe('scheduleReminderWindow', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetAllRecords.mockReturnValue([]);
+  });
+
+  it('skips learned dates and keeps partial or missed dates scheduled', async () => {
+    const now = new Date(2026, 9, 15, 6, 0, 0, 0);
+    mockGetAllRecords.mockReturnValue([
+      { date: '2026-10-15', status: 'learned' },
+      { date: '2026-10-16', status: 'partial' },
+      { date: '2026-10-17', status: 'missed' },
+    ] as never);
+
+    const count = await scheduleReminderWindow(
+      now,
+      { mode: 'daily', hour: 7, minute: 30, schedules: DEFAULT_SCHEDULES },
+      { daf_day_start_mode: 'midnight' },
+      true,
+    );
+
+    expect(count).toBe(REMINDER_WINDOW_DAYS - 1);
+    const scheduledTimes = mockScheduleNotificationAsync.mock.calls.map(
+      (call) => (call as unknown as [{ content: { data: { scheduledFor: number } } }])[0].content.data.scheduledFor,
+    );
+    expect(scheduledTimes).not.toContain(new Date(2026, 9, 15, 7, 30, 0, 0).getTime());
+    expect(scheduledTimes).toContain(new Date(2026, 9, 16, 7, 30, 0, 0).getTime());
+    expect(scheduledTimes).toContain(new Date(2026, 9, 17, 7, 30, 0, 0).getTime());
   });
 });

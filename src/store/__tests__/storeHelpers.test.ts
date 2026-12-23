@@ -11,6 +11,10 @@ jest.mock('../../utils/rescheduleStudyReminders', () => ({
   rescheduleStudyReminders: jest.fn(),
 }));
 
+jest.mock('../../utils/scheduleSnoozeReminder', () => ({
+  cancelExistingSnoozeReminders: jest.fn(),
+}));
+
 function makeRecord(date: string, status: DailyRecord['status'] = 'learned'): DailyRecord {
   return {
     id: 1,

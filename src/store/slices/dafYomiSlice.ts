@@ -20,6 +20,7 @@ import {
   derivePinnedState,
   historySlice,
   patchHistoryState,
+  rescheduleRemindersIfDafYomi,
 } from '../storeHelpers';
 import type { AppSliceCreator, DafYomiSlice } from '../types';
 
@@ -176,17 +177,19 @@ export const createDafYomiSlice: AppSliceCreator<DafYomiSlice> = (set, get) => (
   },
 
   markTodayAsLearned: () => {
-    const { currentDate, todayMasechet, todayDafNum } = get();
+    const { currentDate, todayMasechet, todayDafNum, settings } = get();
     const dateStr = getDateStr(currentDate);
 
     updateDailyRecord(dateStr, todayMasechet, todayDafNum, 'learned', 100, null);
 
     get().refreshHistory(todayMasechet, [dateStr]);
+    rescheduleRemindersIfDafYomi(settings, [dateStr], true);
   },
 
   setDafStudyStatus: (dateStr, masechet, daf, status) => {
     updateDailyRecord(dateStr, masechet, daf, status, undefined, null);
     get().refreshHistory(masechet, [dateStr]);
+    rescheduleRemindersIfDafYomi(get().settings, [dateStr], status === 'learned');
   },
 
   setDafStopPoint: (dateStr, masechet, daf, stopPoint) => {
@@ -234,6 +237,7 @@ export const createDafYomiSlice: AppSliceCreator<DafYomiSlice> = (set, get) => (
       resolved.amud,
     );
     get().refreshHistory(masechet, [dateStr]);
+    rescheduleRemindersIfDafYomi(get().settings, [dateStr], resolved.status === 'learned');
   },
 
   toggleAnyDafLearned: (dateStr: string, masechet: string, daf: string) => {
@@ -249,6 +253,7 @@ export const createDafYomiSlice: AppSliceCreator<DafYomiSlice> = (set, get) => (
 
     updateDailyRecord(dateStr, masechet, daf, newStatus, undefined, null);
     get().refreshHistory(masechet, [dateStr]);
+    rescheduleRemindersIfDafYomi(get().settings, [dateStr], newStatus === 'learned');
   },
 
   batchMarkDafim: (updates) => {
@@ -258,10 +263,12 @@ export const createDafYomiSlice: AppSliceCreator<DafYomiSlice> = (set, get) => (
     const firstMasechet = updates[0]?.masechet;
     const isSingleMasechet =
       firstMasechet !== undefined && updates.every((u) => u.masechet === firstMasechet);
+    const updatedDates = updates.map((u) => u.dateStr);
     get().refreshHistory(
       isSingleMasechet ? firstMasechet : undefined,
-      updates.map((u) => u.dateStr),
+      updatedDates,
     );
+    rescheduleRemindersIfDafYomi(get().settings, updatedDates, true);
   },
 
   batchUnmarkDafim: (updates) => {
@@ -271,9 +278,11 @@ export const createDafYomiSlice: AppSliceCreator<DafYomiSlice> = (set, get) => (
     const firstMasechet = updates[0]?.masechet;
     const isSingleMasechet =
       firstMasechet !== undefined && updates.every((u) => u.masechet === firstMasechet);
+    const updatedDates = updates.map((u) => u.dateStr);
     get().refreshHistory(
       isSingleMasechet ? firstMasechet : undefined,
-      updates.map((u) => u.dateStr),
+      updatedDates,
     );
+    rescheduleRemindersIfDafYomi(get().settings, updatedDates, false);
   },
 });
