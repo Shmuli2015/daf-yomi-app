@@ -209,6 +209,38 @@ describe('emphasizeSteinsaltzFromGemara', () => {
       '**צערן** [צערני], **טפי** [יותר] מכאן - **לא הוה מצער נפשיה** [בפסוק ראשון - היה מצער את עצמו, יותר מזה - לא היה מצער את עצמו].',
     );
   });
+
+  it('emphasizes a missing short gemara quote inside a verse after bold citation keyword (Temurah 3b seg 16)', () => {
+    const temurahGemara = [
+      'אֵימַר הָנֵי מִילֵּי לְפַיֵּיס אֶת חֲבֵירוֹ, אֲבָל מִילְקָא לִילְקֵי? לָא מָצֵית אָמְרַתְּ, דְּהָכְתִיב ״וּבִשְׁמוֹ תִּשָּׁבֵעַ״.',
+    ];
+    const input =
+      '**לא מצית אמרת** [אינך יכול לומר] כך, **דהכתיב** [שהרי נאמר] "את ה\' אלהיך תירא ואותו תעבוד ובשמו תשבע" (דברים ו, יג), הרי שהתירה התורה להישבע שבועת אמת.';
+    const expected =
+      '**לא מצית אמרת** [אינך יכול לומר] כך, **דהכתיב** [שהרי נאמר] "את ה\' אלהיך תירא ואותו תעבוד **ובשמו תשבע**" (דברים ו, יג), הרי שהתירה התורה להישבע שבועת אמת.';
+    const once = emphasizeSteinsaltzFromGemara(input, temurahGemara);
+    expect(once).toBe(expected);
+    expect(emphasizeSteinsaltzFromGemara(once, temurahGemara)).toBe(expected);
+  });
+
+  it('does not emphasize a short gemara quote without a preceding bold citation keyword (Temurah 3b seg 1)', () => {
+    const temurahGemara = ['שֶׁנֶּאֱמַר ״לֹא יְנַקֶּה״ לֹא תֵּיהוֹי לֵיהּ נִקְיוֹן'];
+    const input = 'שזו הכוונה ב"לא ינקה": ש**לא תיהוי**';
+    expect(emphasizeSteinsaltzFromGemara(input, temurahGemara)).toBe(input);
+  });
+
+  it('does not emphasize a duplicate short quote inside the same verse', () => {
+    const gemara = ['דכתיב ״לא תאכל״'];
+    const input = '**דכתיב** "לא תאכל וגם לא תאכל" (דוגמה)';
+    expect(emphasizeSteinsaltzFromGemara(input, gemara)).toBe(input);
+  });
+
+  it('leaves already bolded verse quotes unchanged (Temurah 3b seg 17)', () => {
+    const temurahGemara = ['הָכְתִיב קְרָא אַחֲרִינָא: ״וּבוֹ תִדְבָּק וּבִשְׁמוֹ תִּשָּׁבֵעַ״.'];
+    const input =
+      '**הכתיב קרא אחרינא** [הרי נאמר מקרא אחר] "את ה\' אלהיך תירא אותו תעבוד **ובו תדבק ובשמו תשבע"** (דברים י, כ)';
+    expect(emphasizeSteinsaltzFromGemara(input, temurahGemara)).toBe(input);
+  });
 });
 
 describe('stripBoldFromSquareBrackets', () => {
