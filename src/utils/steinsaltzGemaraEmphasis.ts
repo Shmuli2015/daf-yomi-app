@@ -1,6 +1,7 @@
 const NIKUD_RE = /[\u0591-\u05C7]/g;
 const HEBREW_WORD_RE = /[\u05D0-\u05EA][\u05D0-\u05EA\u0591-\u05C7\u05F3\u05F4']*/g;
 const MIN_MATCH_WORDS = 3;
+const MIN_QUOTED_MATCH_WORDS = 2;
 const STANDALONE_MATCH_WORDS = 7;
 const MIN_ZERO_HIT_UNBOLD_WORDS = 3;
 const MIN_LOW_OVERLAP_UNBOLD_WORDS = 4;
@@ -9,6 +10,9 @@ const MIN_PAREN_OVERLAP_RATIO = 0.5;
 const GLOSS_RE = /\[[^\]]*\]|\([^)]*\)/g;
 const CONNECTOR_ONLY_RE = /^[\s"'\u05F3\u05F4\u201C\u201D\-\u2013,:]*$/;
 const QUOTE_INTRO_RE = /,\s*["\u201C\u201D]/;
+const CITATION_KEYWORD_RE = /(?:^|\s)(?:דהכתיב|דכתיב|הכתיב|כדכתיב|שנאמר|שכתיב|שכתוב)(?:\s|$)/;
+const LEADING_VERSE_QUOTE_RE = /^((?:\s|\[[^\]]*\]|\([^)]*\))*["\u201C\u05F4])([^"\u201C\u201D\u05F4]+)(["\u201D\u05F4])/;
+const GEMARA_QUOTE_SPAN_RE = /["\u201C\u201D\u05F4]([^"\u201C\u201D\u05F4]+)["\u201C\u201D\u05F4]/g;
 export const GEMARA_SEGMENT_BOUNDARY = '§';
 const DEFAULT_SEGMENT_WINDOW = 1;
 
@@ -481,6 +485,88 @@ export function normalizeSteinsaltzFormatting(text: string): string {
   return normalizeSteinsaltzSpacing(withoutEdgeDashes);
 }
 
+function extractGemaraQuotedPhrases(gemaraTexts: ReadonlyArray<string>): string[][] {
+  const seen = new Set<string>();
+  const phrases: string[][] = [];
+  for (const text of gemaraTexts) {
+    if (!text) continue;
+    GEMARA_QUOTE_SPAN_RE.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = GEMARA_QUOTE_SPAN_RE.exec(text))) {
+      const words = tokenizeHebrewWords(match[1]).map((span) => span.norm);
+      if (words.length < MIN_QUOTED_MATCH_WORDS) continue;
+      const key = words.join(' ');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      phrases.push(words);
+    }
+  }
+  phrases.sort((a, b) => b.length - a.length);
+  return phrases;
+}
+
+function isCitationBoldSegment(part: string): boolean {
+  if (!(part.startsWith('**') && part.endsWith('**') && part.length >= 4)) {
+    return false;
+  }
+  const normalized = tokenizeHebrewWords(part.slice(2, -2))
+    .map((span) => span.norm)
+    .join(' ');
+  return CITATION_KEYWORD_RE.test(normalized);
+}
+
+function findUniquePhraseSpan(
+  words: WordSpan[],
+  phrase: ReadonlyArray<string>,
+): [number, number] | null {
+  const limit = words.length - phrase.length;
+  let foundStart = -1;
+  for (let i = 0; i <= limit; i += 1) {
+    let matched = true;
+    for (let j = 0; j < phrase.length; j += 1) {
+      if (words[i + j].norm !== phrase[j]) {
+        matched = false;
+        break;
+      }
+    }
+    if (!matched) continue;
+    if (foundStart !== -1) return null;
+    foundStart = i;
+  }
+  if (foundStart === -1) return null;
+  return [words[foundStart].start, words[foundStart + phrase.length - 1].end];
+}
+
+function emphasizeCitationQuoteMatch(
+  plainPart: string,
+  prevBoldPart: string,
+  quotedPhrases: ReadonlyArray<ReadonlyArray<string>>,
+): string {
+  if (quotedPhrases.length === 0 || !isCitationBoldSegment(prevBoldPart)) {
+    return plainPart;
+  }
+  const match = plainPart.match(LEADING_VERSE_QUOTE_RE);
+  if (!match) return plainPart;
+
+  const prefix = match[1];
+  const verse = match[2];
+  const closing = match[3];
+  const rest = plainPart.slice(match[0].length);
+  const words = tokenizeHebrewWords(verse);
+  if (words.length < MIN_QUOTED_MATCH_WORDS) return plainPart;
+
+  for (const phrase of quotedPhrases) {
+    if (phrase.length > words.length) continue;
+    const span = findUniquePhraseSpan(words, phrase);
+    if (!span) continue;
+    const [start, end] = span;
+    const updatedVerse = `${verse.slice(0, start)}**${verse.slice(start, end)}**${verse.slice(end)}`;
+    return `${prefix}${updatedVerse}${closing}${rest}`;
+  }
+
+  return plainPart;
+}
+
 export function emphasizeSteinsaltzFromGemara(
   steinsaltzText: string,
   gemaraTexts: ReadonlyArray<string>,
@@ -493,6 +579,7 @@ export function emphasizeSteinsaltzFromGemara(
   if (!corpus.trim()) return normalized;
 
   const wordSet = buildGemaraWordSet(corpus);
+  const quotedPhrases = extractGemaraQuotedPhrases(gemaraTexts);
   const sanitized = normalized
     .split(/(\*\*[\s\S]+?\*\*)/g)
     .map((part) => {
@@ -509,10 +596,14 @@ export function emphasizeSteinsaltzFromGemara(
       if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
         return part;
       }
-      return emphasizePlainAgainstGemara(part, corpus, {
+      const matched = emphasizePlainAgainstGemara(part, corpus, {
         boldBefore: index > 0,
         boldAfter: index < parts.length - 1,
       });
+      if (matched !== part || index === 0) {
+        return matched;
+      }
+      return emphasizeCitationQuoteMatch(matched, parts[index - 1], quotedPhrases);
     })
     .join('');
 
