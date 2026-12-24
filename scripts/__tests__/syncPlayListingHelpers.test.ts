@@ -12,6 +12,7 @@ const {
   parseBoolEnv,
   isRetryableStatus,
   getRetryDelayMs,
+  parseRetryAfterMs,
   fetchWithRetry,
 } = require('../syncPlayListingHelpers');
 
@@ -154,5 +155,41 @@ describe('syncPlayListingHelpers', () => {
     expect(fetchFn).toHaveBeenCalledTimes(3);
     expect(sleepFn).toHaveBeenNthCalledWith(1, 50);
     expect(sleepFn).toHaveBeenNthCalledWith(2, 100);
+  });
+
+  it('parses Retry-After header seconds and respects it during retry', async () => {
+    const headers = { get: (name: string) => (name === 'retry-after' ? '3' : null) };
+    expect(parseRetryAfterMs({ headers })).toBe(3000);
+    expect(parseRetryAfterMs({ headers: { get: () => null } })).toBeNull();
+
+    const fetchFn = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 429, headers })
+      .mockResolvedValueOnce({ ok: true, status: 200 });
+    const sleepFn = jest.fn().mockResolvedValue(undefined);
+
+    await fetchWithRetry(
+      fetchFn,
+      'https://example.com/resource',
+      { method: 'GET' },
+      { maxRetries: 2, baseDelayMs: 100, sleepFn }
+    );
+
+    expect(sleepFn).toHaveBeenCalledWith(3000);
+  });
+
+  it('attaches a timeout signal when timeoutMs is configured', async () => {
+    const fetchFn = jest.fn().mockResolvedValue({ ok: true, status: 200 });
+
+    await fetchWithRetry(
+      fetchFn,
+      'https://example.com/resource',
+      { method: 'GET' },
+      { timeoutMs: 5000 }
+    );
+
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    const passedOptions = fetchFn.mock.calls[0][1];
+    expect(passedOptions.signal).toBeDefined();
   });
 });

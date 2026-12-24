@@ -1,0 +1,98 @@
+name: Upload to Google Play with retry
+description: Upload an AAB to Google Play using r0adkll/upload-google-play with up to 3 attempts and backoff
+
+inputs:
+  service_account_json:
+    description: Google Play service account JSON plaintext
+    required: true
+  package_name:
+    description: Android package name
+    required: true
+  release_files:
+    description: Path to AAB release file
+    required: true
+  track:
+    description: Google Play track
+    required: true
+  release_name:
+    description: Release name displayed in Play Console
+    required: true
+  status:
+    description: Release status
+    required: false
+    default: completed
+  whats_new_directory:
+    description: Directory containing localized what's new text files
+    required: true
+  mapping_file:
+    description: Path to R8 mapping file
+    required: true
+
+outputs:
+  outcome:
+    description: Final upload outcome (success or failure)
+    value: ${{ steps.result.outputs.outcome }}
+
+runs:
+  using: composite
+  steps:
+    - name: Upload to Google Play (attempt 1)
+      id: play_1
+      continue-on-error: true
+      uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
+      with:
+        serviceAccountJsonPlainText: ${{ inputs.service_account_json }}
+        packageName: ${{ inputs.package_name }}
+        releaseFiles: ${{ inputs.release_files }}
+        track: ${{ inputs.track }}
+        releaseName: ${{ inputs.release_name }}
+        status: ${{ inputs.status }}
+        whatsNewDirectory: ${{ inputs.whats_new_directory }}
+        mappingFile: ${{ inputs.mapping_file }}
+
+    - name: Wait before Play upload retry 2
+      if: steps.play_1.outcome == 'failure'
+      shell: bash
+      run: sleep 15
+
+    - name: Upload to Google Play (attempt 2)
+      id: play_2
+      if: steps.play_1.outcome == 'failure'
+      continue-on-error: true
+      uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
+      with:
+        serviceAccountJsonPlainText: ${{ inputs.service_account_json }}
+        packageName: ${{ inputs.package_name }}
+        releaseFiles: ${{ inputs.release_files }}
+        track: ${{ inputs.track }}
+        releaseName: ${{ inputs.release_name }}
+        status: ${{ inputs.status }}
+        whatsNewDirectory: ${{ inputs.whats_new_directory }}
+        mappingFile: ${{ inputs.mapping_file }}
+
+    - name: Wait before Play upload retry 3
+      if: steps.play_1.outcome == 'failure' && steps.play_2.outcome == 'failure'
+      shell: bash
+      run: sleep 30
+
+    - name: Upload to Google Play (attempt 3)
+      id: play_3
+      if: steps.play_1.outcome == 'failure' && steps.play_2.outcome == 'failure'
+      continue-on-error: true
+      uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
+      with:
+        serviceAccountJsonPlainText: ${{ inputs.service_account_json }}
+        packageName: ${{ inputs.package_name }}
+        releaseFiles: ${{ inputs.release_files }}
+        track: ${{ inputs.track }}
+        releaseName: ${{ inputs.release_name }}
+        status: ${{ inputs.status }}
+        whatsNewDirectory: ${{ inputs.whats_new_directory }}
+        mappingFile: ${{ inputs.mapping_file }}
+
+    - name: Compute upload outcome
+      id: result
+      shell: bash
+      env:
+        OUTCOME: ${{ (steps.play_1.outcome == 'success' || steps.play_2.outcome == 'success' || steps.play_3.outcome == 'success') && 'success' || 'failure' }}
+      run: echo "outcome=${OUTCOME}" >> "$GITHUB_OUTPUT"

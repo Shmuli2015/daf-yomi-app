@@ -8,6 +8,7 @@ const ALLOWED_IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg']);
 const RETRYABLE_STATUS_CODES = new Set([429, 500, 502, 503, 504]);
 const DEFAULT_MAX_RETRIES = 3;
 const DEFAULT_BASE_DELAY_MS = 1000;
+const DEFAULT_TIMEOUT_MS = 30000;
 
 function pickHebrewLanguage(listings) {
   const list = Array.isArray(listings) ? listings : [];
@@ -107,6 +108,40 @@ function getRetryDelayMs(attempt, baseDelayMs = DEFAULT_BASE_DELAY_MS) {
   return baseDelayMs * Math.pow(2, Math.max(0, attempt - 1));
 }
 
+function parseRetryAfterMs(response) {
+  if (!response || !response.headers || typeof response.headers.get !== 'function') {
+    return null;
+  }
+  const raw = response.headers.get('retry-after');
+  if (!raw) {
+    return null;
+  }
+  const trimmed = String(raw).trim();
+  const seconds = Number(trimmed);
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return Math.round(seconds * 1000);
+  }
+  const dateMs = Date.parse(trimmed);
+  if (Number.isFinite(dateMs)) {
+    return Math.max(0, dateMs - Date.now());
+  }
+  return null;
+}
+
+function withRequestTimeout(options, timeoutMs) {
+  const baseOptions = options && typeof options === 'object' ? { ...options } : {};
+  if (
+    !baseOptions.signal &&
+    Number.isFinite(timeoutMs) &&
+    timeoutMs > 0 &&
+    typeof AbortSignal !== 'undefined' &&
+    typeof AbortSignal.timeout === 'function'
+  ) {
+    baseOptions.signal = AbortSignal.timeout(timeoutMs);
+  }
+  return baseOptions;
+}
+
 function defaultSleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -120,16 +155,21 @@ async function fetchWithRetry(fetchFn, url, options, config = {}) {
     Number.isFinite(config.baseDelayMs) && config.baseDelayMs >= 0
       ? config.baseDelayMs
       : DEFAULT_BASE_DELAY_MS;
+  const timeoutMs =
+    Number.isFinite(config.timeoutMs) && config.timeoutMs >= 0
+      ? config.timeoutMs
+      : DEFAULT_TIMEOUT_MS;
   const sleepFn = typeof config.sleepFn === 'function' ? config.sleepFn : defaultSleep;
   const onRetry = typeof config.onRetry === 'function' ? config.onRetry : null;
 
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
     try {
-      const response = await fetchFn(url, options);
+      const response = await fetchFn(url, withRequestTimeout(options, timeoutMs));
       if (response.ok || !isRetryableStatus(response.status) || attempt === maxRetries) {
         return response;
       }
-      const delayMs = getRetryDelayMs(attempt + 1, baseDelayMs);
+      const retryAfterMs = parseRetryAfterMs(response);
+      const delayMs = retryAfterMs !== null ? retryAfterMs : getRetryDelayMs(attempt + 1, baseDelayMs);
       if (onRetry) {
         onRetry({ attempt: attempt + 1, maxRetries, status: response.status, delayMs });
       }
@@ -154,6 +194,7 @@ module.exports = {
   RETRYABLE_STATUS_CODES,
   DEFAULT_MAX_RETRIES,
   DEFAULT_BASE_DELAY_MS,
+  DEFAULT_TIMEOUT_MS,
   pickHebrewLanguage,
   getImageMimeType,
   listScreenshotFiles,
@@ -163,5 +204,6 @@ module.exports = {
   parseBoolEnv,
   isRetryableStatus,
   getRetryDelayMs,
+  parseRetryAfterMs,
   fetchWithRetry,
 };

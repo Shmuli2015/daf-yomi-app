@@ -1,17 +1,18 @@
 name: Build Android Release
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('Build Android Release ({0} -> {1})', inputs.target, inputs.play_track) || format('Build Android Release ({0})', github.ref_name) }}
 
 on:
   workflow_dispatch:
     inputs:
       target:
-        description: 'Build target (APK is always built for GitHub; AAB when needed for Play or when selected)'
+        description: 'Build target (APK is always built for GitHub Release; choose aab or both to include AAB)'
         required: true
         default: 'both'
         type: choice
         options:
+          - 'both'
           - 'aab'
           - 'apk'
-          - 'both'
       play_track:
         description: 'Google Play track'
         required: true
@@ -32,9 +33,13 @@ concurrency:
   group: release-android-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.jvmargs=-Xmx3500m -Dorg.gradle.vfs.watch=false -Dorg.gradle.project.reactNativeArchitectures=armeabi-v7a,arm64-v8a -Dorg.gradle.project.android.enableMinifyInReleaseBuilds=true -Dorg.gradle.project.android.enableShrinkResourcesInReleaseBuilds=true -Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000"
+
 jobs:
   gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       should_build: ${{ steps.check.outputs.should_build }}
       tag: ${{ steps.check.outputs.tag }}
@@ -123,8 +128,6 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read
-    env:
-      GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.jvmargs=-Xmx3500m -Dorg.gradle.vfs.watch=false -Dorg.gradle.project.reactNativeArchitectures=armeabi-v7a,arm64-v8a -Dorg.gradle.project.android.enableMinifyInReleaseBuilds=true -Dorg.gradle.project.android.enableShrinkResourcesInReleaseBuilds=true -Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000"
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -147,17 +150,7 @@ jobs:
         env:
           DEST: ${{ needs.gate.outputs.apk_filename }}
         shell: bash
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          files=(./*.apk)
-          if [ ${#files[@]} -ne 1 ]; then
-            echo "Expected exactly one APK in repo root, found ${#files[@]}"
-            printf '%s\n' "${files[@]}"
-            exit 1
-          fi
-          mv "${files[0]}" "$DEST"
-          echo "Renamed to $DEST"
+        run: bash scripts/renameSingleArtifact.sh '*.apk' "$DEST"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -174,8 +167,6 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read
-    env:
-      GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.jvmargs=-Xmx3500m -Dorg.gradle.vfs.watch=false -Dorg.gradle.project.reactNativeArchitectures=armeabi-v7a,arm64-v8a -Dorg.gradle.project.android.enableMinifyInReleaseBuilds=true -Dorg.gradle.project.android.enableShrinkResourcesInReleaseBuilds=true -Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000"
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -200,17 +191,7 @@ jobs:
         env:
           DEST: ${{ needs.gate.outputs.aab_filename }}
         shell: bash
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          files=(./*.aab)
-          if [ ${#files[@]} -ne 1 ]; then
-            echo "Expected exactly one AAB in repo root, found ${#files[@]}"
-            printf '%s\n' "${files[@]}"
-            exit 1
-          fi
-          mv "${files[0]}" "$DEST"
-          echo "Renamed to $DEST"
+        run: bash scripts/renameSingleArtifact.sh '*.aab' "$DEST"
 
       - name: Collect R8 mapping
         shell: bash
@@ -260,6 +241,7 @@ jobs:
       (needs.gate.outputs.needs_apk != 'true' || needs.build-apk.result == 'success') &&
       (needs.gate.outputs.needs_aab != 'true' || needs.build-aab.result == 'success')
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write
     steps:
@@ -359,67 +341,26 @@ jobs:
             echo "- GitHub Release: success"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload to Google Play (attempt 1)
-        id: play_1
+      - name: Upload to Google Play (with retry)
+        id: play_upload
         if: needs.gate.outputs.needs_aab == 'true' && needs.gate.outputs.play_track != 'none'
-        continue-on-error: true
-        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
+        uses: ./.github/actions/upload-play-with-retry
         with:
-          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: com.masadaf.app
-          releaseFiles: ${{ needs.gate.outputs.aab_filename }}
+          service_account_json: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          package_name: com.masadaf.app
+          release_files: ${{ needs.gate.outputs.aab_filename }}
           track: ${{ needs.gate.outputs.play_track }}
-          releaseName: ${{ needs.gate.outputs.version }}
+          release_name: ${{ needs.gate.outputs.version }}
           status: completed
-          whatsNewDirectory: play-whatsnew
-          mappingFile: mapping.txt
-
-      - name: Wait before Play upload retry 2
-        if: needs.gate.outputs.needs_aab == 'true' && needs.gate.outputs.play_track != 'none' && steps.play_1.outcome == 'failure'
-        shell: bash
-        run: sleep 15
-
-      - name: Upload to Google Play (attempt 2)
-        id: play_2
-        if: needs.gate.outputs.needs_aab == 'true' && needs.gate.outputs.play_track != 'none' && steps.play_1.outcome == 'failure'
-        continue-on-error: true
-        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: com.masadaf.app
-          releaseFiles: ${{ needs.gate.outputs.aab_filename }}
-          track: ${{ needs.gate.outputs.play_track }}
-          releaseName: ${{ needs.gate.outputs.version }}
-          status: completed
-          whatsNewDirectory: play-whatsnew
-          mappingFile: mapping.txt
-
-      - name: Wait before Play upload retry 3
-        if: needs.gate.outputs.needs_aab == 'true' && needs.gate.outputs.play_track != 'none' && steps.play_1.outcome == 'failure' && steps.play_2.outcome == 'failure'
-        shell: bash
-        run: sleep 30
-
-      - name: Upload to Google Play (attempt 3)
-        id: play_3
-        if: needs.gate.outputs.needs_aab == 'true' && needs.gate.outputs.play_track != 'none' && steps.play_1.outcome == 'failure' && steps.play_2.outcome == 'failure'
-        continue-on-error: true
-        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: com.masadaf.app
-          releaseFiles: ${{ needs.gate.outputs.aab_filename }}
-          track: ${{ needs.gate.outputs.play_track }}
-          releaseName: ${{ needs.gate.outputs.version }}
-          status: completed
-          whatsNewDirectory: play-whatsnew
-          mappingFile: mapping.txt
+          whats_new_directory: play-whatsnew
+          mapping_file: mapping.txt
 
       - name: Report Play outcome
         if: needs.gate.outputs.needs_aab == 'true' && needs.gate.outputs.play_track != 'none'
         env:
           TRACK: ${{ needs.gate.outputs.play_track }}
           TAG: ${{ needs.gate.outputs.tag }}
-          PLAY_OUTCOME: ${{ (steps.play_1.outcome == 'success' || steps.play_2.outcome == 'success' || steps.play_3.outcome == 'success') && 'success' || 'failure' }}
+          PLAY_OUTCOME: ${{ steps.play_upload.outputs.outcome }}
         shell: bash
         run: |
           set -euo pipefail
