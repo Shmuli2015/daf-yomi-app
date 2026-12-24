@@ -1,4 +1,5 @@
 name: Promote Play to Production
+run-name: Promote Play ${{ inputs.version || 'package.json' }} to production${{ inputs.dry_run && ' (dry-run)' || '' }}
 
 on:
   workflow_dispatch:
@@ -7,10 +8,20 @@ on:
         description: 'Version to promote (empty uses package.json)'
         required: false
         type: string
+      dry_run:
+        description: 'Preview the release and Hebrew notes without committing to Play'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: promote-play-production
+  cancel-in-progress: false
 
 jobs:
   promote:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -21,13 +32,10 @@ jobs:
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
 
       - name: Promote alpha to production
         env:
           GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           PLAY_PROMOTE_VERSION: ${{ github.event.inputs.version }}
+          PLAY_DRY_RUN: ${{ inputs.dry_run }}
         run: node scripts/promotePlayProduction.js

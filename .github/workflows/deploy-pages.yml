@@ -20,6 +20,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: >
       (github.event_name == 'workflow_dispatch' && github.ref_name == 'master') ||
       (github.event_name == 'workflow_run' &&
@@ -54,6 +55,7 @@ jobs:
           const fs = require('fs');
           const { githubOwner: owner, githubRepo: repo, releaseApkBasename: base } =
             require('./app.config.js').expo.extra;
+          const { fetchWithRetry } = require('./scripts/syncPlayListingHelpers');
 
           async function run() {
             const headers = {
@@ -62,7 +64,17 @@ jobs:
               Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
             };
             const url = `https://api.github.com/repos/${owner}/${repo}/releases/latest`;
-            const res = await fetch(url, { headers });
+            const res = await fetchWithRetry(
+              fetch,
+              url,
+              { headers },
+              {
+                maxRetries: 3,
+                baseDelayMs: 1000,
+                timeoutMs: 30000,
+                onRetry: (info) => console.warn(`Retrying GitHub API (attempt ${info.attempt}/${info.maxRetries}, waiting ${info.delayMs}ms)...`),
+              },
+            );
             if (res.status === 404) {
               console.log('No GitHub release yet; keeping docs/latest.json from master');
               return;
@@ -88,6 +100,12 @@ jobs:
             fs.mkdirSync('docs', { recursive: true });
             fs.writeFileSync('docs/latest.json', `${JSON.stringify(data, null, 2)}\n`);
             console.log(`Wrote docs/latest.json for ${release.tag_name}`);
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(
+                process.env.GITHUB_STEP_SUMMARY,
+                `## GitHub Pages\n- Latest release: \`${release.tag_name}\`\n- APK: \`${apk.name}\`\n`,
+              );
+            }
           }
 
           run().catch((err) => {
@@ -107,3 +125,9 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
+      - name: Write Pages deployment URL summary
+        if: steps.deployment.outputs.page_url != ''
+        shell: bash
+        run: |
+          echo "- Page URL: ${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
