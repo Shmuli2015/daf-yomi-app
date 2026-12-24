@@ -10,6 +10,9 @@ const {
   loadHebrewListingTexts,
   buildListingPatch,
   parseBoolEnv,
+  isRetryableStatus,
+  getRetryDelayMs,
+  fetchWithRetry,
 } = require('../syncPlayListingHelpers');
 
 describe('syncPlayListingHelpers', () => {
@@ -74,5 +77,82 @@ describe('syncPlayListingHelpers', () => {
     expect(parseBoolEnv('', false)).toBe(false);
     expect(parseBoolEnv('false', true)).toBe(false);
     expect(parseBoolEnv('true', false)).toBe(true);
+  });
+
+  it('identifies retryable HTTP status codes', () => {
+    expect(isRetryableStatus(429)).toBe(true);
+    expect(isRetryableStatus(500)).toBe(true);
+    expect(isRetryableStatus(502)).toBe(true);
+    expect(isRetryableStatus(503)).toBe(true);
+    expect(isRetryableStatus(504)).toBe(true);
+    expect(isRetryableStatus(400)).toBe(false);
+    expect(isRetryableStatus(403)).toBe(false);
+    expect(isRetryableStatus(404)).toBe(false);
+  });
+
+  it('computes exponential backoff delays', () => {
+    expect(getRetryDelayMs(1, 500)).toBe(500);
+    expect(getRetryDelayMs(2, 500)).toBe(1000);
+    expect(getRetryDelayMs(3, 500)).toBe(2000);
+  });
+
+  it('retries on transient 503 responses and returns when a subsequent attempt succeeds', async () => {
+    const fetchFn = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 503 })
+      .mockResolvedValueOnce({ ok: true, status: 200 });
+    const sleepFn = jest.fn().mockResolvedValue(undefined);
+    const onRetry = jest.fn();
+
+    const response = await fetchWithRetry(
+      fetchFn,
+      'https://example.com/commit',
+      { method: 'POST' },
+      { maxRetries: 3, baseDelayMs: 100, sleepFn, onRetry }
+    );
+
+    expect(response).toEqual({ ok: true, status: 200 });
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(sleepFn).toHaveBeenCalledWith(100);
+    expect(onRetry).toHaveBeenCalledWith({
+      attempt: 1,
+      maxRetries: 3,
+      status: 503,
+      delayMs: 100,
+    });
+  });
+
+  it('does not retry on non-retryable client errors', async () => {
+    const fetchFn = jest.fn().mockResolvedValue({ ok: false, status: 400 });
+    const sleepFn = jest.fn().mockResolvedValue(undefined);
+
+    const response = await fetchWithRetry(
+      fetchFn,
+      'https://example.com/commit',
+      { method: 'POST' },
+      { maxRetries: 3, baseDelayMs: 100, sleepFn }
+    );
+
+    expect(response).toEqual({ ok: false, status: 400 });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(sleepFn).not.toHaveBeenCalled();
+  });
+
+  it('retries on network errors and rethrows after exhausting retries', async () => {
+    const fetchFn = jest.fn().mockRejectedValue(new Error('socket hang up'));
+    const sleepFn = jest.fn().mockResolvedValue(undefined);
+
+    await expect(
+      fetchWithRetry(
+        fetchFn,
+        'https://example.com/commit',
+        { method: 'POST' },
+        { maxRetries: 2, baseDelayMs: 50, sleepFn }
+      )
+    ).rejects.toThrow('socket hang up');
+
+    expect(fetchFn).toHaveBeenCalledTimes(3);
+    expect(sleepFn).toHaveBeenNthCalledWith(1, 50);
+    expect(sleepFn).toHaveBeenNthCalledWith(2, 100);
   });
 });

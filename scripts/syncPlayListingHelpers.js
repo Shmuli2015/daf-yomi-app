@@ -5,6 +5,9 @@ const MAX_SCREENSHOTS = 8;
 const MAX_SHORT_DESCRIPTION = 80;
 const MAX_FULL_DESCRIPTION = 4000;
 const ALLOWED_IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg']);
+const RETRYABLE_STATUS_CODES = new Set([429, 500, 502, 503, 504]);
+const DEFAULT_MAX_RETRIES = 3;
+const DEFAULT_BASE_DELAY_MS = 1000;
 
 function pickHebrewLanguage(listings) {
   const list = Array.isArray(listings) ? listings : [];
@@ -96,10 +99,61 @@ function parseBoolEnv(value, defaultValue) {
   return normalized !== 'false' && normalized !== '0' && normalized !== 'no';
 }
 
+function isRetryableStatus(status) {
+  return RETRYABLE_STATUS_CODES.has(Number(status));
+}
+
+function getRetryDelayMs(attempt, baseDelayMs = DEFAULT_BASE_DELAY_MS) {
+  return baseDelayMs * Math.pow(2, Math.max(0, attempt - 1));
+}
+
+function defaultSleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchWithRetry(fetchFn, url, options, config = {}) {
+  const maxRetries =
+    Number.isInteger(config.maxRetries) && config.maxRetries >= 0
+      ? config.maxRetries
+      : DEFAULT_MAX_RETRIES;
+  const baseDelayMs =
+    Number.isFinite(config.baseDelayMs) && config.baseDelayMs >= 0
+      ? config.baseDelayMs
+      : DEFAULT_BASE_DELAY_MS;
+  const sleepFn = typeof config.sleepFn === 'function' ? config.sleepFn : defaultSleep;
+  const onRetry = typeof config.onRetry === 'function' ? config.onRetry : null;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    try {
+      const response = await fetchFn(url, options);
+      if (response.ok || !isRetryableStatus(response.status) || attempt === maxRetries) {
+        return response;
+      }
+      const delayMs = getRetryDelayMs(attempt + 1, baseDelayMs);
+      if (onRetry) {
+        onRetry({ attempt: attempt + 1, maxRetries, status: response.status, delayMs });
+      }
+      await sleepFn(delayMs);
+    } catch (error) {
+      if (attempt === maxRetries) {
+        throw error;
+      }
+      const delayMs = getRetryDelayMs(attempt + 1, baseDelayMs);
+      if (onRetry) {
+        onRetry({ attempt: attempt + 1, maxRetries, error, delayMs });
+      }
+      await sleepFn(delayMs);
+    }
+  }
+}
+
 module.exports = {
   MAX_SCREENSHOTS,
   MAX_SHORT_DESCRIPTION,
   MAX_FULL_DESCRIPTION,
+  RETRYABLE_STATUS_CODES,
+  DEFAULT_MAX_RETRIES,
+  DEFAULT_BASE_DELAY_MS,
   pickHebrewLanguage,
   getImageMimeType,
   listScreenshotFiles,
@@ -107,4 +161,7 @@ module.exports = {
   loadHebrewListingTexts,
   buildListingPatch,
   parseBoolEnv,
+  isRetryableStatus,
+  getRetryDelayMs,
+  fetchWithRetry,
 };

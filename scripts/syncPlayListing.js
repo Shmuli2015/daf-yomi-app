@@ -8,6 +8,7 @@ const {
   loadHebrewListingTexts,
   buildListingPatch,
   parseBoolEnv,
+  fetchWithRetry,
 } = require('./syncPlayListingHelpers');
 
 const PACKAGE_NAME = 'com.masadaf.app';
@@ -34,6 +35,18 @@ function readServiceAccount() {
   return account;
 }
 
+function logRetry(label, info) {
+  const reason =
+    info.status !== undefined
+      ? `HTTP ${info.status}`
+      : info.error instanceof Error
+        ? info.error.message
+        : 'network error';
+  console.warn(
+    `Retrying ${label} after ${reason} (attempt ${info.attempt}/${info.maxRetries}, waiting ${info.delayMs}ms)...`
+  );
+}
+
 async function fetchAccessToken(account) {
   const now = Math.floor(Date.now() / 1000);
   const header = base64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
@@ -51,14 +64,19 @@ async function fetchAccessToken(account) {
   signer.update(unsigned);
   const assertion = `${unsigned}.${signer.sign(account.private_key).toString('base64url')}`;
 
-  const response = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-      assertion,
-    }),
-  });
+  const response = await fetchWithRetry(
+    fetch,
+    'https://oauth2.googleapis.com/token',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+        assertion,
+      }),
+    },
+    { onRetry: (info) => logRetry('Google token request', info) }
+  );
   if (!response.ok) {
     throw new Error(`Google token request failed (${response.status}).`);
   }
@@ -70,14 +88,19 @@ async function fetchAccessToken(account) {
 }
 
 async function publisherJson(token, method, endpointPath, payload) {
-  const response = await fetch(`${API_BASE}${endpointPath}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
+  const response = await fetchWithRetry(
+    fetch,
+    `${API_BASE}${endpointPath}`,
+    {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: payload !== undefined ? JSON.stringify(payload) : undefined,
     },
-    body: payload !== undefined ? JSON.stringify(payload) : undefined,
-  });
+    { onRetry: (info) => logRetry(`Play API ${method} ${endpointPath}`, info) }
+  );
   const text = await response.text();
   if (!response.ok) {
     throw new Error(`Play API ${method} ${endpointPath} failed (${response.status}): ${text}`);
@@ -89,14 +112,19 @@ async function uploadPhoneScreenshot(token, editId, language, filePath) {
   const mimeType = getImageMimeType(filePath);
   const bytes = fs.readFileSync(filePath);
   const endpointPath = `/edits/${editId}/listings/${language}/phoneScreenshots?uploadType=media`;
-  const response = await fetch(`${UPLOAD_BASE}${endpointPath}`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': mimeType,
+  const response = await fetchWithRetry(
+    fetch,
+    `${UPLOAD_BASE}${endpointPath}`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': mimeType,
+      },
+      body: bytes,
     },
-    body: bytes,
-  });
+    { onRetry: (info) => logRetry(`Play API upload ${path.basename(filePath)}`, info) }
+  );
   const text = await response.text();
   if (!response.ok) {
     throw new Error(
