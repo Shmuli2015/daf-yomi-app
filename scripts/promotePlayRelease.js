@@ -9,14 +9,58 @@ function versionNamesMatch(releaseName, version) {
   return name === wanted || name.endsWith(` ${wanted}`) || name.endsWith(`-${wanted}`);
 }
 
+function assertPromoteVersion(version) {
+  const normalized = normalizeVersionName(version);
+  if (!/^\d+\.\d+\.\d+$/.test(normalized)) {
+    throw new Error(`Invalid version: ${normalized || '(empty)'}. Use X.Y.Z.`);
+  }
+  return normalized;
+}
+
+function listTrackReleases(releases) {
+  return Array.isArray(releases) ? releases : [];
+}
+
+function formatTrackReleaseLines(releases) {
+  const list = listTrackReleases(releases);
+  if (!list.length) {
+    return ['- none'];
+  }
+  return list.map((release) => {
+    const name = release?.name ? String(release.name) : '(unnamed)';
+    const status = release?.status ? String(release.status) : 'unknown';
+    const codes = Array.isArray(release?.versionCodes) && release.versionCodes.length
+      ? release.versionCodes.map((code) => String(code)).join(', ')
+      : 'none';
+    return `- \`${name}\` status=\`${status}\` codes=\`${codes}\``;
+  });
+}
+
 function pickAlphaRelease(releases, version) {
-  const list = Array.isArray(releases) ? releases : [];
-  const withCodes = list.filter(release => Array.isArray(release?.versionCodes) && release.versionCodes.length > 0);
-  const named = withCodes.find(release => versionNamesMatch(release.name, version));
+  const wanted = assertPromoteVersion(version);
+  const withCodes = listTrackReleases(releases).filter(
+    (release) => Array.isArray(release?.versionCodes) && release.versionCodes.length > 0,
+  );
+  const named = withCodes.find((release) => versionNamesMatch(release.name, wanted));
   if (named) return named;
-  const completed = withCodes.find(release => release.status === 'completed' || release.status === 'inProgress');
-  if (completed) return completed;
-  throw new Error(`No alpha release found for ${normalizeVersionName(version) || 'the requested version'}.`);
+  throw new Error(`No alpha release found for ${wanted}.`);
+}
+
+function productionHasVersionCodes(releases, versionCodes) {
+  const wanted = new Set((versionCodes || []).map((code) => String(code)));
+  if (!wanted.size) return false;
+  return listTrackReleases(releases).some((release) =>
+    (release?.versionCodes || []).some((code) => wanted.has(String(code))),
+  );
+}
+
+function assertNotAlreadyInProduction(releases, versionCodes, version) {
+  if (productionHasVersionCodes(releases, versionCodes)) {
+    const codes = (versionCodes || []).map((code) => String(code)).join(', ');
+    throw new Error(
+      `Version ${normalizeVersionName(version)} (version codes ${codes}) is already on production.`,
+    );
+  }
 }
 
 function buildProductionTrack(release, notes, version) {
@@ -43,6 +87,11 @@ function buildProductionTrack(release, notes, version) {
 module.exports = {
   normalizeVersionName,
   versionNamesMatch,
+  assertPromoteVersion,
+  listTrackReleases,
+  formatTrackReleaseLines,
   pickAlphaRelease,
+  productionHasVersionCodes,
+  assertNotAlreadyInProduction,
   buildProductionTrack,
 };

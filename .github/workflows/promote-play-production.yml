@@ -14,28 +14,96 @@ on:
         default: false
         type: boolean
 
-concurrency:
-  group: promote-play-production
-  cancel-in-progress: false
-
 jobs:
-  promote:
+  preview:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: google-play-edits
+      cancel-in-progress: false
     permissions:
       contents: read
     steps:
+      - name: Require master
+        if: github.ref != 'refs/heads/master'
+        shell: bash
+        run: |
+          echo "::error::Promote Play to Production must run from master."
+          exit 1
+
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 22
 
+      - name: Require Play credentials
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${GOOGLE_PLAY_SERVICE_ACCOUNT_JSON}" ]; then
+            echo "::error::Add GOOGLE_PLAY_SERVICE_ACCOUNT_JSON to repository Actions secrets."
+            exit 1
+          fi
+
+      - name: Preview alpha promotion
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_PROMOTE_VERSION: ${{ inputs.version }}
+          PLAY_DRY_RUN: 'true'
+        run: node scripts/promotePlayProduction.js
+
+  promote:
+    needs: preview
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: play-production
+    concurrency:
+      group: google-play-edits
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - name: Require master
+        if: github.ref != 'refs/heads/master'
+        shell: bash
+        run: |
+          echo "::error::Promote Play to Production must run from master."
+          exit 1
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+
+      - name: Require Play credentials
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${GOOGLE_PLAY_SERVICE_ACCOUNT_JSON}" ]; then
+            echo "::error::Add GOOGLE_PLAY_SERVICE_ACCOUNT_JSON to repository Actions secrets."
+            exit 1
+          fi
+
       - name: Promote alpha to production
         env:
           GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-          PLAY_PROMOTE_VERSION: ${{ github.event.inputs.version }}
-          PLAY_DRY_RUN: ${{ inputs.dry_run }}
+          PLAY_PROMOTE_VERSION: ${{ inputs.version }}
+          PLAY_DRY_RUN: 'false'
         run: node scripts/promotePlayProduction.js
