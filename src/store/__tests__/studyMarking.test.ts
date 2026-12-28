@@ -391,6 +391,25 @@ describe('study marking store actions', () => {
     expect(mockUpdatePersonalTrackRecord).toHaveBeenCalledWith('Berakhot', 2, 'none', null);
   });
 
+  it('batchCompletePersonalCatchUp marks targets and saves done goals', () => {
+    mockBatchUpdatePersonalTrackRecords.mockClear();
+    seedStore({
+      settings: { ...defaultSettings, study_focus_mode: 'personalOnly' },
+    });
+    useAppStore.getState().batchCompletePersonalCatchUp([
+      {
+        dateStr: '2026-01-14',
+        masechetEn: 'Berachot',
+        dafNum: 2,
+        amud: null,
+        unit: 'daf',
+      },
+    ]);
+    expect(mockBatchUpdatePersonalTrackRecords).toHaveBeenCalledWith([
+      { masechet: 'Berachot', dafNum: 2, status: 'learned', amud: null },
+    ]);
+  });
+
   it('batchMarkPersonalDafim calls batchUpdatePersonalTrackRecords with learned status', () => {
     mockBatchUpdatePersonalTrackRecords.mockClear();
     useAppStore.getState().batchMarkPersonalDafim('Berakhot', [2, 3, 4]);

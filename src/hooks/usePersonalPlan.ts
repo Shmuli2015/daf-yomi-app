@@ -43,12 +43,12 @@ export function usePersonalPlan() {
   }, [plan, savePersonalDailyGoal]);
 
   const streak = useMemo(
-    () => calculatePersonalStreak(goals, dateStr, config.studyDays),
-    [goals, dateStr, config.studyDays],
+    () => calculatePersonalStreak(goals, dateStr, config, records, masechet),
+    [goals, dateStr, config, records, masechet],
   );
   const last7Days = useMemo(
-    () => buildPersonalLast7Days(goals, studyDate, config.studyDays),
-    [goals, studyDate, config.studyDays],
+    () => buildPersonalLast7Days(goals, studyDate, config, records, masechet),
+    [goals, studyDate, config, records, masechet],
   );
 
   return { plan, config, masechet, studyDate, dateStr, records, streak, last7Days };

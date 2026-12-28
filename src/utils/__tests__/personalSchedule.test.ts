@@ -171,4 +171,79 @@ describe('projectPersonalSchedule', () => {
     expect(partialState.partial).toBe(true);
     expect(partialState.partialAmud).toBe('a');
   });
+
+  it('reconstructs missing past study days after the first frozen goal', () => {
+    const map = projectPersonalSchedule({
+      masechet: 'Berachot',
+      config: { unit: 'daf', studyDays: 'everyDay' },
+      records: [],
+      goals: [
+        {
+          date: '2026-11-27',
+          masechet: 'Berachot',
+          unit: 'daf',
+          daf_num: 2,
+          amud: null,
+          status: 'pending',
+          completedAt: null,
+        },
+      ],
+      fromDate: new Date(2026, 10, 27, 12),
+      dayCount: 4,
+      todayStr: '2026-11-30',
+    });
+    expect(map.get('2026-11-27')).toMatchObject({
+      kind: 'learn',
+      target: { dafNum: 2, amud: null },
+    });
+    expect(map.get('2026-11-28')).toMatchObject({
+      kind: 'learn',
+      target: { dafNum: 2, amud: null },
+      goalStatus: 'pending',
+    });
+    expect(map.get('2026-11-29')).toMatchObject({
+      kind: 'learn',
+      target: { dafNum: 2, amud: null },
+    });
+  });
+
+  it('treats a frozen partial goal as learned after the daf is completed', () => {
+    const records = [
+      {
+        masechet: 'Berachot',
+        daf_num: 2,
+        status: 'learned' as const,
+        amud: null,
+        stop_point: null,
+        learnedAt: '2026-11-30T00:00:00.000Z',
+      },
+    ];
+    const map = projectPersonalSchedule({
+      masechet: 'Berachot',
+      config: { unit: 'daf', studyDays: 'everyDay' },
+      records,
+      goals: [
+        {
+          date: '2026-11-27',
+          masechet: 'Berachot',
+          unit: 'daf',
+          daf_num: 2,
+          amud: null,
+          status: 'partial',
+          completedAt: null,
+        },
+      ],
+      fromDate: new Date(2026, 10, 27, 12),
+      dayCount: 1,
+      todayStr: '2026-11-30',
+    });
+    expect(map.get('2026-11-27')).toMatchObject({
+      kind: 'learn',
+      target: { dafNum: 2, amud: null },
+      goalStatus: 'done',
+    });
+    expect(
+      resolvePersonalCalendarDayState(map.get('2026-11-27'), records),
+    ).toMatchObject({ learned: true, partial: false });
+  });
 });

@@ -97,6 +97,15 @@ export interface PersonalTrackSlice {
   ) => void;
   batchMarkPersonalDafim: (masechetEn: string, dafNums: number[]) => void;
   batchUnmarkPersonalDafim: (masechetEn: string, dafNums: number[]) => void;
+  batchCompletePersonalCatchUp: (
+    items: Array<{
+      dateStr: string;
+      masechetEn: string;
+      dafNum: number;
+      amud: 'a' | 'b' | null;
+      unit: 'daf' | 'amud';
+    }>,
+  ) => void;
 }
 
 export interface SettingsSlice {

@@ -8,10 +8,16 @@ import { getDafDayDate } from '../../utils/dafDayBoundary';
 import { getDafByDate, getDateStr } from '../../utils/dafYomi';
 import { getMasechetHeByEn, formatPersonalTargetLabel } from '../../utils/personalLabels';
 import { deriveGoalStatus } from '../../utils/personalPace';
-import type { PersonalScheduleEntry } from '../../utils/personalSchedule';
+import { listDafYomiCatchUpItems } from '../../utils/dafYomiCatchUp';
+import { listPersonalCatchUpItems } from '../../utils/personalCatchUp';
+import {
+  resolvePersonalCalendarDayState,
+  type PersonalScheduleEntry,
+} from '../../utils/personalSchedule';
 import type { PersonalPaceConfig } from '../../utils/personalPaceConfig';
 import type { RootStackParamList } from '../../navigation/types';
-import type { CatchUpItem } from './CatchUpModal';
+import type { CatchUpItem } from '../../utils/catchUpTypes';
+import type { PersonalDailyGoalRecord, PersonalTrackRecord } from '../../db/types';
 
 interface UseCalendarActionsProps {
   currentHDate: HDate;
@@ -22,6 +28,9 @@ interface UseCalendarActionsProps {
   isPersonalOnly?: boolean;
   personalConfig?: PersonalPaceConfig;
   personalSchedule?: Map<string, PersonalScheduleEntry>;
+  personalMasechetEn?: string | null;
+  personalTrackRecords?: PersonalTrackRecord[];
+  personalDailyGoals?: PersonalDailyGoalRecord[];
 }
 
 export function useCalendarActions({
@@ -33,6 +42,9 @@ export function useCalendarActions({
   isPersonalOnly = false,
   personalConfig,
   personalSchedule = new Map(),
+  personalMasechetEn = null,
+  personalTrackRecords = [],
+  personalDailyGoals = [],
 }: UseCalendarActionsProps) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
@@ -41,6 +53,7 @@ export function useCalendarActions({
   const setDafStopPoint = useAppStore((s) => s.setDafStopPoint);
   const markPartialAmud = useAppStore((s) => s.markPartialAmud);
   const batchMarkDafim = useAppStore((s) => s.batchMarkDafim);
+  const batchCompletePersonalCatchUp = useAppStore((s) => s.batchCompletePersonalCatchUp);
   const markPersonalDafLearned = useAppStore((s) => s.markPersonalDafLearned);
   const markPersonalAmudLearned = useAppStore((s) => s.markPersonalAmudLearned);
   const markPersonalPartialAmud = useAppStore((s) => s.markPersonalPartialAmud);
@@ -48,7 +61,6 @@ export function useCalendarActions({
   const unmarkPersonalAmud = useAppStore((s) => s.unmarkPersonalAmud);
   const setPersonalDafStopPoint = useAppStore((s) => s.setPersonalDafStopPoint);
   const savePersonalDailyGoal = useAppStore((s) => s.savePersonalDailyGoal);
-  const personalTrackRecords = useAppStore((s) => s.personalTrackRecords);
 
   const [selectedDate, setSelectedDate] = useState<HDate | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
@@ -171,52 +183,67 @@ export function useCalendarActions({
   }, [selectedDate, currentHDate, setCurrentHDate]);
 
   const missedDaysUpToSelected = useMemo(() => {
-    if (isPersonalOnly || !selectedDate) return [];
-    const selectedGreg = selectedDate.greg();
+    if (!selectedDate) return [];
     const settings = useAppStore.getState().settings ?? {};
     const today = getDafDayDate(new Date(), settings);
-    today.setHours(23, 59, 59, 999);
-    if (selectedGreg > today) return [];
-
-    const missed: CatchUpItem[] = [];
-    const pastDays: HDate[] = [];
-    let cur = selectedDate;
-    const daysSinceMonthStart = selectedDate.getDate();
-    for (let i = 0; i < daysSinceMonthStart; i++) {
-      pastDays.unshift(cur);
-      cur = cur.prev();
+    const endDate = selectedDate.greg();
+    if (isPersonalOnly) {
+      if (!personalConfig) return [];
+      return listPersonalCatchUpItems({
+        masechet: personalMasechetEn,
+        config: personalConfig,
+        records: personalTrackRecords,
+        goals: personalDailyGoals,
+        endDate,
+        today,
+      });
     }
-    for (const d of pastDays) {
-      const dStr = getDateStr(d.greg());
-      const rec = recordByDate.get(dStr);
-      const status = getStudyStatus(rec);
-      if (status !== 'learned') {
-        const info = getDafByDate(d.greg());
-        missed.push({
-          dateStr: dStr,
-          masechet: info.masechet,
-          daf: info.daf,
-          hebDateStr: d.renderGematriya().replace(/[\u0591-\u05C7]/g, ''),
-        });
-      }
-    }
-    return missed;
-  }, [isPersonalOnly, selectedDate, recordByDate]);
+    return listDafYomiCatchUpItems({
+      recordByDate,
+      endDate,
+      today,
+      fallbackToHebrewMonth: true,
+    });
+  }, [
+    isPersonalOnly,
+    selectedDate,
+    recordByDate,
+    personalConfig,
+    personalMasechetEn,
+    personalTrackRecords,
+    personalDailyGoals,
+  ]);
 
   const handleCatchUpConfirm = useCallback((selectedItems: CatchUpItem[]) => {
     if (selectedItems.length > 0) {
       if (showConfettiSetting) setShowConfetti(true);
-      batchMarkDafim(
-        selectedItems.map((item) => ({
-          dateStr: item.dateStr,
-          masechet: item.masechet,
-          daf: item.daf,
-        }))
-      );
+      if (isPersonalOnly) {
+        batchCompletePersonalCatchUp(
+          selectedItems.flatMap((item) =>
+            item.masechetEn && item.dafNum
+              ? [{
+                  dateStr: item.dateStr,
+                  masechetEn: item.masechetEn,
+                  dafNum: item.dafNum,
+                  amud: item.amud ?? null,
+                  unit: item.unit ?? 'daf',
+                }]
+              : [],
+          ),
+        );
+      } else {
+        batchMarkDafim(
+          selectedItems.map((item) => ({
+            dateStr: item.dateStr,
+            masechet: item.masechet,
+            daf: item.daf,
+          }))
+        );
+      }
     }
     setShowCatchUpModal(false);
     setModalVisible(false);
-  }, [showConfettiSetting, batchMarkDafim]);
+  }, [showConfettiSetting, batchMarkDafim, batchCompletePersonalCatchUp, isPersonalOnly]);
 
   const personalRecordForSelected = useMemo(() => {
     if (!selectedDafInfo || !isPersonalOnly) return undefined;
@@ -230,39 +257,21 @@ export function useCalendarActions({
   const currentStudyStatus = useMemo(() => {
     if (!selectedDate) return 'none';
     if (isPersonalOnly) {
-      if (selectedEntry?.kind !== 'learn') return 'none';
-      if (selectedEntry.goalStatus === 'done') return 'learned';
-      if (selectedEntry.goalStatus === 'partial') return 'partial';
-      if (!personalRecordForSelected) return 'none';
-      if (personalRecordForSelected.status === 'learned') return 'learned';
-      if (selectedEntry.target.amud) {
-        return personalRecordForSelected.status === 'partial' &&
-          personalRecordForSelected.amud === selectedEntry.target.amud
-          ? 'learned'
-          : 'none';
-      }
-      return personalRecordForSelected.status === 'partial' ? 'partial' : 'none';
+      const dayState = resolvePersonalCalendarDayState(selectedEntry ?? undefined, personalTrackRecords);
+      if (dayState.learned) return 'learned';
+      if (dayState.partial) return 'partial';
+      return 'none';
     }
     return getStudyStatus(recordByDate.get(getDateStr(selectedDate.greg())));
-  }, [selectedDate, isPersonalOnly, selectedEntry, personalRecordForSelected, recordByDate]);
+  }, [selectedDate, isPersonalOnly, selectedEntry, personalTrackRecords, recordByDate]);
 
   const currentPartialAmud = useMemo(() => {
     if (!selectedDate) return null;
     if (isPersonalOnly) {
-      if (selectedEntry?.kind === 'learn' && selectedEntry.goalStatus === 'partial') {
-        return selectedEntry.target.amud;
-      }
-      if (
-        selectedEntry?.kind === 'learn' &&
-        !selectedEntry.target.amud &&
-        personalRecordForSelected?.status === 'partial'
-      ) {
-        return personalRecordForSelected.amud ?? null;
-      }
-      return null;
+      return resolvePersonalCalendarDayState(selectedEntry ?? undefined, personalTrackRecords).partialAmud;
     }
     return getPartialAmud(recordByDate.get(getDateStr(selectedDate.greg())));
-  }, [selectedDate, isPersonalOnly, selectedEntry, personalRecordForSelected, recordByDate]);
+  }, [selectedDate, isPersonalOnly, selectedEntry, personalTrackRecords, recordByDate]);
 
   const currentStopPoint = useMemo(() => {
     if (!selectedDate) return null;

@@ -307,6 +307,7 @@ export function usePersonalOnlyHome(
     isAppReady,
     plan,
     studyDate,
+    dateStr,
     stats,
     streak,
     last7Days,
@@ -342,6 +343,7 @@ export function usePersonalOnlyHome(
     handlePressShas,
     handleSelectDay,
     showConfetti,
+    setShowConfetti,
     handleConfettiEnd,
   };
 }

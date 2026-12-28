@@ -8,12 +8,11 @@ import { getMasechetDafim } from '../utils/shas';
 import { formatMasechetEndCountdown, getDaysUntilMasechetEnd } from '../utils/masechetEndCountdown';
 import { getStudyStatus, getPartialAmud, getStopPoint } from '../utils/dafStatus';
 import { isPersonalTrackEnabled } from '../utils/personalTrack';
-import { shouldShowYesterdayNudge } from '../utils/yesterdayNudge';
 import { getHomeDateInfo } from '../utils/homeDateInfo';
 import { useHomeDateNav } from './useHomeDateNav';
 import { HALF_DAF_TIP_VERSION } from '../constants/halfDafTip';
 
-export function useHomeScreenData(nudgeDismissedFor: string | null) {
+export function useHomeScreenData() {
   const {
     todayRecord,
     todayMasechet,
@@ -135,15 +134,6 @@ export function useHomeScreenData(nudgeDismissedFor: string | null) {
     return buildLast7DaysFromMap(state.recordByDate, getDafDayDate(new Date(), settings));
   }, [recentHistoryKey, todayStr]);
 
-  const showYesterdayNudge = useMemo(() => {
-    void recentHistoryKey;
-    if (!isToday || nudgeDismissedFor === todayStr) return false;
-    return shouldShowYesterdayNudge(
-      useAppStore.getState().recordByDate,
-      getDafDayDate(new Date(), useAppStore.getState().settings ?? {}),
-    );
-  }, [isToday, nudgeDismissedFor, recentHistoryKey, todayStr]);
-
   return {
     todayRecord,
     todayMasechet,
@@ -185,6 +175,5 @@ export function useHomeScreenData(nudgeDismissedFor: string | null) {
     eventName,
     shasProgress,
     last7Days,
-    showYesterdayNudge,
   };
 }

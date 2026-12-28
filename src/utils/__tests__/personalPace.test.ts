@@ -2,6 +2,7 @@ import type { PersonalDailyGoalRecord, PersonalTrackRecord } from '../../db/type
 import {
   deriveGoalStatus,
   findNextPersonalTarget,
+  findNextPersonalTargetAsOf,
   listPersonalUnits,
   planPersonalDay,
 } from '../personalPace';
@@ -96,6 +97,20 @@ describe('listPersonalUnits', () => {
     expect(units[0]).toEqual({ dafNum: 2, amud: 'a' });
     expect(units[1]).toEqual({ dafNum: 2, amud: 'b' });
     expect(units[units.length - 1]).toEqual({ dafNum: 64, amud: 'a' });
+  });
+});
+
+describe('findNextPersonalTargetAsOf', () => {
+  it('keeps a daf open on days before it was learned', () => {
+    const records = [record(2, 'learned', null, MASECHET)];
+    expect(findNextPersonalTargetAsOf(MASECHET, 'daf', records, '2026-11-28')).toEqual({
+      dafNum: 2,
+      amud: null,
+    });
+    expect(findNextPersonalTargetAsOf(MASECHET, 'daf', records, '2026-11-29')).toEqual({
+      dafNum: 3,
+      amud: null,
+    });
   });
 });
 

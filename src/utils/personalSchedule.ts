@@ -4,7 +4,9 @@ import { getDateStr } from './dafYomi';
 import { numberToGematria } from '../data/shas';
 import { formatPersonalTargetLabel } from './personalLabels';
 import {
+  deriveGoalStatus,
   findNextPersonalTarget,
+  findNextPersonalTargetAsOf,
   listPersonalUnits,
   type PersonalGoalTarget,
 } from './personalPace';
@@ -24,6 +26,42 @@ export type PersonalScheduleEntry =
 
 function unitIndex(units: PersonalGoalTarget[], target: PersonalGoalTarget): number {
   return units.findIndex((unit) => unit.dafNum === target.dafNum && unit.amud === target.amud);
+}
+
+function earliestGoalDateStr(goals: PersonalDailyGoalRecord[]): string | null {
+  if (goals.length === 0) return null;
+  return goals.reduce((earliest, goal) => (goal.date < earliest ? goal.date : earliest), goals[0].date);
+}
+
+function statusForTarget(
+  masechet: string,
+  unit: PersonalPaceConfig['unit'],
+  target: PersonalGoalTarget,
+  records: PersonalTrackRecord[],
+): PersonalDailyGoalRecord['status'] {
+  return deriveGoalStatus(
+    {
+      masechet,
+      unit,
+      daf_num: target.dafNum,
+      amud: target.amud,
+    },
+    records,
+  );
+}
+
+function learnEntry(
+  masechet: string,
+  unit: PersonalPaceConfig['unit'],
+  target: PersonalGoalTarget,
+  records: PersonalTrackRecord[],
+): PersonalScheduleEntry {
+  return {
+    kind: 'learn',
+    masechet,
+    target,
+    goalStatus: statusForTarget(masechet, unit, target, records),
+  };
 }
 
 export function projectPersonalSchedule(params: {
@@ -53,16 +91,20 @@ export function projectPersonalSchedule(params: {
   let cursor = next ? unitIndex(units, next) : units.length;
   if (cursor < 0) cursor = units.length;
 
-  const goalsByDate = new Map(
-    goals.filter((goal) => goal.masechet === masechet).map((goal) => [goal.date, goal]),
-  );
+  const masechetGoals = goals.filter((goal) => goal.masechet === masechet);
+  const goalsByDate = new Map(masechetGoals.map((goal) => [goal.date, goal]));
+  const earliestHistoryDateStr = earliestGoalDateStr(masechetGoals);
+  const fromDateStr = getDateStr(fromDate);
+  const lastDateStr = getDateStr(addDays(fromDate, dayCount - 1));
+  let date = fromDate;
 
-  for (let offset = 0; offset < dayCount; offset += 1) {
-    const date = addDays(fromDate, offset);
+  while (getDateStr(date) <= lastDateStr) {
     const dateStr = getDateStr(date);
+    const inRange = dateStr >= fromDateStr;
 
     if (!isPersonalStudyDay(config.studyDays, date)) {
-      result.set(dateStr, { kind: 'off' });
+      if (inRange) result.set(dateStr, { kind: 'off' });
+      date = addDays(date, 1);
       continue;
     }
 
@@ -72,37 +114,50 @@ export function projectPersonalSchedule(params: {
         dafNum: existingGoal.daf_num,
         amud: existingGoal.amud,
       };
-      result.set(dateStr, {
-        kind: 'learn',
-        masechet,
-        target,
-        goalStatus: existingGoal.status,
-      });
+      if (inRange) {
+        result.set(dateStr, learnEntry(masechet, existingGoal.unit, target, records));
+      }
       if (dateStr >= todayStr) {
         const idx = unitIndex(units, target);
         if (idx >= cursor) cursor = idx + 1;
       }
+      date = addDays(date, 1);
       continue;
     }
 
     if (dateStr < todayStr) {
-      result.set(dateStr, { kind: 'empty' });
+      if (earliestHistoryDateStr && dateStr >= earliestHistoryDateStr) {
+        const target = findNextPersonalTargetAsOf(masechet, config.unit, records, dateStr);
+        if (inRange) {
+          result.set(
+            dateStr,
+            target ? learnEntry(masechet, config.unit, target, records) : { kind: 'done' },
+          );
+        }
+      } else if (inRange) {
+        result.set(dateStr, { kind: 'empty' });
+      }
+      date = addDays(date, 1);
       continue;
     }
 
     if (cursor >= units.length) {
-      result.set(dateStr, { kind: 'done' });
+      if (inRange) result.set(dateStr, { kind: 'done' });
+      date = addDays(date, 1);
       continue;
     }
 
     const target = units[cursor];
     cursor += 1;
-    result.set(dateStr, {
-      kind: 'learn',
-      masechet,
-      target,
-      goalStatus: null,
-    });
+    if (inRange) {
+      result.set(dateStr, {
+        kind: 'learn',
+        masechet,
+        target,
+        goalStatus: null,
+      });
+    }
+    date = addDays(date, 1);
   }
 
   return result;
@@ -148,39 +203,31 @@ export function resolvePersonalCalendarDayState(
   }
 
   const dafLabel = getPersonalScheduleDafLabel(entry);
-  if (entry.goalStatus === 'done') {
-    return { learned: true, partial: false, partialAmud: null, dafLabel };
-  }
-  if (entry.goalStatus === 'partial') {
-    return {
-      learned: false,
-      partial: true,
-      partialAmud: entry.target.amud,
-      dafLabel,
-    };
-  }
-
   const record = records instanceof Map
     ? records.get(`${entry.masechet}_${entry.target.dafNum}`)
     : records.find(
         (item) => item.masechet === entry.masechet && item.daf_num === entry.target.dafNum,
       );
-  if (!record) {
-    return { learned: false, partial: false, partialAmud: null, dafLabel };
-  }
-  if (record.status === 'learned') {
+  const status = deriveGoalStatus(
+    {
+      masechet: entry.masechet,
+      unit: entry.target.amud ? 'amud' : 'daf',
+      daf_num: entry.target.dafNum,
+      amud: entry.target.amud,
+    },
+    record ? [record] : [],
+  );
+
+  if (status === 'done') {
     return { learned: true, partial: false, partialAmud: null, dafLabel };
   }
-  if (entry.target.amud) {
-    if (record.status === 'partial' && record.amud === entry.target.amud) {
-      return { learned: true, partial: false, partialAmud: null, dafLabel };
-    }
-    return { learned: false, partial: false, partialAmud: null, dafLabel };
+  if (status === 'partial') {
+    return {
+      learned: false,
+      partial: true,
+      partialAmud: record?.amud ?? entry.target.amud,
+      dafLabel,
+    };
   }
-  return {
-    learned: false,
-    partial: record.status === 'partial',
-    partialAmud: record.amud ?? null,
-    dafLabel,
-  };
+  return { learned: false, partial: false, partialAmud: null, dafLabel };
 }
