@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { Theme } from '../../theme';
 
 export const createCatchUpModalStyles = (theme: Theme) =>
@@ -76,6 +76,15 @@ export const createCatchUpModalStyles = (theme: Theme) =>
       fontSize: 12,
       fontWeight: '800',
       color: theme.colors.accent,
+    },
+    sectionHeader: {
+      fontSize: 12,
+      fontWeight: '800',
+      color: theme.colors.textSecondary,
+      marginTop: 4,
+      marginBottom: 2,
+      textAlign: Platform.OS === 'web' ? 'right' : 'left',
+      writingDirection: 'rtl',
     },
     list: {
       maxHeight: 260,

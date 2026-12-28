@@ -8,12 +8,14 @@ type YesterdayNudgeProps = {
   onMarkYesterday: () => void;
   onOpenYesterday: () => void;
   onDismiss: () => void;
+  title?: string;
 };
 
 export default function YesterdayNudge({
   onMarkYesterday,
   onOpenYesterday,
   onDismiss,
+  title = 'שכחת לסמן אתמול?',
 }: YesterdayNudgeProps) {
   const theme = useTheme();
   const styles = useMemo(() => createYesterdayNudgeStyles(theme), [theme]);
@@ -25,10 +27,10 @@ export default function YesterdayNudge({
         onPress={onOpenYesterday}
         activeOpacity={0.8}
         accessibilityRole="button"
-        accessibilityLabel="עבור לדף של אתמול"
+        accessibilityLabel={title}
       >
         <Ionicons name="alert-circle-outline" size={18} color={theme.colors.accent} />
-        <Text style={styles.title}>שכחת לסמן אתמול?</Text>
+        <Text style={styles.title}>{title}</Text>
       </TouchableOpacity>
       <TouchableOpacity
         style={styles.markBtn}

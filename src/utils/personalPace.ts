@@ -5,6 +5,7 @@ import type {
 } from '../db/types';
 import type { PersonalPaceConfig, PersonalPaceUnit } from './personalPaceConfig';
 import { daysUntilNextStudyDay, isPersonalStudyDay } from './personalStudyDays';
+import { getDateStr } from './dafYomi';
 import { getMasechetDafim, isAmudAvailable } from './shas';
 
 export type PersonalGoalTarget = {
@@ -48,6 +49,24 @@ function isTargetLearned(
   return target.amud !== null && record.status === 'partial' && record.amud === target.amud;
 }
 
+function recordDateStr(learnedAt: string | undefined): string | null {
+  if (!learnedAt) return null;
+  if (/^\d{4}-\d{2}-\d{2}/.test(learnedAt)) return learnedAt.slice(0, 10);
+  const parsed = new Date(learnedAt);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return getDateStr(parsed);
+}
+
+function isTargetLearnedAsOf(
+  target: PersonalGoalTarget,
+  record: PersonalTrackRecord | undefined,
+  dateStr: string,
+): boolean {
+  if (!isTargetLearned(target, record) || !record) return false;
+  const learnedDateStr = recordDateStr(record.learnedAt);
+  return learnedDateStr == null || learnedDateStr <= dateStr;
+}
+
 function hasStopPoint(record: PersonalTrackRecord | undefined): boolean {
   return Boolean(record?.stop_point?.trim());
 }
@@ -73,6 +92,21 @@ export function findNextPersonalTarget(
   const byDaf = indexRecordsByDaf(masechet, records);
   for (const target of listPersonalUnits(masechet, unit)) {
     if (!isTargetLearned(target, byDaf.get(target.dafNum))) {
+      return target;
+    }
+  }
+  return null;
+}
+
+export function findNextPersonalTargetAsOf(
+  masechet: string,
+  unit: PersonalPaceUnit,
+  records: PersonalTrackRecord[],
+  dateStr: string,
+): PersonalGoalTarget | null {
+  const byDaf = indexRecordsByDaf(masechet, records);
+  for (const target of listPersonalUnits(masechet, unit)) {
+    if (!isTargetLearnedAsOf(target, byDaf.get(target.dafNum), dateStr)) {
       return target;
     }
   }

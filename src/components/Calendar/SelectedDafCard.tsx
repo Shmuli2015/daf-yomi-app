@@ -4,6 +4,7 @@ import { HDate } from '@hebcal/core';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme';
 import { useAppStore } from '../../store/useAppStore';
+import CatchUpPromptCard from './CatchUpPromptCard';
 import { createSelectedDafCardStyles } from './SelectedDafCard.styles';
 import { kinnimTamidCalendarDisplay } from '../../utils/mishnahOnlySefaria';
 import { getHebrewDayEventInfo } from '../../utils/hebrewCalendarEvents';
@@ -31,6 +32,7 @@ interface SelectedDafCardProps {
   onNextDay?: () => void;
   onCatchUp?: () => void;
   missedCount?: number;
+  catchUpNoun?: string;
 }
 
 export default function SelectedDafCard({
@@ -47,6 +49,7 @@ export default function SelectedDafCard({
   onNextDay,
   onCatchUp,
   missedCount = 0,
+  catchUpNoun = 'דפים',
 }: SelectedDafCardProps) {
   const theme = useTheme();
   const styles = useMemo(() => createSelectedDafCardStyles(theme), [theme]);
@@ -179,30 +182,11 @@ export default function SelectedDafCard({
         </TouchableOpacity>
 
         {missedCount > 0 && onCatchUp ? (
-          <TouchableOpacity
-            onPress={onCatchUp}
-            activeOpacity={0.85}
-            style={styles.catchUpCard}
-          >
-            <View style={styles.catchUpRight}>
-              <View style={styles.catchUpIconWrapper}>
-                <Ionicons name="flash" size={16} color={theme.colors.accent} />
-              </View>
-              <View style={styles.catchUpTextCol}>
-                <Text style={styles.catchUpTitle}>
-                  ישנם {missedCount} דפים להשלמה
-                </Text>
-                <Text style={styles.catchUpSubtitle}>
-                  דפים קודמים שטרם סומנו
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.catchUpActionBadge}>
-              <Text style={styles.catchUpActionText}>השלם כעת</Text>
-              <Ionicons name="chevron-back" size={14} color={theme.colors.accent} />
-            </View>
-          </TouchableOpacity>
+          <CatchUpPromptCard
+            missedCount={missedCount}
+            noun={catchUpNoun}
+            onCatchUp={onCatchUp}
+          />
         ) : null}
 
         <TouchableOpacity

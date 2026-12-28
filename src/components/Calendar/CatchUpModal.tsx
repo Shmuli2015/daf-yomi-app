@@ -3,20 +3,21 @@ import { View, Text, TouchableOpacity, FlatList } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import BottomSheetModal from '../BottomSheetModal';
 import { useTheme } from '../../theme';
+import { formatCatchUpConfirmLabel } from '../../utils/catchUpCopy';
+import { buildCatchUpListRows, defaultCatchUpSelectedDates } from '../../utils/catchUpSelection';
+import type { CatchUpItem, CatchUpListRow } from '../../utils/catchUpTypes';
+import CatchUpListItem from './CatchUpListItem';
+import CatchUpSectionHeader from './CatchUpSectionHeader';
 import { createCatchUpModalStyles } from './CatchUpModal.styles';
 
-export interface CatchUpItem {
-  dateStr: string;
-  masechet: string;
-  daf: string;
-  hebDateStr: string;
-}
+export type { CatchUpItem };
 
 interface CatchUpModalProps {
   visible: boolean;
   onClose: () => void;
   items: CatchUpItem[];
   onConfirm: (selectedItems: CatchUpItem[]) => void;
+  confirmNoun?: string;
 }
 
 export default function CatchUpModal({
@@ -24,15 +25,17 @@ export default function CatchUpModal({
   onClose,
   items,
   onConfirm,
+  confirmNoun = 'דפים',
 }: CatchUpModalProps) {
   const theme = useTheme();
   const styles = useMemo(() => createCatchUpModalStyles(theme), [theme]);
+  const rows = useMemo(() => buildCatchUpListRows(items), [items]);
 
   const [selectedDates, setSelectedDates] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (visible) {
-      setSelectedDates(new Set(items.map((i) => i.dateStr)));
+      setSelectedDates(new Set(defaultCatchUpSelectedDates(items)));
     }
   }, [visible, items]);
 
@@ -49,34 +52,19 @@ export default function CatchUpModal({
   }, []);
 
   const renderItem = useCallback(
-    ({ item }: { item: CatchUpItem }) => {
-      const isChecked = selectedDates.has(item.dateStr);
+    ({ item }: { item: CatchUpListRow }) => {
+      if (item.type === 'header') {
+        return <CatchUpSectionHeader title={item.title} />;
+      }
       return (
-        <TouchableOpacity
-          onPress={() => toggleItem(item.dateStr)}
-          style={[styles.itemRow, isChecked && styles.itemRowSelected]}
-          activeOpacity={0.75}
-        >
-          <View style={styles.itemRight}>
-            <Ionicons
-              name={isChecked ? 'checkbox' : 'square-outline'}
-              size={22}
-              color={isChecked ? theme.colors.accent : theme.colors.textMuted}
-            />
-            <View style={styles.itemTextContainer}>
-              <Text style={[styles.itemTitle, isChecked && styles.itemTitleSelected]}>
-                {item.masechet} {item.daf}
-              </Text>
-              <Text style={styles.itemHebDate}>{item.hebDateStr}</Text>
-            </View>
-          </View>
-          <View style={styles.itemLeftBadge}>
-            <Text style={styles.itemBadgeText}>יומי</Text>
-          </View>
-        </TouchableOpacity>
+        <CatchUpListItem
+          item={item.item}
+          isChecked={selectedDates.has(item.item.dateStr)}
+          onToggle={toggleItem}
+        />
       );
     },
-    [selectedDates, styles, theme.colors.accent, theme.colors.textMuted, toggleItem],
+    [selectedDates, toggleItem],
   );
 
   const selectAll = () => {
@@ -108,7 +96,7 @@ export default function CatchUpModal({
             </View>
             <View>
               <Text style={styles.title}>השלמת פערים</Text>
-              <Text style={styles.subtitle}>בחר את הדפים שלמדת כדי לסמנם יחד</Text>
+              <Text style={styles.subtitle}>ימים חלקיים נשארים חלקיים אלא אם תבחר אותם</Text>
             </View>
           </View>
 
@@ -125,7 +113,7 @@ export default function CatchUpModal({
 
         <View style={styles.actionBar}>
           <Text style={styles.countSummary}>
-            נבחרו {selectedCount} מתוך {items.length} דפים
+            נבחרו {selectedCount} מתוך {items.length}
           </Text>
           <TouchableOpacity
             onPress={allSelected ? deselectAll : selectAll}
@@ -139,8 +127,8 @@ export default function CatchUpModal({
         </View>
 
         <FlatList
-          data={items}
-          keyExtractor={(item) => item.dateStr}
+          data={rows}
+          keyExtractor={(item) => item.key}
           renderItem={renderItem}
           style={styles.list}
           contentContainerStyle={styles.listContent}
@@ -160,7 +148,7 @@ export default function CatchUpModal({
           >
             <Ionicons name="checkmark-circle" size={20} color={theme.colors.white} />
             <Text style={styles.confirmBtnText}>
-              סמן {selectedCount} דפים כנלמדים
+              {formatCatchUpConfirmLabel(selectedCount, confirmNoun)}
             </Text>
           </TouchableOpacity>
         </View>

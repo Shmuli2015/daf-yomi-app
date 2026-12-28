@@ -13,8 +13,12 @@ import PersonalHomeHeader from '../components/PersonalHome/PersonalHomeHeader';
 import PersonalDayCard from '../components/PersonalHome/PersonalDayCard';
 import PersonalNextMasechetBanner from '../components/PersonalHome/PersonalNextMasechetBanner';
 import PersonalOnlyHomeModals from '../components/PersonalHome/PersonalOnlyHomeModals';
+import YesterdayNudge from '../components/Home/YesterdayNudge';
+import HomeCatchUpNudge from '../components/Home/HomeCatchUpNudge';
+import CatchUpModal from '../components/Calendar/CatchUpModal';
 import { createHomeScreenStyles } from '../components/Home/homeScreen.styles';
 import { usePersonalOnlyHome } from '../hooks/usePersonalOnlyHome';
+import { useHomeCatchUp } from '../hooks/useHomeCatchUp';
 import { useAppStore } from '../store/useAppStore';
 import { useTheme } from '../theme';
 import type { MainTabParamList } from '../navigation/types';
@@ -31,6 +35,13 @@ export default function PersonalOnlyHomeScreen({ navigation }: PersonalOnlyHomeS
   const togglePersonalDafLearned = useAppStore((state) => state.togglePersonalDafLearned);
   const home = usePersonalOnlyHome(navigation);
   const { modals } = home;
+  const catchUp = useHomeCatchUp({
+    mode: 'personal',
+    isToday: true,
+    todayStr: home.dateStr,
+    nudgeDismissedFor: modals.nudgeDismissedFor,
+    setShowConfetti: home.setShowConfetti,
+  });
 
   if (!home.isAppReady || !home.plan) {
     return <View style={styles.loading} />;
@@ -46,6 +57,24 @@ export default function PersonalOnlyHomeScreen({ navigation }: PersonalOnlyHomeS
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
+          {catchUp.showYesterdayNudge && (
+            <YesterdayNudge
+              title={catchUp.yesterdayNudgeTitle}
+              onMarkYesterday={catchUp.handleMarkPreviousStudyDay}
+              onOpenYesterday={() => navigation.navigate('Calendar')}
+              onDismiss={() => modals.dismissNudgeForDay(home.dateStr)}
+            />
+          )}
+
+          {catchUp.showCatchUpBanner && (
+            <HomeCatchUpNudge
+              count={catchUp.catchUpBannerCount}
+              noun={catchUp.catchUpNoun}
+              onOpenCatchUp={() => catchUp.setShowCatchUpModal(true)}
+              onDismiss={() => modals.dismissNudgeForDay(home.dateStr)}
+            />
+          )}
+
           <PersonalHomeHeader
             hebrewDateStr={home.hebrewDateStr}
             gregorianDateStr={home.gregorianDateStr}
@@ -135,6 +164,14 @@ export default function PersonalOnlyHomeScreen({ navigation }: PersonalOnlyHomeS
         showUnmarkConfirm={home.showUnmarkConfirm}
         onConfirmUnmark={home.handleConfirmUnmark}
         onCancelUnmark={home.handleCancelUnmark}
+      />
+
+      <CatchUpModal
+        visible={catchUp.showCatchUpModal}
+        items={catchUp.catchUpItems}
+        onConfirm={catchUp.handleCatchUpConfirm}
+        onClose={() => catchUp.setShowCatchUpModal(false)}
+        confirmNoun={catchUp.catchUpNoun}
       />
 
       <HomeConfettiOverlay visible={home.showConfetti} onAnimationEnd={home.handleConfettiEnd} />

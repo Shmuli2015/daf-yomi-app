@@ -58,9 +58,18 @@ describe('buildPersonalLast7Days', () => {
     const today = new Date(2026, 10, 29, 12);
     const goals = [
       { date: '2026-11-29', masechet: 'Berachot', unit: 'daf' as const, daf_num: 2, amud: null, status: 'done' as const, completedAt: 'x' },
-      { date: '2026-11-26', masechet: 'Berachot', unit: 'daf' as const, daf_num: 2, amud: null, status: 'partial' as const, completedAt: null },
+      { date: '2026-11-26', masechet: 'Berachot', unit: 'daf' as const, daf_num: 3, amud: null, status: 'partial' as const, completedAt: null },
     ];
-    const days = buildPersonalLast7Days(goals, today, 'sunToThu');
+    const days = buildPersonalLast7Days(
+      goals,
+      today,
+      { unit: 'daf', studyDays: 'sunToThu' },
+      [
+        { masechet: 'Berachot', daf_num: 2, status: 'learned', amud: null, stop_point: null, learnedAt: '2026-11-29' },
+        { masechet: 'Berachot', daf_num: 3, status: 'partial', amud: 'a', stop_point: null, learnedAt: '2026-11-26' },
+      ],
+      'Berachot',
+    );
     expect(days).toHaveLength(7);
     expect(days[6].status).toBe('learned');
     expect(days[6].isToday).toBe(true);
@@ -68,6 +77,23 @@ describe('buildPersonalLast7Days', () => {
     expect(days[5].status).toBe('rest');
     expect(days[4].status).toBe('rest');
     expect(days[2].status).toBe('missed');
+  });
+
+  it('marks a previously partial day as learned after the daf is completed', () => {
+    const today = new Date(2026, 10, 29, 12);
+    const goals = [
+      { date: '2026-11-26', masechet: 'Berachot', unit: 'daf' as const, daf_num: 2, amud: null, status: 'partial' as const, completedAt: null },
+      { date: '2026-11-29', masechet: 'Berachot', unit: 'daf' as const, daf_num: 2, amud: null, status: 'done' as const, completedAt: 'x' },
+    ];
+    const days = buildPersonalLast7Days(
+      goals,
+      today,
+      { unit: 'daf', studyDays: 'everyDay' },
+      [{ masechet: 'Berachot', daf_num: 2, status: 'learned', amud: null, stop_point: null, learnedAt: '2026-11-29' }],
+      'Berachot',
+    );
+    expect(days[3].status).toBe('learned');
+    expect(days[6].status).toBe('learned');
   });
 });
 

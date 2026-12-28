@@ -42,6 +42,7 @@ export default function HebrewCalendar() {
     personalTrackRecords,
     personalDailyGoals,
   } = useCalendarData();
+  const catchUpNoun = isPersonalOnly ? 'יעדים' : 'דפים';
 
   const {
     currentHDate,
@@ -110,6 +111,9 @@ export default function HebrewCalendar() {
     isPersonalOnly,
     personalConfig,
     personalSchedule,
+    personalMasechetEn,
+    personalTrackRecords,
+    personalDailyGoals,
   });
   const confettiVisible = useAllowConfetti(showConfetti, setShowConfetti);
 
@@ -232,8 +236,9 @@ export default function HebrewCalendar() {
         onOpenTzuratHadaf={selectedDafInfo ? handleOpenTzuratHadaf : undefined}
         onPrevDay={handlePrevDay}
         onNextDay={handleNextDay}
-        onCatchUp={isPersonalOnly ? undefined : () => setShowCatchUpModal(true)}
-        missedCount={isPersonalOnly ? 0 : missedDaysUpToSelected.length}
+        onCatchUp={() => setShowCatchUpModal(true)}
+        missedCount={missedDaysUpToSelected.length}
+        catchUpNoun={catchUpNoun}
       />
 
       <MonthYearPickerModal
@@ -270,6 +275,7 @@ export default function HebrewCalendar() {
         items={missedDaysUpToSelected}
         onConfirm={handleCatchUpConfirm}
         onClose={() => setShowCatchUpModal(false)}
+        confirmNoun={catchUpNoun}
       />
 
       {confettiVisible && (

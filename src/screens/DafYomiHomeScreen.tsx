@@ -8,6 +8,8 @@ import HomeContent from '../components/HomeContent';
 import PersonalTrackSection from '../components/PersonalTrack/PersonalTrackSection';
 import ScreenTopGradient from '../components/ScreenTopGradient';
 import YesterdayNudge from '../components/Home/YesterdayNudge';
+import HomeCatchUpNudge from '../components/Home/HomeCatchUpNudge';
+import CatchUpModal from '../components/Calendar/CatchUpModal';
 import HomeModals from '../components/Home/HomeModals';
 import HomeConfettiOverlay from '../components/Home/HomeConfettiOverlay';
 import HomeDailyQuoteCard from '../components/Home/HomeDailyQuoteCard';
@@ -21,6 +23,7 @@ import { useHomeMarking } from '../hooks/useHomeMarking';
 import { useHomeScreenModals } from '../hooks/useHomeScreenModals';
 import { useHomeScreenData } from '../hooks/useHomeScreenData';
 import { useHomeScreenActions } from '../hooks/useHomeScreenActions';
+import { useHomeCatchUp } from '../hooks/useHomeCatchUp';
 import { useTheme } from '../theme';
 import type { MainTabParamList } from '../navigation/types';
 
@@ -93,8 +96,7 @@ export default function DafYomiHomeScreen({ navigation }: DafYomiHomeScreenProps
     eventName,
     shasProgress,
     last7Days,
-    showYesterdayNudge,
-  } = useHomeScreenData(nudgeDismissedFor);
+  } = useHomeScreenData();
 
   const {
     handleToggle,
@@ -154,6 +156,23 @@ export default function DafYomiHomeScreen({ navigation }: DafYomiHomeScreenProps
     setShowConfetti,
   });
 
+  const {
+    catchUpItems,
+    catchUpNoun,
+    showYesterdayNudge,
+    showCatchUpBanner,
+    catchUpBannerCount,
+    showCatchUpModal,
+    setShowCatchUpModal,
+    handleCatchUpConfirm,
+  } = useHomeCatchUp({
+    mode: 'dafYomi',
+    isToday,
+    todayStr,
+    nudgeDismissedFor,
+    setShowConfetti,
+  });
+
   const upcomingMasechet = useMemo(() => {
     void todayStr;
     return getUpcomingMasechetInfo(new Date(), 6);
@@ -177,6 +196,15 @@ export default function DafYomiHomeScreen({ navigation }: DafYomiHomeScreenProps
             <YesterdayNudge
               onMarkYesterday={handleMarkYesterday}
               onOpenYesterday={handleOpenYesterday}
+              onDismiss={handleDismissNudge}
+            />
+          )}
+
+          {showCatchUpBanner && (
+            <HomeCatchUpNudge
+              count={catchUpBannerCount}
+              noun={catchUpNoun}
+              onOpenCatchUp={() => setShowCatchUpModal(true)}
               onDismiss={handleDismissNudge}
             />
           )}
@@ -284,6 +312,14 @@ export default function DafYomiHomeScreen({ navigation }: DafYomiHomeScreenProps
         onCloseGuide={closeGuide}
         onCloseSiyum={closeSiyum}
         onCloseShasSiyum={closeShasSiyum}
+      />
+
+      <CatchUpModal
+        visible={showCatchUpModal}
+        items={catchUpItems}
+        onConfirm={handleCatchUpConfirm}
+        onClose={() => setShowCatchUpModal(false)}
+        confirmNoun={catchUpNoun}
       />
 
       <HomeConfettiOverlay visible={showConfetti} onAnimationEnd={handleConfettiEnd} />

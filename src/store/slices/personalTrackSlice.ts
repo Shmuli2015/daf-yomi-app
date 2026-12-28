@@ -332,5 +332,59 @@ export const createPersonalTrackSlice: AppSliceCreator<PersonalTrackSlice> = (
     );
     get().refreshPersonalTrack(masechetEn);
   },
+
+  batchCompletePersonalCatchUp: (items) => {
+    if (!isPersonalTrackEnabled(get().settings) || items.length === 0) return;
+    let records = get().personalTrackRecords;
+    const updates: Array<{
+      masechet: string;
+      dafNum: number;
+      status: 'learned' | 'partial';
+      amud: 'a' | 'b' | null;
+    }> = [];
+    const completedAt = new Date().toISOString();
+
+    for (const item of items) {
+      const existing = records.find(
+        (record) => record.masechet === item.masechetEn && record.daf_num === item.dafNum,
+      );
+      const resolved = item.amud
+        ? resolvePersonalAmudProgress({
+            masechet: item.masechetEn,
+            dafNum: item.dafNum,
+            existing,
+            amud: item.amud,
+          })
+        : { status: 'learned' as const, amud: null };
+      updates.push({
+        masechet: item.masechetEn,
+        dafNum: item.dafNum,
+        status: resolved.status,
+        amud: resolved.amud,
+      });
+      records = patchPersonalTrackRecordsList(
+        records,
+        item.masechetEn,
+        item.dafNum,
+        resolved.status,
+        resolved.amud,
+        resolved.status === 'learned' ? null : undefined,
+      );
+      upsertPersonalDailyGoal({
+        date: item.dateStr,
+        masechet: item.masechetEn,
+        unit: item.unit,
+        daf_num: item.dafNum,
+        amud: item.amud,
+        status: 'done',
+        completedAt,
+      });
+    }
+
+    batchUpdatePersonalTrackRecords(updates);
+    get().refreshPersonalTrack();
+    get().refreshPersonalDailyGoals();
+    rescheduleRemindersIfPersonalOnly(get().settings);
+  },
   };
 };

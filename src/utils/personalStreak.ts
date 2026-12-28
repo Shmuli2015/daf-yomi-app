@@ -1,6 +1,7 @@
-import type { PersonalDailyGoalRecord } from '../db/types';
+import type { PersonalDailyGoalRecord, PersonalTrackRecord } from '../db/types';
 import { getDateStr } from './dafYomi';
-import type { PersonalStudyDays } from './personalPaceConfig';
+import { findEarliestPersonalGoalDateStr, resolvePersonalDayGoal } from './personalGoalHistory';
+import type { PersonalPaceConfig } from './personalPaceConfig';
 import { isPersonalStudyDay } from './personalStudyDays';
 
 function parseDateStr(dateStr: string): Date {
@@ -15,12 +16,13 @@ function previousDay(date: Date): Date {
 export function calculatePersonalStreak(
   goals: PersonalDailyGoalRecord[],
   todayStr: string,
-  studyDays: PersonalStudyDays,
+  config: PersonalPaceConfig,
+  records: PersonalTrackRecord[] = [],
+  masechet: string | null = null,
 ): number {
   if (goals.length === 0) return 0;
 
-  const statusByDate = new Map(goals.map((goal) => [goal.date, goal.status]));
-  const earliestDate = goals.reduce(
+  const earliestDate = findEarliestPersonalGoalDateStr(goals, masechet) ?? goals.reduce(
     (earliest, goal) => (goal.date < earliest ? goal.date : earliest),
     goals[0].date,
   );
@@ -33,8 +35,18 @@ export function calculatePersonalStreak(
     const cursorStr = getDateStr(cursor);
     if (cursorStr < earliestDate) break;
 
-    if (isPersonalStudyDay(studyDays, cursor)) {
-      const status = statusByDate.get(cursorStr);
+    if (isPersonalStudyDay(config.studyDays, cursor)) {
+      const resolved = masechet
+        ? resolvePersonalDayGoal({
+            dateStr: cursorStr,
+            masechet,
+            config,
+            records,
+            goals,
+            todayStr,
+          })
+        : null;
+      const status = resolved?.status ?? goals.find((goal) => goal.date === cursorStr)?.status;
       if (status === 'done') {
         streak += 1;
       } else if (status !== 'partial' && cursorStr !== todayStr) {

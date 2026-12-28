@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native
 import { HDate } from '@hebcal/core';
 import { Ionicons } from '@expo/vector-icons';
 import SelectedDafCard from './SelectedDafCard';
+import CatchUpPromptCard from './CatchUpPromptCard';
 import { useTheme } from '../../theme';
 import BottomSheetModal from '../BottomSheetModal';
 
@@ -30,6 +31,7 @@ interface DafDetailModalProps {
   onNextDay?: () => void;
   onCatchUp?: () => void;
   missedCount?: number;
+  catchUpNoun?: string;
 }
 
 export default function DafDetailModal({
@@ -49,6 +51,7 @@ export default function DafDetailModal({
   onNextDay,
   onCatchUp,
   missedCount = 0,
+  catchUpNoun = 'דפים',
 }: DafDetailModalProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -82,9 +85,19 @@ export default function DafDetailModal({
             onNextDay={onNextDay}
             onCatchUp={onCatchUp}
             missedCount={missedCount}
+            catchUpNoun={catchUpNoun}
           />
         ) : emptyMessage ? (
-          <Text style={styles.emptyMessage}>{emptyMessage}</Text>
+          <View>
+            <Text style={styles.emptyMessage}>{emptyMessage}</Text>
+            {missedCount > 0 && onCatchUp ? (
+              <CatchUpPromptCard
+                missedCount={missedCount}
+                noun={catchUpNoun}
+                onCatchUp={onCatchUp}
+              />
+            ) : null}
+          </View>
         ) : null}
       </View>
     </BottomSheetModal>
