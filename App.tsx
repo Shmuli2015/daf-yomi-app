@@ -10,6 +10,8 @@ import { useAppInitialization } from './src/hooks/useAppInitialization';
 import { useAutoBackup } from './src/hooks/useAutoBackup';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import SplashScreen from './src/components/SplashScreen';
+import AppInitErrorScreen from './src/components/AppInitErrorScreen';
+import AppProgressLoadBanner from './src/components/AppProgressLoadBanner';
 import { ThemeProvider, ThemeMode, resolveThemeScheme, getNavigationThemeColors } from './src/theme';
 
 import SystemChromeThemeSync from './src/components/SystemChromeThemeSync';
@@ -53,11 +55,20 @@ if (!isExpoGo) {
 }
 
 function App() {
-  const { isReady, showSplash, onSplashFinish } = useAppInitialization();
-  useAutoBackup(isReady);
+  const {
+    isReady,
+    showSplash,
+    initError,
+    progressLoadFailed,
+    onSplashFinish,
+    retryInitialization,
+    retryProgressLoad,
+  } = useAppInitialization();
+  const appReady = isReady && !initError;
+  useAutoBackup(appReady);
   const themeMode = (useAppStore(state => state.settings?.theme_mode) || 'system') as ThemeMode;
   const systemScheme = (useColorScheme() || 'dark') as 'dark' | 'light';
-  useNotificationsSetup();
+  useNotificationsSetup(appReady);
 
   const isDark = resolveThemeScheme(themeMode, systemScheme) === 'dark';
   const resolvedNavigationTheme = useMemo(() => {
@@ -78,9 +89,16 @@ function App() {
         <AppErrorBoundary>
           <SystemChromeThemeSync themeMode={themeMode} />
           <AppUpdateProvider>
-            <NavigationContainer ref={navigationRef} theme={resolvedNavigationTheme}>
-              <RootNavigator />
-            </NavigationContainer>
+            {initError ? (
+              showSplash ? null : <AppInitErrorScreen onRetry={retryInitialization} />
+            ) : (
+              <NavigationContainer ref={navigationRef} theme={resolvedNavigationTheme}>
+                <RootNavigator />
+              </NavigationContainer>
+            )}
+            {progressLoadFailed && !initError && !showSplash && (
+              <AppProgressLoadBanner onRetry={retryProgressLoad} />
+            )}
             {showSplash && (
               <SplashScreen isReady={isReady} onFinish={onSplashFinish} />
             )}

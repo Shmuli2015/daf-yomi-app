@@ -28,9 +28,6 @@ export function initDB() {
   ensureWalMode();
 
   const currentVersion = readUserVersion();
-  if (currentVersion >= CURRENT_SCHEMA_VERSION) {
-    return;
-  }
 
   db.execSync(`
     CREATE TABLE IF NOT EXISTS daily_daf (

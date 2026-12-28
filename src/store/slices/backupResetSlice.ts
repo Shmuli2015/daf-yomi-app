@@ -17,8 +17,6 @@ import {
   reminderModeFromSettings,
   schedulesForReminderSettings,
 } from '../../utils/reminderSchedule';
-import { rescheduleStudyReminders } from '../../utils/rescheduleStudyReminders';
-import { isPersonalOnlyMode } from '../../utils/studyFocusMode';
 import { historySlice } from '../storeHelpers';
 import type { AppSliceCreator, BackupResetSlice } from '../types';
 
@@ -27,16 +25,12 @@ export const createBackupResetSlice: AppSliceCreator<BackupResetSlice> = (
   get,
 ) => ({
   importBackup: (data, mode) => {
-    const wasPersonalOnly = isPersonalOnlyMode(get().settings);
     importFullBackupTransaction(data, mode);
     get().refreshSettings();
     get().refreshPersonalTrack();
     get().refreshHistory();
     get().refreshCompletedCyclesCount();
     set({ personalDailyGoals: getPersonalDailyGoals() });
-    if (wasPersonalOnly !== isPersonalOnlyMode(get().settings) && mode !== 'replace') {
-      void rescheduleStudyReminders();
-    }
   },
 
   resetDafYomiState: () => {

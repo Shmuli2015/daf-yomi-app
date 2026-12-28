@@ -27,6 +27,7 @@ import { getPrimaryPersonalMasechet } from '../utils/personalReminders';
 import { isPersonalOnlyMode } from '../utils/studyFocusMode';
 
 import { captureException } from '../services/sentry';
+import { hasScheduledStudyReminder } from '../utils/scheduledStudyReminder';
 
 const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 const SCHEDULE_MARKER = `${FileSystem.documentDirectory ?? ''}notification-schedule.json`;
@@ -69,15 +70,6 @@ function reminderSignature(settings: ReturnType<typeof getSettings>): string {
   });
 }
 
-async function hasScheduledStudyReminder(): Promise<boolean> {
-  try {
-    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
-    return scheduled.length > 0;
-  } catch {
-    return true;
-  }
-}
-
 async function wasScheduledToday(signature: string): Promise<boolean> {
   try {
     const info = await FileSystem.getInfoAsync(SCHEDULE_MARKER);
@@ -107,11 +99,14 @@ async function markScheduledToday(signature: string): Promise<void> {
   }
 }
 
-export function useNotificationsSetup() {
+export function useNotificationsSetup(enabled: boolean) {
   const responseSubRef = useRef<EventSubscription | undefined>(undefined);
   const receivedSubRef = useRef<EventSubscription | undefined>(undefined);
 
   useEffect(() => {
+    if (!enabled) {
+      return;
+    }
     let cancelled = false;
 
     const onResponse = (response: Notifications.NotificationResponse) => {
@@ -244,5 +239,5 @@ export function useNotificationsSetup() {
       receivedSubRef.current?.remove();
       receivedSubRef.current = undefined;
     };
-  }, []);
+  }, [enabled]);
 }

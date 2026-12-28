@@ -1,5 +1,6 @@
 const mockScheduleNotifications = jest.fn(async () => 0);
 const mockCaptureException = jest.fn();
+const mockGetSettings = jest.fn();
 
 jest.mock('expo-notifications', () => ({
   scheduleNotificationAsync: jest.fn(),
@@ -17,6 +18,7 @@ jest.mock('../../services/sentry', () => ({
   captureException: mockCaptureException,
 }));
 jest.mock('../../db/database', () => ({
+  getSettings: mockGetSettings,
   getPersonalTrackRecords: jest.fn(() => []),
   getPersonalDailyGoals: jest.fn(() => []),
 }));
@@ -96,6 +98,14 @@ describe('applyImportedBackup', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockScheduleNotifications.mockResolvedValue(0);
+    mockGetSettings.mockReturnValue({
+      notification_hour: 21,
+      notification_minute: 0,
+      notifications_enabled: 1,
+      notif_mode: 'custom',
+      day_schedules: '[]',
+      notification_sound_enabled: 1,
+    });
   });
 
   it('imports before scheduling on replace', async () => {
@@ -111,6 +121,9 @@ describe('applyImportedBackup', () => {
       notif_mode: 'daily',
       day_schedules: null,
     });
+    mockGetSettings.mockReturnValue({
+      ...backup.settings,
+    });
 
     await applyImportedBackup(backup, 'replace', importBackup);
 
@@ -122,6 +135,9 @@ describe('applyImportedBackup', () => {
     const backup = backupWithSchedules({
       notif_mode: 'custom',
       day_schedules: '{not-json',
+    });
+    mockGetSettings.mockReturnValue({
+      ...backup.settings,
     });
 
     const result = await applyImportedBackup(backup, 'replace', importBackup);
@@ -175,15 +191,26 @@ describe('applyImportedBackup', () => {
     expect(result.feedback.iconName).toBe('alert-circle-outline');
   });
 
-  it('does not reschedule on merge', async () => {
+  it('reschedules reminders after merge', async () => {
     const backup = backupWithSchedules({ notif_mode: 'custom', day_schedules: '[]' });
 
     const result = await applyImportedBackup(backup, 'merge', importBackup);
 
     expect(importBackup).toHaveBeenCalledWith(backup, 'merge');
-    expect(mockScheduleNotifications).not.toHaveBeenCalled();
+    expect(mockScheduleNotifications).toHaveBeenCalled();
     expect(result.imported).toBe(true);
     expect(result.feedback).toEqual(backupImportFeedback('merge', false));
+  });
+
+  it('still reports merge success if reminder scheduling fails', async () => {
+    mockScheduleNotifications.mockRejectedValueOnce(new Error('notifications unavailable'));
+    const backup = backupWithSchedules({ notif_mode: 'custom', day_schedules: '[]' });
+
+    const result = await applyImportedBackup(backup, 'merge', importBackup);
+
+    expect(result.imported).toBe(true);
+    expect(result.feedback).toEqual(backupImportFeedback('merge', true));
+    expect(result.feedback.message).toContain('לא הצלחנו לתזמן מחדש את התזכורות');
   });
 
   it('returns failure feedback when import throws', async () => {

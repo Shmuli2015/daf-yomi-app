@@ -1,3 +1,4 @@
+import { getSettings } from '../db/database';
 import type { SettingsFeedback } from '../hooks/useSettingsFeedback';
 import type { BackupData } from '../services/backup';
 import { captureException } from '../services/sentry';
@@ -27,6 +28,16 @@ export function backupImportFeedback(
   scheduleFailed: boolean,
 ): SettingsFeedback {
   if (mode === 'merge') {
+    if (scheduleFailed) {
+      return {
+        title: 'הגיבוי יובא בהצלחה',
+        message:
+          'הנתונים מוזגו עם ההיסטוריה הקיימת. לא הצלחנו לתזמן מחדש את התזכורות. אפשר לשמור שוב את שעת התזכורת בהגדרות.',
+        iconName: 'alert-circle-outline',
+        toast: true,
+        autoCloseMs: 4500,
+      };
+    }
     return {
       title: 'הגיבוי יובא בהצלחה',
       message: 'הנתונים מוזגו עם ההיסטוריה הקיימת.',
@@ -66,21 +77,20 @@ export async function applyImportedBackup(
   }
 
   let scheduleFailed = false;
-  if (mode === 'replace') {
-    try {
-      const reminderMode = reminderModeFromSettings(backup.settings.notif_mode);
-      const osPermission = await getNotificationPermissionStatus();
-      await scheduleNotifications(
-        backup.settings.notification_hour,
-        backup.settings.notification_minute,
-        reminderMode,
-        schedulesForReminderSettings(backup.settings.day_schedules, reminderMode),
-        backup.settings.notifications_enabled === 1 && osPermission === 'granted',
-        { sound: backup.settings.notification_sound_enabled !== 0 },
-      );
-    } catch {
-      scheduleFailed = true;
-    }
+  try {
+    const settings = getSettings();
+    const reminderMode = reminderModeFromSettings(settings.notif_mode);
+    const osPermission = await getNotificationPermissionStatus();
+    await scheduleNotifications(
+      settings.notification_hour,
+      settings.notification_minute,
+      reminderMode,
+      schedulesForReminderSettings(settings.day_schedules, reminderMode),
+      settings.notifications_enabled === 1 && osPermission === 'granted',
+      { sound: settings.notification_sound_enabled !== 0 },
+    );
+  } catch {
+    scheduleFailed = true;
   }
 
   return {
