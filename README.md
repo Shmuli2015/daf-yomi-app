@@ -185,7 +185,7 @@ GitHub Actions workflows:
 | [`.github/workflows/build-android.yml`](./.github/workflows/build-android.yml) | Push to `release/**`, tags `v*.*.*`, or manual dispatch | EAS local APK (+ AAB when needed), GitHub Release, optional Google Play upload |
 | [`.github/workflows/build-debug-apk.yml`](./.github/workflows/build-debug-apk.yml) | Push to `release/**`, or manual dispatch | EAS local debug APK, sent only to Telegram |
 | [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml) | After Android release or manual dispatch | Update [`docs/latest.json`](./docs/latest.json) and deploy [GitHub Pages](https://shmuli2015.github.io/daf-yomi-app/) |
-| [`.github/workflows/promote-play-production.yml`](./.github/workflows/promote-play-production.yml) | Manual dispatch | Promote the Play alpha release to production and attach Hebrew what's new |
+| [`.github/workflows/promote-play-production.yml`](./.github/workflows/promote-play-production.yml) | Manual dispatch | Preview the Play alpha release, wait for approval, then promote it to production with Hebrew what's new |
 
 **Quality checks** (`quality.yml` via `ci.yml`): runs `tsc --noEmit`, tests, and `expo-doctor` on every PR and `master` push. Protect Master requires the PR check `quality / quality` to pass before merge. The same checks run again on `master` after merge, and before a release build. Locally: `npm run ci`.
 
@@ -195,7 +195,7 @@ GitHub Actions workflows:
 - Publishes GitHub Release `vX.Y.Z` with the APK (and AAB when built), then uploads to Play if `play_track` is not `none`.
 - On automatic pushes, Play track defaults to `alpha`. Use **Run workflow** with `play_track: none` to skip Play.
 - Alpha uploads set the Play release name to the app version so a later promotion can find it.
-- After testing, **Actions → Promote Play to Production → Run workflow** copies that alpha release to production and fills the Hebrew store notes from [`src/data/whatsNew.ts`](./src/data/whatsNew.ts). Leave the version field empty to use `package.json`.
+- After testing, **Actions → Promote Play to Production → Run workflow** from `master`. The first job previews the matching alpha release and Hebrew notes from [`src/data/whatsNew.ts`](./src/data/whatsNew.ts). Open the run **Summary**, then use **Review deployments** and **Approve and deploy** to publish. Leave the version field empty to use `package.json`. Use `dry_run` to preview only.
 - If Play fails after GitHub succeeds, the APK remains available; the job summary explains what failed.
 - Older GitHub Releases are removed so `/releases/latest` stays a single current release.
 - Requires `EXPO_TOKEN` (and `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` when uploading to Play).
@@ -213,7 +213,7 @@ GitHub Actions workflows:
 3. Install the Telegram debug APK beside the Play app. It is a separate app named **מסע דף (בדיקה)** (`com.masadaf.app.debug`), so production from Play stays installed. Keep the daily Google account out of the Play testing program so the store listing stays on production. Rebuild with **Actions → Build Debug APK**. A local fallback remains: `npm run build:apk:debug` (or a sideload preview APK with `npm run build:apk`). The local script runs `expo prebuild --clean` and Gradle, needs a JDK and the Android SDK, and regenerates `android/`, so run `npx expo prebuild --clean` again before a regular `expo run:android`.
 4. Open a pull request from `release/X.Y.Z` into `master`. GitHub blocks merge until the **CI** check `quality / quality` passes.
 5. Confirm the GitHub Release published with `{releaseApkBasename}-X.Y.Z.apk` (and `.aab` when Play was targeted), and that [GitHub Pages](https://shmuli2015.github.io/daf-yomi-app/) shows the new version.
-6. When the debug build looks right, run **Actions → Promote Play to Production**. That publishes the alpha build to the store and fills What's new. No version picker and no typing in Play Console.
+6. When the debug build looks right, run **Actions → Promote Play to Production** from `master`. Read the Summary, then approve the `play-production` deployment to publish the alpha build and fill What's new. One-time setup: **Settings → Environments → play-production → Required reviewers**, add yourself, and leave **Prevent self-review** off.
 7. Optional first verification after workflow changes: **Actions → Build Android Release → Run workflow** with `play_track: none`.
 
 ---

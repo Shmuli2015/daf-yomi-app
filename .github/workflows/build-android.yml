@@ -273,19 +273,8 @@ jobs:
           name: android-aab
           path: .
 
-      - name: Download mapping artifact
-        if: needs.gate.outputs.needs_aab == 'true' && needs.gate.outputs.play_track != 'none'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: android-mapping
-          path: .
-
       - name: Write Whats New release body
         run: node scripts/writeWhatsNewReleaseBody.js
-
-      - name: Write Play whats-new
-        if: needs.gate.outputs.needs_aab == 'true' && needs.gate.outputs.play_track != 'none'
-        run: node scripts/writePlayWhatsNew.js
 
       - name: Collect release asset paths
         id: release_files
@@ -339,49 +328,12 @@ jobs:
               echo "- AAB: \`${AAB_FILENAME}\`"
             fi
             echo "- GitHub Release: success"
+            if [ "$PLAY_TRACK" = "none" ] || [ "$NEEDS_AAB" != "true" ]; then
+              echo "- Google Play: skipped"
+            else
+              echo "- Google Play (\`${PLAY_TRACK}\`): pending"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload to Google Play (with retry)
-        id: play_upload
-        if: needs.gate.outputs.needs_aab == 'true' && needs.gate.outputs.play_track != 'none'
-        uses: ./.github/actions/upload-play-with-retry
-        with:
-          service_account_json: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-          package_name: com.masadaf.app
-          release_files: ${{ needs.gate.outputs.aab_filename }}
-          track: ${{ needs.gate.outputs.play_track }}
-          release_name: ${{ needs.gate.outputs.version }}
-          status: completed
-          whats_new_directory: play-whatsnew
-          mapping_file: mapping.txt
-
-      - name: Report Play outcome
-        if: needs.gate.outputs.needs_aab == 'true' && needs.gate.outputs.play_track != 'none'
-        env:
-          TRACK: ${{ needs.gate.outputs.play_track }}
-          TAG: ${{ needs.gate.outputs.tag }}
-          PLAY_OUTCOME: ${{ steps.play_upload.outputs.outcome }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ "$PLAY_OUTCOME" = "success" ]; then
-            echo "- Google Play (\`${TRACK}\`): success" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          MSG="GitHub Release ${TAG} was published successfully (APK available for download). Google Play upload to track ${TRACK} failed. Fix the issue and re-upload the AAB, or re-run the workflow."
-          echo "::error::${MSG}"
-          {
-            echo "- Google Play (\`${TRACK}\`): **failed**"
-            echo ""
-            echo "${MSG}"
-          } >> "$GITHUB_STEP_SUMMARY"
-          exit 1
-
-      - name: Note Play skipped
-        if: needs.gate.outputs.play_track == 'none' || needs.gate.outputs.needs_aab != 'true'
-        shell: bash
-        run: |
-          echo "- Google Play: skipped" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep only the latest releases
         shell: bash
@@ -408,3 +360,87 @@ jobs:
             echo "Deleting older release: $tag"
             gh release delete "$tag" -y || echo "Warning: failed to delete $tag"
           done < <(gh release list --limit 100 --json tagName --jq '.[].tagName')
+
+  play:
+    needs: [gate, publish]
+    if: |
+      needs.gate.outputs.should_build == 'true' &&
+      needs.gate.outputs.needs_aab == 'true' &&
+      needs.gate.outputs.play_track != 'none' &&
+      needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: google-play-edits
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+
+      - name: Require Play credentials
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${GOOGLE_PLAY_SERVICE_ACCOUNT_JSON}" ]; then
+            echo "::error::Add GOOGLE_PLAY_SERVICE_ACCOUNT_JSON to repository Actions secrets."
+            exit 1
+          fi
+
+      - name: Download AAB artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: android-aab
+          path: .
+
+      - name: Download mapping artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: android-mapping
+          path: .
+
+      - name: Write Play whats-new
+        run: node scripts/writePlayWhatsNew.js
+
+      - name: Upload to Google Play (with retry)
+        id: play_upload
+        uses: ./.github/actions/upload-play-with-retry
+        with:
+          service_account_json: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          package_name: com.masadaf.app
+          release_files: ${{ needs.gate.outputs.aab_filename }}
+          track: ${{ needs.gate.outputs.play_track }}
+          release_name: ${{ needs.gate.outputs.version }}
+          status: completed
+          whats_new_directory: play-whatsnew
+          mapping_file: mapping.txt
+
+      - name: Report Play outcome
+        env:
+          TRACK: ${{ needs.gate.outputs.play_track }}
+          TAG: ${{ needs.gate.outputs.tag }}
+          PLAY_OUTCOME: ${{ steps.play_upload.outputs.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$PLAY_OUTCOME" = "success" ]; then
+            echo "- Google Play (\`${TRACK}\`): success" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          MSG="GitHub Release ${TAG} was published successfully (APK available for download). Google Play upload to track ${TRACK} failed. Fix the issue and re-upload the AAB, or re-run the workflow."
+          echo "::error::${MSG}"
+          {
+            echo "- Google Play (\`${TRACK}\`): **failed**"
+            echo ""
+            echo "${MSG}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+

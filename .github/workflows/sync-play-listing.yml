@@ -22,7 +22,7 @@ on:
         type: boolean
 
 concurrency:
-  group: sync-play-listing
+  group: google-play-edits
   cancel-in-progress: false
 
 jobs:
