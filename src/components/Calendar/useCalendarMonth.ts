@@ -1,8 +1,8 @@
 import { useState, useMemo, useRef, useCallback } from 'react';
 import { PanResponder } from 'react-native';
+import { scheduleOnRN } from 'react-native-worklets';
 import {
   Easing,
-  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -111,7 +111,7 @@ export function useCalendarMonth({
         { duration: 85, easing: Easing.out(Easing.ease) },
         (finished) => {
           if (finished) {
-            runOnJS(applyAndEnter)();
+            scheduleOnRN(applyAndEnter);
           }
         },
       );

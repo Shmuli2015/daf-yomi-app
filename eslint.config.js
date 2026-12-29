@@ -17,6 +17,18 @@ module.exports = defineConfig([
     ],
   },
   {
+    files: ['**/*.ts', '**/*.tsx'],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: __dirname,
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-deprecated': 'error',
+    },
+  },
+  {
     rules: {
       'react-hooks/refs': 'off',
       'react-hooks/set-state-in-effect': 'off',
@@ -49,6 +61,12 @@ module.exports = defineConfig([
     files: ['**/__tests__/**/*.{ts,tsx}', '**/*.test.{ts,tsx}'],
     rules: {
       'import/first': 'off',
+    },
+  },
+  {
+    files: ['src/services/sentry.ts'],
+    rules: {
+      '@typescript-eslint/no-deprecated': 'off',
     },
   },
 ]);

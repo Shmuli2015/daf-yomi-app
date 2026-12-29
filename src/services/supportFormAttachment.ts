@@ -1,4 +1,4 @@
-import * as ImageManipulator from 'expo-image-manipulator';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import {
@@ -33,23 +33,28 @@ async function compressAttachmentUri(
   height?: number,
 ): Promise<string> {
   const longestSide = Math.max(width ?? 0, height ?? 0);
-  const actions =
-    longestSide > SUPPORT_FORM_ATTACHMENT_MAX_DIMENSION
-      ? [
-          {
-            resize:
-              (width ?? 0) >= (height ?? 0)
-                ? { width: SUPPORT_FORM_ATTACHMENT_MAX_DIMENSION }
-                : { height: SUPPORT_FORM_ATTACHMENT_MAX_DIMENSION },
-          },
-        ]
-      : [];
-
-  const manipulated = await ImageManipulator.manipulateAsync(uri, actions, {
-    compress: SUPPORT_FORM_ATTACHMENT_JPEG_QUALITY,
-    format: ImageManipulator.SaveFormat.JPEG,
-  });
-  return manipulated.uri;
+  const context = ImageManipulator.manipulate(uri);
+  try {
+    if (longestSide > SUPPORT_FORM_ATTACHMENT_MAX_DIMENSION) {
+      context.resize(
+        (width ?? 0) >= (height ?? 0)
+          ? { width: SUPPORT_FORM_ATTACHMENT_MAX_DIMENSION }
+          : { height: SUPPORT_FORM_ATTACHMENT_MAX_DIMENSION },
+      );
+    }
+    const image = await context.renderAsync();
+    try {
+      const manipulated = await image.saveAsync({
+        compress: SUPPORT_FORM_ATTACHMENT_JPEG_QUALITY,
+        format: SaveFormat.JPEG,
+      });
+      return manipulated.uri;
+    } finally {
+      image.release();
+    }
+  } finally {
+    context.release();
+  }
 }
 
 async function draftFromAsset(
