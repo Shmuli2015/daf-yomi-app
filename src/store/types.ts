@@ -147,6 +147,7 @@ export interface SettingsSlice {
   setShareAspectRatio: (aspectRatio: ShareAspectRatio) => void;
   setShareIncludeText: (enabled: boolean) => void;
   setShareIncludeStoreLink: (enabled: boolean) => void;
+  completeOnboarding: (installedVersion: string) => void;
 }
 
 export interface BackupResetSlice {

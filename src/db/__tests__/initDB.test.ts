@@ -40,5 +40,6 @@ describe('initDB', () => {
 
     const statements = (db.execSync as jest.Mock).mock.calls.map((call) => String(call[0]));
     expect(statements).toContain('ALTER TABLE settings ADD COLUMN auto_backup_enabled INTEGER DEFAULT 0;');
+    expect(statements).toContain('ALTER TABLE settings ADD COLUMN onboarding_completed INTEGER DEFAULT 0;');
   });
 });

@@ -28,6 +28,8 @@ import { isPersonalOnlyMode } from '../utils/studyFocusMode';
 
 import { captureException } from '../services/sentry';
 import { hasScheduledStudyReminder } from '../utils/scheduledStudyReminder';
+import { shouldScheduleRemindersAfterLaunch } from '../utils/onboarding';
+import { useAppStore } from '../store/useAppStore';
 
 const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 const SCHEDULE_MARKER = `${FileSystem.documentDirectory ?? ''}notification-schedule.json`;
@@ -102,6 +104,7 @@ async function markScheduledToday(signature: string): Promise<void> {
 export function useNotificationsSetup(enabled: boolean) {
   const responseSubRef = useRef<EventSubscription | undefined>(undefined);
   const receivedSubRef = useRef<EventSubscription | undefined>(undefined);
+  const onboardingCompleted = useAppStore(state => state.settings?.onboarding_completed);
 
   useEffect(() => {
     if (!enabled) {
@@ -161,6 +164,9 @@ export function useNotificationsSetup(enabled: boolean) {
 
         const syncSchedule = async (allowPrompt: boolean) => {
           const s = getSettings();
+          if (!shouldScheduleRemindersAfterLaunch(s.onboarding_completed)) {
+            return;
+          }
           let status = await getNotificationPermissionStatus();
           if (cancelled) return;
 
@@ -203,7 +209,10 @@ export function useNotificationsSetup(enabled: boolean) {
         void (async () => {
           try {
             const s = getSettings();
-            if (s.notifications_enabled === 1) {
+            if (
+              shouldScheduleRemindersAfterLaunch(s.onboarding_completed) &&
+              s.notifications_enabled === 1
+            ) {
               const status = await getNotificationPermissionStatus();
               if (!cancelled && status === 'granted') {
                 const signature = reminderSignature(s);
@@ -239,5 +248,5 @@ export function useNotificationsSetup(enabled: boolean) {
       receivedSubRef.current?.remove();
       receivedSubRef.current = undefined;
     };
-  }, [enabled]);
+  }, [enabled, onboardingCompleted]);
 }

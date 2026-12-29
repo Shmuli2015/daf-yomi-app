@@ -27,6 +27,7 @@ import { applyMergePersonalTrackRecords } from './personalTrackMerge';
 import { applyMergePersonalDailyGoals, applyReplacePersonalDailyGoals } from './personalDailyGoal';
 import { mergeReaderPositions, replaceReaderPositions } from './readerPosition';
 import { applyMergeCompletedCycles, applyReplaceCompletedCycles } from './completedCycles';
+import { markOnboardingCompletedIfStudyHistoryExists } from './onboardingBackfill';
 import type { DailyRecordInput, FullBackupInput, SettingsInput } from './types';
 
 function insertDailyRecord(record: DailyRecordInput) {
@@ -200,6 +201,7 @@ export function importFullBackupTransaction(data: FullBackupInput, mode: 'replac
           (data.settings.show_personal_track_banner ?? 1) !== 0 ? 1 : 0,
         ]);
       }
+      markOnboardingCompletedIfStudyHistoryExists();
     }
   });
 }
@@ -257,7 +259,8 @@ export function importSettingsFromBackup(settings: SettingsInput) {
       share_include_store_link = ?,
       store_migration_snooze_until = ?,
       study_focus_mode = ?,
-      personal_pace_config = ?
+      personal_pace_config = ?,
+      onboarding_completed = ?
     WHERE id = 1`,
     [
       settings.notification_hour,
@@ -311,6 +314,7 @@ export function importSettingsFromBackup(settings: SettingsInput) {
       settings.store_migration_snooze_until ?? null,
       normalizeStudyFocusMode(settings.study_focus_mode),
       serializePersonalPaceConfig(parsePersonalPaceConfig(settings.personal_pace_config)),
+      settings.onboarding_completed === 1 ? 1 : 0,
     ]
   );
 }

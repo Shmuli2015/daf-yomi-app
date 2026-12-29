@@ -77,6 +77,7 @@ export function createDefaultSettingsRecord(): SettingsRecord {
     personal_pace_config: null,
     reader_font_size: READER_FONT_SIZE_DEFAULT,
     seen_app_version: null,
+    onboarding_completed: 0,
     store_migration_snooze_until: null,
     reader_view_mode: READER_VIEW_MODE_DEFAULT,
     show_chavruta_notes: 1,
@@ -156,6 +157,7 @@ function normalizeSettingsRecord(row: SettingsRecord): SettingsRecord {
     share_aspect_ratio: normalizeShareAspectRatio(row.share_aspect_ratio),
     share_include_text: row.share_include_text === 0 ? 0 : 1,
     share_include_store_link: row.share_include_store_link === 0 ? 0 : 1,
+    onboarding_completed: row.onboarding_completed === 1 ? 1 : 0,
   };
 }
 
@@ -214,6 +216,17 @@ export function setDismissedUpdateVersion(version: string | null) {
 
 export function setSeenAppVersion(version: string) {
   db.runSync('UPDATE settings SET seen_app_version = ? WHERE id = 1', [version]);
+}
+
+export function setOnboardingCompleted(completed: boolean) {
+  db.runSync('UPDATE settings SET onboarding_completed = ? WHERE id = 1', [completed ? 1 : 0]);
+}
+
+export function completeOnboarding(installedVersion: string) {
+  db.runSync(
+    'UPDATE settings SET onboarding_completed = 1, seen_app_version = ? WHERE id = 1',
+    [installedVersion],
+  );
 }
 
 export function setStoreMigrationSnoozeUntil(iso: string | null) {

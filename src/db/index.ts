@@ -34,6 +34,7 @@ export {
 } from './dailyRecords';
 
 export {
+  completeOnboarding,
   createDefaultSettingsRecord,
   ensureDafDayStartSchedulesFromCurrentHour,
   getSettings,
@@ -56,6 +57,7 @@ export {
   setNotificationOpensDaf,
   setPinnedPersonalMasechtot,
   setNotificationSoundEnabled,
+  setOnboardingCompleted,
   setReaderViewMode,
   setSeenAppVersion,
   setShareAspectRatio,

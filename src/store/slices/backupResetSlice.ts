@@ -99,7 +99,7 @@ export const createBackupResetSlice: AppSliceCreator<BackupResetSlice> = (
         settings.notification_minute,
         reminderMode,
         schedulesForReminderSettings(settings.day_schedules, reminderMode),
-        settings.notifications_enabled === 1,
+        false,
         { sound: settings.notification_sound_enabled !== 0 },
       );
     } catch (error) {

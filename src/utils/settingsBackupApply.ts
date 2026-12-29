@@ -4,6 +4,7 @@ import type { BackupData } from '../services/backup';
 import { captureException } from '../services/sentry';
 import { getNotificationPermissionStatus } from './notificationPermission';
 import { scheduleNotifications } from './notifications';
+import { shouldScheduleRemindersAfterLaunch } from './onboarding';
 import {
   reminderModeFromSettings,
   schedulesForReminderSettings,
@@ -81,12 +82,13 @@ export async function applyImportedBackup(
     const settings = getSettings();
     const reminderMode = reminderModeFromSettings(settings.notif_mode);
     const osPermission = await getNotificationPermissionStatus();
+    const canSchedule = shouldScheduleRemindersAfterLaunch(settings.onboarding_completed);
     await scheduleNotifications(
       settings.notification_hour,
       settings.notification_minute,
       reminderMode,
       schedulesForReminderSettings(settings.day_schedules, reminderMode),
-      settings.notifications_enabled === 1 && osPermission === 'granted',
+      canSchedule && settings.notifications_enabled === 1 && osPermission === 'granted',
       { sound: settings.notification_sound_enabled !== 0 },
     );
   } catch {

@@ -67,6 +67,7 @@ const defaultSettings = {
   personal_pace_config: null,
   reader_font_size: 18,
   seen_app_version: null,
+  onboarding_completed: 0,
   store_migration_snooze_until: null,
   reader_view_mode: 'classic',
   show_chavruta_notes: 1,
@@ -130,7 +131,7 @@ describe('resetAllState', () => {
     });
   });
 
-  it('reloads factory settings and rebuilds study reminders', async () => {
+  it('reloads factory settings and clears study reminders until onboarding finishes', async () => {
     await useAppStore.getState().resetAllState();
 
     expect(mockResetDB).toHaveBeenCalledTimes(1);
@@ -151,7 +152,7 @@ describe('resetAllState', () => {
       30,
       'daily',
       expect.any(Array),
-      true,
+      false,
       { sound: true },
     );
   });

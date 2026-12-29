@@ -11,6 +11,7 @@ import {
 
 export function useWhatsNewOnLaunch() {
   const isAppReady = useAppStore(s => s.isAppReady);
+  const onboardingCompleted = useAppStore(s => s.settings?.onboarding_completed);
   const refreshSettings = useAppStore(s => s.refreshSettings);
   const installedVersion = Constants.expoConfig?.version ?? '0.0.0';
   const decidedRef = useRef(false);
@@ -18,7 +19,7 @@ export function useWhatsNewOnLaunch() {
   const [visible, setVisible] = useState(false);
   const [highlights, setHighlights] = useState<string[]>([]);
 
-  if (isAppReady && !decidedRef.current) {
+  if (isAppReady && onboardingCompleted === 1 && !decidedRef.current) {
     decidedRef.current = true;
     const seen = getSettings().seen_app_version;
     const shouldShow = shouldShowWhatsNewOnLaunch(seen, installedVersion);

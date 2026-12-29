@@ -67,6 +67,7 @@ function settingsInput(overrides: Partial<SettingsInput> = {}): SettingsInput {
     personal_pace_config: null,
     reader_font_size: 18,
     seen_app_version: null,
+    onboarding_completed: 1,
     store_migration_snooze_until: null,
     reader_view_mode: 'classic',
     show_chavruta_notes: 1,
@@ -348,15 +349,17 @@ describe('importBackup', () => {
     );
 
     const args = (db.runSync as jest.Mock).mock.calls[0][1] as unknown[];
-    expect(args[args.length - 2]).toBe('dafYomi');
-    expect(args[args.length - 1]).toBe('{"unit":"amud","studyDays":"sunToThu","queuedNextMasechet":null}');
+    expect(args[args.length - 3]).toBe('dafYomi');
+    expect(args[args.length - 2]).toBe('{"unit":"amud","studyDays":"sunToThu","queuedNextMasechet":null}');
+    expect(args[args.length - 1]).toBe(1);
   });
 
   it('importSettingsFromBackup falls back to default pace config for old backups', () => {
     importSettingsFromBackup(settingsInput({ personal_pace_config: null }));
 
     const args = (db.runSync as jest.Mock).mock.calls[0][1] as unknown[];
-    expect(args[args.length - 1]).toBe('{"unit":"daf","studyDays":"everyDay","queuedNextMasechet":null}');
+    expect(args[args.length - 2]).toBe('{"unit":"daf","studyDays":"everyDay","queuedNextMasechet":null}');
+    expect(args[args.length - 1]).toBe(1);
   });
 
   it('importFullBackupTransaction merge preserves local daily stop_point when local record is newer', () => {
