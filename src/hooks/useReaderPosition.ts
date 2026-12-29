@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { AppState, type ScrollViewInstance } from 'react-native';
 import { clearReaderPosition, getReaderPosition, saveReaderPosition } from '../db/database';
 import { captureException } from '../services/sentry';
@@ -8,7 +8,7 @@ import { scrollReaderTo } from '../utils/readerScroll';
 interface UseReaderPositionOptions {
   positionKey?: string;
   scrollViewRef: { current: Pick<ScrollViewInstance, 'scrollTo'> | null };
-  scrollYRef: MutableRefObject<number>;
+  scrollYRef: RefObject<number>;
   skipRestore?: boolean;
   scrollToIndex?: (index: number) => void;
   itemCount?: number;

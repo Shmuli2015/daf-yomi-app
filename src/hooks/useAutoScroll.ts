@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import type { ScrollViewInstance } from 'react-native';
 import { scrollReaderTo } from '../utils/readerScroll';
 
@@ -14,11 +14,11 @@ const SPEED_LEVEL_MAP: Record<AutoScrollSpeedLevel, number> = {
 
 interface UseAutoScrollOptions {
   scrollViewRef: { current: ScrollViewInstance | null };
-  scrollYRef: React.MutableRefObject<number>;
+  scrollYRef: RefObject<number>;
   active: boolean;
   level: AutoScrollSpeedLevel;
   isPaused: boolean;
-  maxScrollRef: React.MutableRefObject<number>;
+  maxScrollRef: RefObject<number>;
   onReachEnd?: () => void;
 }
 
