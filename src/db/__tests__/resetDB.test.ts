@@ -47,5 +47,6 @@ describe('resetDB', () => {
     expect(defaults.daf_day_start_mode).toBe('midnight');
     expect(defaults.auto_backup_enabled).toBe(0);
     expect(defaults.auto_backup_file_uri).toBeNull();
+    expect(defaults.onboarding_completed).toBe(0);
   });
 });

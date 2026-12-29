@@ -33,6 +33,10 @@ import {
 import { normalizeDafDayStartMode } from '../utils/dafDayBoundary';
 import { clampReaderViewMode } from '../utils/readerViewMode';
 import { reminderModeFromSettings } from '../utils/reminderScheduleParse';
+import {
+  backupHasExistingAppUse,
+  resolveOnboardingCompletedFromBackup,
+} from '../utils/onboarding';
 
 export const CURRENT_BACKUP_VERSION = 3;
 export const MAX_BACKUP_SIZE_BYTES = 5 * 1024 * 1024;
@@ -279,6 +283,7 @@ function validateBackupSettings(raw: unknown): BackupSettings | null {
     share_aspect_ratio: normalizeShareAspectRatio(s.share_aspect_ratio),
     share_include_text: num('share_include_text', 1) === 0 ? 0 : 1,
     share_include_store_link: num('share_include_store_link', 1) === 0 ? 0 : 1,
+    onboarding_completed: s.onboarding_completed === 1 ? 1 : 0,
     auto_backup_enabled: 0,
     auto_backup_interval: normalizeAutoBackupInterval(s.auto_backup_interval),
     auto_backup_file_uri: null,
@@ -428,6 +433,10 @@ function migrateBackup(raw: Record<string, unknown>): BackupData | null {
 
   const settings = validateBackupSettings(raw.settings);
   if (!settings) return null;
+  const rawSettings =
+    raw.settings && typeof raw.settings === 'object'
+      ? (raw.settings as Record<string, unknown>)
+      : {};
 
   let personalTrackRecords: PersonalTrackRecord[] | undefined;
   if (Array.isArray(raw.personalTrackRecords)) {
@@ -472,6 +481,21 @@ function migrateBackup(raw: Record<string, unknown>): BackupData | null {
       completedCycles.push(cycle);
     }
   }
+
+  settings.onboarding_completed = resolveOnboardingCompletedFromBackup(
+    rawSettings.onboarding_completed,
+    backupHasExistingAppUse({
+      recordsCount: records.length,
+      personalTrackRecordsCount: personalTrackRecords?.length ?? 0,
+      personalDailyGoalsCount: personalDailyGoals?.length ?? 0,
+      completedCyclesCount: completedCycles?.length ?? 0,
+      seenAppVersion: settings.seen_app_version,
+      studyFocusMode: settings.study_focus_mode,
+      personalPaceConfig: settings.personal_pace_config,
+      activePersonalMasechet: settings.active_personal_masechet,
+      pinnedPersonalMasechtot: settings.pinned_personal_masechtot,
+    }),
+  );
 
   return {
     backupVersion: version,

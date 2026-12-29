@@ -62,6 +62,7 @@ function backupWithSchedules(overrides: {
       personal_pace_config: null,
       reader_font_size: 18,
       seen_app_version: null,
+      onboarding_completed: 1,
       store_migration_snooze_until: null,
       reader_view_mode: 'classic',
       show_chavruta_notes: 1,
@@ -105,6 +106,7 @@ describe('applyImportedBackup', () => {
       notif_mode: 'custom',
       day_schedules: '[]',
       notification_sound_enabled: 1,
+      onboarding_completed: 1,
     });
   });
 

@@ -10,7 +10,9 @@ import { useAppInitialization } from './src/hooks/useAppInitialization';
 import { useAutoBackup } from './src/hooks/useAutoBackup';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import SplashScreen from './src/components/SplashScreen';
+import OnboardingScreen from './src/screens/OnboardingScreen';
 import AppInitErrorScreen from './src/components/AppInitErrorScreen';
+import { shouldShowOnboarding } from './src/utils/onboarding';
 import AppProgressLoadBanner from './src/components/AppProgressLoadBanner';
 import { ThemeProvider, ThemeMode, resolveThemeScheme, getNavigationThemeColors } from './src/theme';
 
@@ -67,6 +69,9 @@ function App() {
   const appReady = isReady && !initError;
   useAutoBackup(appReady);
   const themeMode = (useAppStore(state => state.settings?.theme_mode) || 'system') as ThemeMode;
+  const storeReady = useAppStore(state => state.isAppReady);
+  const onboardingCompleted = useAppStore(state => state.settings?.onboarding_completed);
+  const showOnboarding = storeReady && !initError && shouldShowOnboarding(onboardingCompleted);
   const systemScheme = (useColorScheme() || 'dark') as 'dark' | 'light';
   useNotificationsSetup(appReady);
 
@@ -99,6 +104,7 @@ function App() {
             {progressLoadFailed && !initError && !showSplash && (
               <AppProgressLoadBanner onRetry={retryProgressLoad} />
             )}
+            {showOnboarding && !showSplash ? <OnboardingScreen /> : null}
             {showSplash && (
               <SplashScreen isReady={isReady} onFinish={onSplashFinish} />
             )}

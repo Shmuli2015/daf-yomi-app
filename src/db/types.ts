@@ -74,6 +74,7 @@ export interface SettingsRecord {
   personal_pace_config: string | null;
   reader_font_size: number;
   seen_app_version: string | null;
+  onboarding_completed: number;
   store_migration_snooze_until: string | null;
   reader_view_mode: string;
   show_chavruta_notes: number;

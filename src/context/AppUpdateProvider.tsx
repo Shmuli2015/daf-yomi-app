@@ -8,6 +8,8 @@ import { useAppUpdateCheck } from '../hooks/useAppUpdateCheck';
 import { useStoreMigrationPrompt } from '../hooks/useStoreMigrationPrompt';
 import { useWhatsNewOnLaunch } from '../hooks/useWhatsNewOnLaunch';
 import { probeLatestReleaseForDev } from '../services/appUpdate';
+import { useAppStore } from '../store/useAppStore';
+import { shouldShowOnboarding } from '../utils/onboarding';
 
 export type AppUpdateContextValue = {
   checkManualAsync: () => Promise<'opened' | 'none' | 'dismissed'>;
@@ -45,7 +47,12 @@ export function AppUpdateProvider({ children }: { children: React.ReactNode }) {
     openFromSettings,
   } = useWhatsNewOnLaunch();
 
-  const storeMigration = useStoreMigrationPrompt({ blocked: whatsNewVisible });
+  const isAppReady = useAppStore(s => s.isAppReady);
+  const onboardingCompleted = useAppStore(s => s.settings?.onboarding_completed);
+  const onboardingVisible = isAppReady && shouldShowOnboarding(onboardingCompleted);
+  const launchBlocked = whatsNewVisible || onboardingVisible;
+
+  const storeMigration = useStoreMigrationPrompt({ blocked: launchBlocked });
 
   const {
     visible,
@@ -53,7 +60,7 @@ export function AppUpdateProvider({ children }: { children: React.ReactNode }) {
     installedVersion,
     onDismissLater,
     checkManualAsync,
-  } = useAppUpdateCheck({ pauseAutoCheck: whatsNewVisible || storeMigration.visible });
+  } = useAppUpdateCheck({ pauseAutoCheck: launchBlocked || storeMigration.visible });
 
   const [githubProbeToast, setGithubProbeToast] = useState<GithubProbeToastPayload | null>(null);
 

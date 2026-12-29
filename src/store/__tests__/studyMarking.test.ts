@@ -81,6 +81,7 @@ const defaultSettings = {
   personal_pace_config: null,
   reader_font_size: 18,
   seen_app_version: null,
+  onboarding_completed: 1,
   store_migration_snooze_until: null,
   reader_view_mode: 'classic',
   show_chavruta_notes: 1,

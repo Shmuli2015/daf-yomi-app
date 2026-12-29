@@ -6,6 +6,7 @@ import {
   migratePersonalTrackColumns,
   resetMigrationColumnChecks,
 } from './migrations';
+import { backfillOnboardingCompletedForExistingUsers } from './onboardingBackfill';
 
 const CURRENT_SCHEMA_VERSION = 5;
 let walConfigured = false;
@@ -233,11 +234,19 @@ export function initDB() {
   if (!columns.includes('share_include_store_link')) {
     db.execSync('ALTER TABLE settings ADD COLUMN share_include_store_link INTEGER DEFAULT 1;');
   }
+  const addedOnboardingCompleted = !columns.includes('onboarding_completed');
+  if (addedOnboardingCompleted) {
+    db.execSync('ALTER TABLE settings ADD COLUMN onboarding_completed INTEGER DEFAULT 0;');
+  }
 
   db.execSync(`
     INSERT OR IGNORE INTO settings (id, notification_hour, notification_minute)
     VALUES (1, 7, 30);
   `);
+
+  if (addedOnboardingCompleted) {
+    backfillOnboardingCompletedForExistingUsers();
+  }
 
   enableAutoUpdatePromptByDefault(currentVersion);
   db.execSync(`PRAGMA user_version = ${CURRENT_SCHEMA_VERSION}`);

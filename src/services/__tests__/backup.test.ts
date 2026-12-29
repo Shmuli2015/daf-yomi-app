@@ -85,6 +85,7 @@ describe('backup security and validation', () => {
       show_personal_track_banner: 1,
       reader_font_size: 18,
       seen_app_version: null,
+      onboarding_completed: 1,
       store_migration_snooze_until: null,
       reader_view_mode: 'classic',
       show_chavruta_notes: 1,
@@ -139,6 +140,24 @@ describe('backup security and validation', () => {
       expect(result.data.records.length).toBe(1);
       expect(result.data.records[0].date).toBe('2026-09-24');
       expect(result.data.personalTrackRecords?.length).toBe(1);
+    }
+  });
+
+  it('marks onboarding complete when an old backup has study history and no flag', () => {
+    const settingsWithoutFlag = { ...validBackup.settings };
+    delete (settingsWithoutFlag as { onboarding_completed?: number }).onboarding_completed;
+    const oldBackup = {
+      ...validBackup,
+      settings: settingsWithoutFlag,
+    };
+    const json = JSON.stringify({
+      ...oldBackup,
+      checksum: computeBackupDocumentChecksum(oldBackup),
+    });
+    const result = parseBackupJson(json);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.settings.onboarding_completed).toBe(1);
     }
   });
 

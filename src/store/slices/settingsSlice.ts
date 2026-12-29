@@ -28,6 +28,7 @@ import {
   updateReaderTheme as persistReaderTheme,
   updateSettings,
   updateThemeMode,
+  completeOnboarding as persistCompleteOnboarding,
 } from '../../db/database';
 import { getDafDayDate } from '../../utils/dafDayBoundary';
 import { getDateStr } from '../../utils/dafYomi';
@@ -316,6 +317,11 @@ export const createSettingsSlice: AppSliceCreator<SettingsSlice> = (
       });
       return;
     }
+    get().refreshSettings();
+  },
+
+  completeOnboarding: (installedVersion: string) => {
+    persistCompleteOnboarding(installedVersion);
     get().refreshSettings();
   },
 });
