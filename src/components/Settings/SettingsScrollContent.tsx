@@ -22,6 +22,8 @@ import SettingsUpdatesSection from './Sections/SettingsUpdatesSection';
 import SettingsDevSection from './Sections/SettingsDevSection';
 import SettingsHelpModals from './Modals/SettingsHelpModals';
 import { matchesSetting } from '../../utils/settingsSearch';
+import { isPersonalOnlyMode } from '../../utils/studyFocusMode';
+import { getMasechetHeByEn } from '../../utils/personalLabels';
 import {
   AUTO_UPDATE_ITEM,
   CHECK_UPDATE_ITEM,
@@ -69,6 +71,14 @@ export default function SettingsScrollContent({
   const theme = useTheme();
   const todayMasechet = useAppStore((state) => state.todayMasechet);
   const todayMasechetEn = useAppStore((state) => state.todayMasechetEn);
+  const studyFocusMode = useAppStore((state) => state.settings?.study_focus_mode);
+  const pinnedPersonalMasechtot = useAppStore((state) => state.pinnedPersonalMasechtot);
+  const isPersonalOnly = isPersonalOnlyMode({ study_focus_mode: studyFocusMode });
+  const personalMasechetEn = pinnedPersonalMasechtot[0] ?? '';
+  const siyumMasechetEn = isPersonalOnly && personalMasechetEn ? personalMasechetEn : todayMasechetEn;
+  const siyumMasechetHe = isPersonalOnly && personalMasechetEn
+    ? getMasechetHeByEn(personalMasechetEn)
+    : todayMasechet;
   const {
     searchQuery,
     setSearchQuery,
@@ -544,8 +554,8 @@ export default function SettingsScrollContent({
         onCloseLicenses={closeLicenses}
         siyumNusachVisible={siyumNusachVisible}
         onCloseSiyumNusach={closeSiyumNusach}
-        todayMasechetEn={todayMasechetEn}
-        todayMasechet={todayMasechet}
+        todayMasechetEn={siyumMasechetEn}
+        todayMasechet={siyumMasechetHe}
       />
     </>
   );

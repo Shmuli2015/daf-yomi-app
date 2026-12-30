@@ -127,26 +127,15 @@ export default function HebrewCalendar() {
 
       <Reanimated.View style={styles.card} {...panResponder.panHandlers}>
         <View style={styles.navRow}>
-          <View style={styles.navControls}>
-            <TouchableOpacity
-              onPress={goPrevMonth}
-              style={styles.navBtn}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel="חודש קודם"
-            >
-              <Ionicons name="chevron-forward" size={17} color={theme.colors.textPrimary} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={goNextMonth}
-              style={styles.navBtn}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel="חודש הבא"
-            >
-              <Ionicons name="chevron-back" size={17} color={theme.colors.textPrimary} />
-            </TouchableOpacity>
-          </View>
+          <TouchableOpacity
+            onPress={goPrevMonth}
+            style={styles.navBtn}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="חודש קודם"
+          >
+            <Ionicons name="chevron-forward" size={17} color={theme.colors.textPrimary} />
+          </TouchableOpacity>
 
           <TouchableOpacity
             onPress={() => setShowMonthPicker(true)}
@@ -159,10 +148,21 @@ export default function HebrewCalendar() {
             <Ionicons name="chevron-down" size={13} color={theme.colors.accent} />
           </TouchableOpacity>
 
-          <CalendarTodayButton
-            isCurrentMonth={isViewingTodayMonth}
-            onPress={goToToday}
-          />
+          <View style={styles.navControls}>
+            <CalendarTodayButton
+              isCurrentMonth={isViewingTodayMonth}
+              onPress={goToToday}
+            />
+            <TouchableOpacity
+              onPress={goNextMonth}
+              style={styles.navBtn}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="חודש הבא"
+            >
+              <Ionicons name="chevron-back" size={17} color={theme.colors.textPrimary} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         <MonthTractateBanner summary={monthTractateSummary} />

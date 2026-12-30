@@ -18,6 +18,7 @@ import { SHAS_MASECHTOT } from "../data/shas";
 import { useTheme } from "../theme";
 import type { MainTabParamList, RootStackParamList } from "../navigation/types";
 import type { ShasShareData } from "../utils/shareProgressImage";
+import { formatShasPercent } from "../utils/shasPercent";
 import { createHistoryScreenStyles } from "./HistoryScreen.styles";
 
 export default function HistoryScreen() {
@@ -56,7 +57,7 @@ export default function HistoryScreen() {
   );
 
   const progress = totalDafim > 0 ? learnedDafim / totalDafim : 0;
-  const percentage = (progress * 100).toFixed(1);
+  const percentage = formatShasPercent(learnedDafim, totalDafim);
 
   const [shareVisible, setShareVisible] = useState(false);
   const [shareData, setShareData] = useState<ShasShareData | null>(null);

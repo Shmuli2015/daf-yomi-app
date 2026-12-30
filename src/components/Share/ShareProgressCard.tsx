@@ -13,6 +13,11 @@ import ShareUpcomingMasechetContent from './ShareUpcomingMasechetContent';
 import ShareQuoteContent from './ShareQuoteContent';
 import SharePersonalMasechetContent from './SharePersonalMasechetContent';
 import ShareSiyumContent from './ShareSiyumContent';
+import { useAppStore } from '../../store/useAppStore';
+import { isPersonalOnlyMode } from '../../utils/studyFocusMode';
+
+const PERSONAL_SHARE_TAGLINE = 'האפליקציה ללימוד ומעקב • הצטרפו ללימוד';
+const PERSONAL_SHARE_BRAND = 'מסע דף • מעקב לימוד';
 
 interface ShareProgressCardProps {
   data: ShareProgressData;
@@ -31,6 +36,11 @@ const ShareProgressCard = forwardRef<ViewInstance, ShareProgressCardProps>(
     },
     ref,
   ) {
+    const studyFocusMode = useAppStore((state) => state.settings?.study_focus_mode);
+    const isPersonalOnly = isPersonalOnlyMode({ study_focus_mode: studyFocusMode });
+    const shareTagline = isPersonalOnly ? PERSONAL_SHARE_TAGLINE : undefined;
+    const shareBrandLabel = isPersonalOnly ? PERSONAL_SHARE_BRAND : undefined;
+
     if (data.variant === 'streak') {
       return (
         <View ref={ref} collapsable={false} onLayout={onLayout}>
@@ -38,6 +48,8 @@ const ShareProgressCard = forwardRef<ViewInstance, ShareProgressCardProps>(
             cardTheme={cardTheme}
             aspectRatio={aspectRatio}
             categoryBadge="הישג רצף לימוד"
+            tagline={shareTagline}
+            brandLabel={shareBrandLabel}
           >
             <ShareStreakContent
               streak={data.streak}
@@ -56,6 +68,8 @@ const ShareProgressCard = forwardRef<ViewInstance, ShareProgressCardProps>(
             cardTheme={cardTheme}
             aspectRatio={aspectRatio}
             categoryBadge="התקדמות אישית בש״ס"
+            tagline={shareTagline}
+            brandLabel={shareBrandLabel}
           >
             <ShareShasContent
               progress={data.progress}
@@ -76,6 +90,8 @@ const ShareProgressCard = forwardRef<ViewInstance, ShareProgressCardProps>(
             cardTheme={cardTheme}
             aspectRatio={aspectRatio}
             categoryBadge="פנינה יומית"
+            tagline={shareTagline}
+            brandLabel={shareBrandLabel}
           >
             <ShareQuoteContent
               text={data.text}
@@ -94,6 +110,8 @@ const ShareProgressCard = forwardRef<ViewInstance, ShareProgressCardProps>(
             cardTheme={cardTheme}
             aspectRatio={aspectRatio}
             categoryBadge="התקדמות במסלול אישי"
+            tagline={PERSONAL_SHARE_TAGLINE}
+            brandLabel={shareBrandLabel}
           >
             <SharePersonalMasechetContent
               masechetHe={data.masechetHe}
@@ -115,6 +133,8 @@ const ShareProgressCard = forwardRef<ViewInstance, ShareProgressCardProps>(
             cardTheme={cardTheme}
             aspectRatio={aspectRatio}
             categoryBadge="סיום מסכת ש״ס"
+            tagline={shareTagline}
+            brandLabel={shareBrandLabel}
           >
             <ShareSiyumContent
               masechetHe={data.masechetHe}
@@ -135,6 +155,8 @@ const ShareProgressCard = forwardRef<ViewInstance, ShareProgressCardProps>(
           cardTheme={cardTheme}
           aspectRatio={aspectRatio}
           categoryBadge={upcomingCategory}
+          tagline={shareTagline}
+          brandLabel={shareBrandLabel}
         >
           <ShareUpcomingMasechetContent
             masechetHe={data.masechetHe}

@@ -25,7 +25,12 @@ export default function OnboardingScreen() {
   const { reminder } = onboarding;
 
   return (
-    <View style={styles.overlay}>
+    <View
+      style={styles.overlay}
+      collapsable={false}
+      accessibilityViewIsModal
+      importantForAccessibility="yes"
+    >
       <StatusBar style="light" />
       <OnboardingHero
         step={onboarding.step}

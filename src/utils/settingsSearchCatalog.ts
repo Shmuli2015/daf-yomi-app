@@ -26,7 +26,7 @@ export const SOUND_ITEM: SearchableSetting = {
 
 export const OPENS_DAF_ITEM: SearchableSetting = {
   title: 'פתיחת הדף מהתראה',
-  description: 'לחיצה על התזכורת פותחת ישר את הדף היומי בקורא',
+  description: 'לחיצה על התזכורת פותחת ישר את דף הלימוד בקורא',
   synonyms: ['התראה', 'קורא', 'דף יומי', 'פתיחה', 'תזכורת'],
 };
 

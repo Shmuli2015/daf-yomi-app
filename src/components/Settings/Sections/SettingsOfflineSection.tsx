@@ -6,6 +6,7 @@ import { SectionHeader } from '../SectionHeader';
 import { SettingItem } from '../SettingItem';
 import type { SettingsSectionChrome } from '../settingsSection.types';
 import { isLastVisible, matchesSetting } from '../../../utils/settingsSearch';
+import { isPersonalOnlyMode } from '../../../utils/studyFocusMode';
 import {
   CACHE_ITEM,
   OFFLINE_PREFETCH_ITEM,
@@ -61,6 +62,8 @@ export default function SettingsOfflineSection({
   const styles = useMemo(() => createSettingsOfflineSectionStyles(theme), [theme]);
   const [showPickerModal, setShowPickerModal] = useState(false);
   const gemaraNikud = useAppStore((state) => state.settings?.gemara_nikud !== 0);
+  const studyFocusMode = useAppStore((state) => state.settings?.study_focus_mode);
+  const isPersonalOnly = isPersonalOnlyMode({ study_focus_mode: studyFocusMode });
   const nikudVersionLabel = gemaraNikud ? 'נשמרת גרסה עם ניקוד' : 'נשמרת גרסה בלי ניקוד';
 
   const cacheDescription = `מחיקת טקסטים שהורדו (${storageSizeFormatted}). אינו מוחק סימוני לימוד`;
@@ -80,11 +83,12 @@ export default function SettingsOfflineSection({
       ? `${prefetchProgress.completed} מתוך ${prefetchProgress.total}`
       : 'מתחילים...';
 
+  const showDays = showPrefetch && !isPersonalOnly;
   const showPersonal = showPrefetch && personalMasechet != null;
-  const showDafYomi = showPrefetch && dafYomiMasechet != null;
+  const showDafYomi = showPrefetch && !isPersonalOnly && dafYomiMasechet != null;
   const showPickerRow = showPrefetch;
   const visibilityFlags = [
-    showPrefetch,
+    showDays,
     showDafYomi,
     showPersonal,
     showPickerRow,
@@ -122,7 +126,7 @@ export default function SettingsOfflineSection({
           </View>
         ) : null}
 
-        {showPrefetch ? (
+        {showDays ? (
           <SettingItem
             icon="calendar-outline"
             title={`${dayCount} ימים קרובים`}
@@ -200,7 +204,11 @@ export default function SettingsOfflineSection({
 
       <OfflineMasechetPickerModal
         visible={showPickerModal}
-        initialMasechetEn={dafYomiMasechet?.masechetEn}
+        initialMasechetEn={
+          isPersonalOnly
+            ? personalMasechet?.masechetEn
+            : dafYomiMasechet?.masechetEn
+        }
         onClose={() => setShowPickerModal(false)}
         onDownload={onDownloadMasechet}
       />

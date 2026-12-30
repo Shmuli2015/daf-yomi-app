@@ -99,6 +99,8 @@ export function useQuickJump({
     );
   }, [searchQuery]);
 
+  const hasSearchResults = filteredMasechtot.length > 0;
+
   const handleSelectMasechet = useCallback((masechet: Masechet) => {
     setSelectedMasechet(masechet);
     const { nextDaf, nextAmud } = resolveSelection(masechet);
@@ -142,6 +144,7 @@ export function useQuickJump({
   );
 
   const handleSubmit = useCallback(() => {
+    if (!hasSearchResults) return;
     void triggerSelection();
     const finalAmud = isAmudAvailable(selectedMasechet.en, selectedDaf, amud)
       ? amud
@@ -163,7 +166,7 @@ export function useQuickJump({
     requestAnimationFrame(() => {
       onClose();
     });
-  }, [selectedMasechet, selectedDaf, amud, isAmudAAvailable, onNavigate, onClose]);
+  }, [hasSearchResults, selectedMasechet, selectedDaf, amud, isAmudAAvailable, onNavigate, onClose]);
 
   return {
     selectedMasechet,
@@ -181,5 +184,6 @@ export function useQuickJump({
     handleSelectMasechet,
     handleSelectAmud,
     handleSubmit,
+    hasSearchResults,
   };
 }
