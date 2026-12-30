@@ -64,6 +64,7 @@ export default function QuickJumpModal({
     handleSelectMasechet,
     handleSelectAmud,
     handleSubmit,
+    hasSearchResults,
   } = useQuickJump({
     visible,
     initialMasechetEn,
@@ -101,7 +102,13 @@ export default function QuickJumpModal({
               <Text style={styles.title}>קפיצה מהירה לדף</Text>
               <Text style={styles.subtitle}>בחירת מסכת, דף ועמוד מכל הש״ס</Text>
             </View>
-            <TouchableOpacity style={styles.closeButton} onPress={onClose} activeOpacity={0.7}>
+            <TouchableOpacity
+              style={styles.closeButton}
+              onPress={onClose}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="סגור"
+            >
               <Ionicons name="close" size={20} color={theme.colors.textSecondary} />
             </TouchableOpacity>
           </View>
@@ -123,6 +130,8 @@ export default function QuickJumpModal({
                   style={styles.clearSearchButton}
                   onPress={() => setSearchQuery('')}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="נקה חיפוש"
                 >
                   <Ionicons name="close-circle" size={16} color={theme.colors.textMuted} />
                 </TouchableOpacity>
@@ -135,91 +144,95 @@ export default function QuickJumpModal({
               onSelect={handleSelectMasechet}
             />
 
-            <View style={styles.rowFields}>
-              <View style={styles.dafField}>
-                <Text style={styles.label}>בחר דף:</Text>
-                <TouchableOpacity
-                  style={[styles.dropdownTrigger, isDafDropdownOpen && styles.dropdownTriggerActive]}
-                  onPress={toggleDafDropdown}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.dropdownValueText}>
-                    דף {numberToGematria(selectedDaf)} ({selectedDaf})
-                  </Text>
-                  <Ionicons
-                    name={isDafDropdownOpen ? 'chevron-up' : 'chevron-down'}
-                    size={18}
-                    color={isDafDropdownOpen ? theme.colors.accent : theme.colors.textSecondary}
-                  />
-                </TouchableOpacity>
-              </View>
+            {hasSearchResults ? (
+              <>
+                <View style={styles.rowFields}>
+                  <View style={styles.dafField}>
+                    <Text style={styles.label}>בחר דף:</Text>
+                    <TouchableOpacity
+                      style={[styles.dropdownTrigger, isDafDropdownOpen && styles.dropdownTriggerActive]}
+                      onPress={toggleDafDropdown}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.dropdownValueText}>
+                        דף {numberToGematria(selectedDaf)} ({selectedDaf})
+                      </Text>
+                      <Ionicons
+                        name={isDafDropdownOpen ? 'chevron-up' : 'chevron-down'}
+                        size={18}
+                        color={isDafDropdownOpen ? theme.colors.accent : theme.colors.textSecondary}
+                      />
+                    </TouchableOpacity>
+                  </View>
 
-              <View style={styles.amudField}>
-                <Text style={styles.label}>עמוד:</Text>
-                <View style={styles.amudToggleContainer}>
-                  <TouchableOpacity
-                    style={[
-                      styles.amudButton,
-                      amud === 'a' && styles.amudButtonActive,
-                      !isAmudAAvailable && styles.amudButtonDisabled,
-                    ]}
-                    onPress={() => handleSelectAmud('a')}
-                    disabled={!isAmudAAvailable}
-                    activeOpacity={0.7}
-                  >
-                    <Text
-                      style={[
-                        styles.amudButtonText,
-                        amud === 'a' && styles.amudButtonTextActive,
-                        !isAmudAAvailable && styles.amudButtonTextDisabled,
-                      ]}
-                    >
-                      עמוד א׳
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[
-                      styles.amudButton,
-                      amud === 'b' && styles.amudButtonActive,
-                      !isAmudBAvailable && styles.amudButtonDisabled,
-                    ]}
-                    onPress={() => handleSelectAmud('b')}
-                    disabled={!isAmudBAvailable}
-                    activeOpacity={0.7}
-                  >
-                    <Text
-                      style={[
-                        styles.amudButtonText,
-                        amud === 'b' && styles.amudButtonTextActive,
-                        !isAmudBAvailable && styles.amudButtonTextDisabled,
-                      ]}
-                    >
-                      עמוד ב׳
-                    </Text>
-                  </TouchableOpacity>
+                  <View style={styles.amudField}>
+                    <Text style={styles.label}>עמוד:</Text>
+                    <View style={styles.amudToggleContainer}>
+                      <TouchableOpacity
+                        style={[
+                          styles.amudButton,
+                          amud === 'a' && styles.amudButtonActive,
+                          !isAmudAAvailable && styles.amudButtonDisabled,
+                        ]}
+                        onPress={() => handleSelectAmud('a')}
+                        disabled={!isAmudAAvailable}
+                        activeOpacity={0.7}
+                      >
+                        <Text
+                          style={[
+                            styles.amudButtonText,
+                            amud === 'a' && styles.amudButtonTextActive,
+                            !isAmudAAvailable && styles.amudButtonTextDisabled,
+                          ]}
+                        >
+                          עמוד א׳
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[
+                          styles.amudButton,
+                          amud === 'b' && styles.amudButtonActive,
+                          !isAmudBAvailable && styles.amudButtonDisabled,
+                        ]}
+                        onPress={() => handleSelectAmud('b')}
+                        disabled={!isAmudBAvailable}
+                        activeOpacity={0.7}
+                      >
+                        <Text
+                          style={[
+                            styles.amudButtonText,
+                            amud === 'b' && styles.amudButtonTextActive,
+                            !isAmudBAvailable && styles.amudButtonTextDisabled,
+                          ]}
+                        >
+                          עמוד ב׳
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
                 </View>
-              </View>
-            </View>
 
-            <TouchableOpacity
-              style={styles.submitButton}
-              onPress={handleSubmit}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="book-outline" size={20} color={theme.colors.onAccent} />
-              <Text style={styles.submitButtonText}>
-                פתח את {selectedMasechet.he} דף {numberToGematria(selectedDaf)} ({amud === 'a' ? "עמוד א׳" : "עמוד ב׳"})
-              </Text>
-            </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.submitButton}
+                  onPress={handleSubmit}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="book-outline" size={20} color={theme.colors.onAccent} />
+                  <Text style={styles.submitButtonText}>
+                    פתח את {selectedMasechet.he} דף {numberToGematria(selectedDaf)} ({amud === 'a' ? "עמוד א׳" : "עמוד ב׳"})
+                  </Text>
+                </TouchableOpacity>
 
-            <DafDropdown
-              selectedDaf={selectedDaf}
-              dafList={dafList}
-              maxPages={selectedMasechet.pages}
-              isOpen={isDafDropdownOpen}
-              onSelectDaf={handleSelectDaf}
-              onClose={toggleDafDropdown}
-            />
+                <DafDropdown
+                  selectedDaf={selectedDaf}
+                  dafList={dafList}
+                  maxPages={selectedMasechet.pages}
+                  isOpen={isDafDropdownOpen}
+                  onSelectDaf={handleSelectDaf}
+                  onClose={toggleDafDropdown}
+                />
+              </>
+            ) : null}
           </View>
           </View>
         </Animated.View>

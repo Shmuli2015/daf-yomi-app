@@ -83,7 +83,7 @@ export default function SupportFormModal({
   const keyboardHeight = useKeyboardHeight(visible);
   const { height: windowHeight } = useWindowDimensions();
 
-  const sheetChromeHeight = 48 + Math.max(insets.bottom, 12) + 24 + 130;
+  const sheetChromeHeight = 48 + Math.max(insets.bottom, 12) + 24 + 130 + 56;
   const scrollMaxHeight = Math.max(
     windowHeight * 0.9 - sheetChromeHeight - (keyboardHeight > 0 ? keyboardHeight : 0),
     160,
@@ -96,6 +96,24 @@ export default function SupportFormModal({
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.root}
         >
+          <View style={styles.header}>
+            <View style={styles.headerIconCircle}>
+              <Ionicons name="chatbubble-ellipses-outline" size={20} color={theme.colors.accent} />
+            </View>
+            <Text style={styles.title}>פנייה ותמיכה</Text>
+            <TouchableOpacity
+              style={styles.closeBtn}
+              onPress={requestClose}
+              disabled={isSubmitting}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="סגור"
+              accessibilityState={{ disabled: isSubmitting }}
+            >
+              <Ionicons name="close" size={18} color={theme.colors.textMuted} />
+            </TouchableOpacity>
+          </View>
+
           <ScrollView
             style={{ maxHeight: scrollMaxHeight }}
             contentContainerStyle={styles.scrollContent}
@@ -103,24 +121,6 @@ export default function SupportFormModal({
             showsVerticalScrollIndicator={false}
             bounces={false}
           >
-            <View style={styles.header}>
-              <View style={styles.headerIconCircle}>
-                <Ionicons name="chatbubble-ellipses-outline" size={20} color={theme.colors.accent} />
-              </View>
-              <Text style={styles.title}>פנייה ותמיכה</Text>
-              <TouchableOpacity
-                style={styles.closeBtn}
-                onPress={requestClose}
-                disabled={isSubmitting}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel="סגור"
-                accessibilityState={{ disabled: isSubmitting }}
-              >
-                <Ionicons name="close" size={18} color={theme.colors.textMuted} />
-              </TouchableOpacity>
-            </View>
-
             <Text style={styles.introText}>שדות המסומנים בכוכבית הם שדות חובה.</Text>
 
             <SupportFormFieldLabel required>סוג הפנייה</SupportFormFieldLabel>

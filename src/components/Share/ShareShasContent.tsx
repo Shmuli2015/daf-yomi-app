@@ -3,6 +3,7 @@ import { View, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle, Defs, G, LinearGradient as SvgGradient, Stop } from 'react-native-svg';
 import { useTheme } from '../../theme';
+import { SHAS_MASECHTOT } from '../../data/shas';
 import { getShasMilestone } from '../../utils/shareMilestones';
 import {
   createShareShasContentStyles,
@@ -96,7 +97,7 @@ export default function ShareShasContent({
           </View>
           <Text style={styles.statValue}>{completedMasechtot}</Text>
           <Text style={styles.statTitle}>מסכתות שהושלמו</Text>
-          <Text style={styles.statSubtext}>מתוך 37 מסכתות</Text>
+          <Text style={styles.statSubtext}>מתוך {SHAS_MASECHTOT.length} מסכתות</Text>
         </View>
       </View>
 

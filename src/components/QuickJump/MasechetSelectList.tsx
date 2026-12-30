@@ -65,6 +65,16 @@ export default function MasechetSelectList({
     return () => clearTimeout(timeout);
   }, [isPositioned, reveal]);
 
+  if (masechtot.length === 0) {
+    return (
+      <View style={styles.listWrap}>
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyText}>לא נמצאו מסכתות</Text>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.listWrap, !isPositioned && styles.listInvisible]}>
       <FlatList

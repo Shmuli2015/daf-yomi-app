@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
-import { I18nManager , useColorScheme } from 'react-native';
+import { I18nManager, useColorScheme } from 'react-native';
 import RootNavigator from './src/navigation/RootNavigator';
 
 import { useAppStore } from './src/store/useAppStore';
@@ -72,6 +72,7 @@ function App() {
   const storeReady = useAppStore(state => state.isAppReady);
   const onboardingCompleted = useAppStore(state => state.settings?.onboarding_completed);
   const showOnboarding = storeReady && !initError && shouldShowOnboarding(onboardingCompleted);
+  const hideNavigatorForOnboarding = showOnboarding && !showSplash;
   const systemScheme = (useColorScheme() || 'dark') as 'dark' | 'light';
   useNotificationsSetup(appReady);
 
@@ -96,7 +97,7 @@ function App() {
           <AppUpdateProvider>
             {initError ? (
               showSplash ? null : <AppInitErrorScreen onRetry={retryInitialization} />
-            ) : (
+            ) : hideNavigatorForOnboarding ? null : (
               <NavigationContainer ref={navigationRef} theme={resolvedNavigationTheme}>
                 <RootNavigator />
               </NavigationContainer>

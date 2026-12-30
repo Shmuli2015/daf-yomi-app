@@ -4,8 +4,9 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAppStore } from '../../store/useAppStore';
 import { getStudyStatus, getPartialAmud, getStopPoint } from '../../utils/dafStatus';
-import { getDafDayDate } from '../../utils/dafDayBoundary';
 import { getDafByDate, getDateStr } from '../../utils/dafYomi';
+import { resolveCalendarCatchUpEndDate } from '../../utils/calendarCatchUp';
+import { useDafToday } from '../../hooks/useDafToday';
 import { getMasechetHeByEn, formatPersonalTargetLabel } from '../../utils/personalLabels';
 import { deriveGoalStatus } from '../../utils/personalPace';
 import { listDafYomiCatchUpItems } from '../../utils/dafYomiCatchUp';
@@ -47,6 +48,7 @@ export function useCalendarActions({
   personalDailyGoals = [],
 }: UseCalendarActionsProps) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const dafToday = useDafToday();
 
   const toggleAnyDafLearned = useAppStore((s) => s.toggleAnyDafLearned);
   const setDafStudyStatus = useAppStore((s) => s.setDafStudyStatus);
@@ -184,9 +186,13 @@ export function useCalendarActions({
 
   const missedDaysUpToSelected = useMemo(() => {
     if (!selectedDate) return [];
-    const settings = useAppStore.getState().settings ?? {};
-    const today = getDafDayDate(new Date(), settings);
-    const endDate = selectedDate.greg();
+    const today = dafToday;
+    const endDate = resolveCalendarCatchUpEndDate({
+      selectedDate: selectedDate.greg(),
+      today,
+      isPersonalOnly,
+      personalStudyDays: personalConfig?.studyDays,
+    });
     if (isPersonalOnly) {
       if (!personalConfig) return [];
       return listPersonalCatchUpItems({
@@ -205,6 +211,7 @@ export function useCalendarActions({
       fallbackToHebrewMonth: true,
     });
   }, [
+    dafToday,
     isPersonalOnly,
     selectedDate,
     recordByDate,

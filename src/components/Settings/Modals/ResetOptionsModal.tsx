@@ -1,5 +1,5 @@
 ﻿import React, { useState, useEffect, useMemo } from 'react';
-import { ScrollView, View, Text, TouchableOpacity } from 'react-native';
+import { ScrollView, View, Text, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../../theme';
 import { ResetOptionType, ResetOptionItem, ResetOptionsModalProps } from './ResetOptionsModal.types';
@@ -44,6 +44,8 @@ const RESET_OPTIONS: ResetOptionItem[] = [
 export default function ResetOptionsModal({ visible, onClose, onConfirm }: ResetOptionsModalProps) {
   const theme = useTheme();
   const styles = useMemo(() => createResetOptionsModalStyles(theme), [theme]);
+  const { height: windowHeight } = useWindowDimensions();
+  const optionsMaxHeight = Math.max(320, Math.round(windowHeight * 0.9 - 280));
   const [selectedType, setSelectedType] = useState<ResetOptionType>('dafYomi');
 
   useEffect(() => {
@@ -64,7 +66,13 @@ export default function ResetOptionsModal({ visible, onClose, onConfirm }: Reset
           <Text style={styles.title}>איפוס ומחיקת נתונים</Text>
         </View>
 
-        <TouchableOpacity style={styles.closeButton} onPress={onClose} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.closeButton}
+          onPress={onClose}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="סגור"
+        >
           <Ionicons name="close" size={18} color={theme.colors.textMuted} />
         </TouchableOpacity>
       </View>
@@ -72,7 +80,7 @@ export default function ResetOptionsModal({ visible, onClose, onConfirm }: Reset
       <Text style={styles.subtitle}>בחר איזה מידע ברצונך למחוק מהאפליקציה:</Text>
 
       <ScrollView
-        style={styles.optionsScroll}
+        style={[styles.optionsScroll, { maxHeight: optionsMaxHeight }]}
         contentContainerStyle={styles.optionsList}
         showsVerticalScrollIndicator
         nestedScrollEnabled

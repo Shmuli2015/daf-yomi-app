@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../../theme';
 import { createHomeShasCardStyles } from './HomeShasCard.styles';
 import { formatProgressCount } from '../../utils/dafStatus';
+import { formatShasPercent } from '../../utils/shasPercent';
 
 interface HomeShasCardProps {
   shasLearnedCount: number;
@@ -61,7 +62,7 @@ const HomeShasCard = React.memo(function HomeShasCard({
         </View>
 
         <View style={styles.shasPctContainer}>
-          <Text style={styles.shasPct}>{shasPercentage}%</Text>
+          <Text style={styles.shasPct}>{formatShasPercent(shasLearnedCount, shasTotalPages)}%</Text>
           <Ionicons name="chevron-back" size={18} color={theme.colors.accent} />
         </View>
       </View>

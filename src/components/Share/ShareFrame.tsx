@@ -14,6 +14,8 @@ interface ShareFrameProps {
   cardTheme?: ShareCardThemeMode;
   aspectRatio?: ShareAspectRatio;
   categoryBadge: string;
+  tagline?: string;
+  brandLabel?: string;
   children: React.ReactNode;
 }
 
@@ -21,6 +23,8 @@ export default function ShareFrame({
   cardTheme = 'dark',
   aspectRatio = DEFAULT_SHARE_ASPECT_RATIO,
   categoryBadge,
+  tagline = 'האפליקציה ללימוד ומעקב הדף היומי • הצטרפו ללימוד',
+  brandLabel = 'מסע דף • מעקב דף יומי',
   children,
 }: ShareFrameProps) {
   const theme = useTheme();
@@ -65,7 +69,7 @@ export default function ShareFrame({
         <View style={styles.header}>
           <View style={styles.headerBrandRow}>
             <View style={styles.headerFlourishLine} />
-            <Text style={styles.headerBrandText}>מסע דף • מעקב דף יומי</Text>
+            <Text style={styles.headerBrandText}>{brandLabel}</Text>
             <View style={styles.headerFlourishLine} />
           </View>
           <View style={styles.categoryChip}>
@@ -84,7 +88,7 @@ export default function ShareFrame({
             <View style={styles.brandingTextBlock}>
               <Text style={styles.appName}>מסע דף</Text>
               <Text style={styles.appTagline}>
-                האפליקציה ללימוד ומעקב הדף היומי • הצטרפו ללימוד
+                {tagline}
               </Text>
             </View>
           </View>

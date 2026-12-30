@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useCallback } from 'react';
+import { useState, useMemo, useRef, useCallback, useEffect } from 'react';
 import { PanResponder } from 'react-native';
 import { scheduleOnRN } from 'react-native-worklets';
 import {
@@ -9,8 +9,8 @@ import {
 } from 'react-native-reanimated';
 import { HDate, Locale } from '@hebcal/core';
 import { useAppStore } from '../../store/useAppStore';
+import { useDafToday } from '../../hooks/useDafToday';
 import { getPartialAmud, getStudyStatus, type AmudSide } from '../../utils/dafStatus';
-import { getDafDayDate } from '../../utils/dafDayBoundary';
 import { getDafByDate, getDateStr } from '../../utils/dafYomi';
 import { getHebrewDayEventInfo } from '../../utils/hebrewCalendarEvents';
 import { getMonthTractates, formatMonthTractatesSummary, formatMonthTractatesShort } from '../../utils/monthTractates';
@@ -56,11 +56,6 @@ interface UseCalendarMonthProps {
 
 const SLIDE_PX = 36;
 
-function resolveDafTodayHDate() {
-  const settings = useAppStore.getState().settings ?? {};
-  return new HDate(getDafDayDate(new Date(), settings));
-}
-
 export function useCalendarMonth({
   recordByDate,
   showCalendarDaf,
@@ -71,11 +66,31 @@ export function useCalendarMonth({
   personalTrackRecords = [],
   personalDailyGoals = [],
 }: UseCalendarMonthProps) {
-  const [currentHDate, setCurrentHDate] = useState(() => resolveDafTodayHDate());
+  const dafToday = useDafToday();
+  const todayHd = useMemo(() => new HDate(dafToday), [dafToday]);
+  const [currentHDate, setCurrentHDate] = useState(() => todayHd);
+  const previousTodayRef = useRef(todayHd);
   const dafDayStartMode = useAppStore((s) => s.settings?.daf_day_start_mode);
   const dafDayStartHour = useAppStore((s) => s.settings?.daf_day_start_hour);
   const dafDayStartMinute = useAppStore((s) => s.settings?.daf_day_start_minute);
   const dafDayStartSchedules = useAppStore((s) => s.settings?.daf_day_start_schedules);
+
+  useEffect(() => {
+    const previousToday = previousTodayRef.current;
+    previousTodayRef.current = todayHd;
+    if (
+      previousToday.getMonth() === todayHd.getMonth() &&
+      previousToday.getFullYear() === todayHd.getFullYear()
+    ) {
+      return;
+    }
+    if (
+      currentHDate.getMonth() === previousToday.getMonth() &&
+      currentHDate.getFullYear() === previousToday.getFullYear()
+    ) {
+      setCurrentHDate(new HDate(1, todayHd.getMonth(), todayHd.getFullYear()));
+    }
+  }, [currentHDate, todayHd]);
 
   const gridTranslateX = useSharedValue(0);
   const gridOpacity = useSharedValue(1);
@@ -135,15 +150,16 @@ export function useCalendarMonth({
   }, [animateGridChange, currentHDate]);
 
   const goToToday = useCallback(() => {
-    const today = resolveDafTodayHDate();
-    if (currentHDate.getMonth() === today.getMonth() && currentHDate.getFullYear() === today.getFullYear()) return;
+    if (currentHDate.getMonth() === todayHd.getMonth() && currentHDate.getFullYear() === todayHd.getFullYear()) {
+      return;
+    }
 
-    const direction = today.greg().getTime() > currentHDate.greg().getTime() ? 'next' : 'prev';
-    
+    const direction = todayHd.greg().getTime() > currentHDate.greg().getTime() ? 'next' : 'prev';
+
     animateGridChange(direction, () => {
-      setCurrentHDate(today);
+      setCurrentHDate(todayHd);
     });
-  }, [animateGridChange, currentHDate]);
+  }, [animateGridChange, currentHDate, todayHd]);
 
   const swipeHandlers = useRef({ goNextMonth, goPrevMonth });
   swipeHandlers.current = { goNextMonth, goPrevMonth };
@@ -174,7 +190,6 @@ export function useCalendarMonth({
     const dayOfWeek = firstDayOfMonth.getDay();
     const days: Omit<DayData, 'learned' | 'partial' | 'partialAmud' | 'dafLabel'>[] = [];
 
-    const todayHd = resolveDafTodayHDate();
     const prevMonth = firstDayOfMonth.prev();
     for (let i = dayOfWeek - 1; i >= 0; i--) {
       const d = new HDate(prevMonth.getDate() - i, prevMonth.getMonth(), prevMonth.getFullYear());
@@ -223,7 +238,7 @@ export function useCalendarMonth({
       d = d.next();
     }
     return days;
-  }, [currentHDate, dafDayStartMode, dafDayStartHour, dafDayStartMinute, dafDayStartSchedules]);
+  }, [currentHDate, todayHd, dafDayStartMode, dafDayStartHour, dafDayStartMinute, dafDayStartSchedules]);
 
   const personalSchedule = useMemo(() => {
     void dafDayStartMode;
@@ -233,7 +248,7 @@ export function useCalendarMonth({
     if (!isPersonalOnly || !personalMasechetEn || !personalConfig || monthScaffold.length === 0) {
       return new Map<string, PersonalScheduleEntry>();
     }
-    const today = resolveDafTodayHDate().greg();
+    const today = todayHd.greg();
     const todayStr = getDateStr(today);
     const firstGreg = monthScaffold[0].hdate.greg();
     const lastGreg = monthScaffold[monthScaffold.length - 1].hdate.greg();
@@ -256,6 +271,7 @@ export function useCalendarMonth({
     personalTrackRecords,
     personalDailyGoals,
     monthScaffold,
+    todayHd,
     dafDayStartMode,
     dafDayStartHour,
     dafDayStartMinute,
@@ -346,11 +362,10 @@ export function useCalendarMonth({
     void dafDayStartHour;
     void dafDayStartMinute;
     void dafDayStartSchedules;
-    const today = resolveDafTodayHDate();
     return (
-      currentHDate.getMonth() === today.getMonth() && currentHDate.getFullYear() === today.getFullYear()
+      currentHDate.getMonth() === todayHd.getMonth() && currentHDate.getFullYear() === todayHd.getFullYear()
     );
-  }, [currentHDate, dafDayStartMode, dafDayStartHour, dafDayStartMinute, dafDayStartSchedules]);
+  }, [currentHDate, todayHd, dafDayStartMode, dafDayStartHour, dafDayStartMinute, dafDayStartSchedules]);
 
   const monthlyStats = useMemo(() => {
     const currentMonthDays = calendarData.filter((d) => d.isCurrentMonth);

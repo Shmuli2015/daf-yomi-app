@@ -33,6 +33,7 @@ import { useReaderSearch } from '../hooks/useReaderSearch';
 import { useTzuratHadafChrome } from '../hooks/useTzuratHadafChrome';
 import { useTzuratReaderDerivations } from '../hooks/useTzuratReaderDerivations';
 import { getReaderThemePalette } from '../utils/readerTheme';
+import { getFullscreenReaderBottomPadding } from '../utils/fullscreenReaderPadding';
 import { buildReaderSearchSegments } from '../utils/readerSearchSegments';
 import { isAmudAvailable } from '../utils/shas';
 import { useTheme } from '../theme';
@@ -376,7 +377,18 @@ export default function TzuratHadafScreen() {
       )}
 
       <View
-        style={[styles.viewerContainer, { backgroundColor: readerPalette.backgroundColor }]}
+        style={[
+          styles.viewerContainer,
+          { backgroundColor: readerPalette.backgroundColor },
+          chrome.isFullscreen
+            ? {
+                paddingBottom: getFullscreenReaderBottomPadding({
+                  insetBottom: insets.bottom,
+                  autoScrollActive: chrome.autoScrollActive,
+                }),
+              }
+            : null,
+        ]}
         {...swipe.panHandlers}
       >
         {!chrome.isFullscreen && learnedMark.currentStopPoint && !chrome.stopPointToastDismissed && (

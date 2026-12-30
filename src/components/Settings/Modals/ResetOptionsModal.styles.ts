@@ -44,7 +44,6 @@ export function createResetOptionsModalStyles(theme: Theme) {
       marginBottom: 16,
     },
     optionsScroll: {
-      maxHeight: 400,
       marginBottom: 16,
       flexGrow: 0,
     },
