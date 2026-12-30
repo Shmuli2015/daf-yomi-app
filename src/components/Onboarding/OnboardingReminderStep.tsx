@@ -51,6 +51,9 @@ export default function OnboardingReminderStep({
       <Text style={styles.note}>
         {enabled ? ONBOARDING_REMINDER_COPY.permissionNote : ONBOARDING_REMINDER_COPY.disabledNote}
       </Text>
+      {enabled ? (
+        <Text style={styles.note}>{ONBOARDING_REMINDER_COPY.opensDafNote}</Text>
+      ) : null}
     </View>
   );
 }

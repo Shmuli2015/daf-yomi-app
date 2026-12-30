@@ -6,7 +6,7 @@
 
 **Version:** See the `version` field in [`package.json`](./package.json). Expo picks it up in [`app.config.js`](./app.config.js), and the app shows it in Settings (via `expo-constants`), so one source of truth stays in sync.
 
-**App updates (APK sideload):** The app compares the installed build against the latest published APK using the public GitHub Releases API (see [`src/services/appUpdate.ts`](./src/services/appUpdate.ts)). When a newer version is available, **Download & install** (<span dir="rtl" lang="he">הורד והתקן</span>) downloads the APK in-app and opens Android’s install screen (see [`src/services/apkInstall.ts`](./src/services/apkInstall.ts)). **First install / share link:** [Download page](https://shmuli2015.github.io/daf-yomi-app/) (`docs/` on GitHub Pages): one Hebrew button, no GitHub UI. Configure the repository in `expo.extra` inside [`app.config.js`](./app.config.js) (`githubOwner`, `githubRepo`, `releaseApkBasename`, `downloadPageUrl`, `updateCheckEnabled`). **Automatic update notifications** (<span dir="rtl" lang="he">התראות עדכון אוטומטיות</span>) are optional and **off** by default.
+**App updates:** Google Play builds update through the store. Sideload APK builds compare the installed version against the latest GitHub Release (see [`src/services/appUpdate.ts`](./src/services/appUpdate.ts)). When a newer APK is available, **Download & install** (<span dir="rtl" lang="he">הורד והתקן</span>) downloads it in-app and opens Android’s install screen (see [`src/services/apkInstall.ts`](./src/services/apkInstall.ts)). **First install / share link:** [Download page](https://shmuli2015.github.io/daf-yomi-app/) (`docs/` on GitHub Pages): one Hebrew button, no GitHub UI. Configure the repository in `expo.extra` inside [`app.config.js`](./app.config.js) (`githubOwner`, `githubRepo`, `releaseApkBasename`, `downloadPageUrl`, `updateCheckEnabled`). **Automatic update notifications** (<span dir="rtl" lang="he">התראות עדכון אוטומטיות</span>) are optional and **off** by default.
 
 ---
 
@@ -14,16 +14,15 @@
 
 ### 🏠 Home Dashboard
 - **Day Navigation**: Prev/next arrows on the dashboard move between calendar days for that day's Daf; tap the dates to jump back to today, or use **Return to today** (<span dir="rtl" lang="he">חזור להיום</span>) when you have moved away from the real calendar date
-- **Yesterday's Daf Catch-up Nudge** (<span dir="rtl" lang="he">שכחת לסמן אתמול?</span>): When opening the app on the current day, if yesterday's Daf was not yet marked as learned, a top reminder banner appears. Tap **Mark** (<span dir="rtl" lang="he">סמן</span>) to quickly mark yesterday's Daf as learned without leaving today's view, tap the banner to navigate to yesterday, or dismiss it for the day
+- **First launch**: A short onboarding flow asks what you study (Daf Yomi or personal-only), whether to keep the daily reminder, and at what time. Notification permission is requested only after that explanation, and only if the reminder stays on
+- **Yesterday's Daf Catch-up Nudge** (<span dir="rtl" lang="he">שכחת לסמן אתמול?</span>): When opening the app on the current day, if yesterday's Daf was not yet marked as learned, a top reminder banner appears. Tap **Mark** (<span dir="rtl" lang="he">סמן</span>) to quickly mark yesterday's Daf as learned without leaving today's view, tap the banner to navigate to yesterday, or dismiss it for the day. If several recent days are still open, Home can also offer catch-up for those days
 - **Quick Jump to Daf** (<span dir="rtl" lang="he">קפיצה מהירה</span>): Header shortcut to jump directly to any tractate and page in Shas. Search by selecting a tractate and page from a searchable dropdown, or type the page number using numerals or Hebrew gematria (e.g. "סד", "קכ", "12"). Direct one-tap jump to the in-app reader or Sefaria
 - **Today's Daf Display**: Shows the Daf Yomi for the selected day (tractate and page) with both Hebrew and Gregorian dates (Gregorian respects the visibility toggle)
 - **Learning Tracker**: Tap **Mark as learned** (<span dir="rtl" lang="he">סמן כנלמד</span>) for a full page; **long press** opens a menu for **full page**, **half page (amud א)**, or **half page (amud ב)**. When half-done, the control shows **I finished the page!** (<span dir="rtl" lang="he">סיימתי את הדף!</span>); tap to upgrade to full. When fully learned, it shows **Learned** (<span dir="rtl" lang="he">אשריך! הדף נלמד</span>) and asks for confirmation before unsetting
 - **Partial progress**: Half pages count as **0.5** toward tractate progress (fractional counts such as 3.5 of 10 are possible)
 - **Siyum Masechet Celebration & Share** (<span dir="rtl" lang="he">סיום מסכת ושיתוף</span>): Marking the final page of a tractate triggers a festive celebration modal featuring the traditional "Hadran Alach" (<span dir="rtl" lang="he">הדרן עלך</span>) blessing, animated confetti, and an exclusive branded Siyum share card for social media and messaging
 - **Masechet Progress Bar**: Visual indicator showing your progress in the current tractate
-- **Sefaria Integration**: Opens the Daf in Sefaria in your **external browser** (unchanged behavior)
-- **In-app Daf Reader** (<span dir="rtl" lang="he">לימוד הדף</span>): Three tabs: vocalized **Gemara** from Sefaria with **Rashi** and **Tosafot** in a bottom sheet, a continuous **Steinsaltz** commentary that weaves the Gemara into the biur, and **Chavruta**. Includes amud/daf navigation, **fullscreen mode**, **swipe gestures**, **mark as learned** header control, font size controls (`+`/`-`), and local text caching
-- **Study Link Buttons**: In Settings, choose to show **Sefaria only**, **the in-app reader only**, or **both** on Home and Calendar
+- **In-app Daf Reader** (<span dir="rtl" lang="he">לימוד הדף</span>): Three tabs: vocalized **Gemara** from Sefaria with **Rashi** and **Tosafot**, a continuous **Steinsaltz** commentary that weaves the Gemara into the biur, and **Chavruta**. Includes amud/daf navigation, **fullscreen mode**, **swipe gestures**, **mark as learned** header control, font size controls, in-page search, and local text caching
 - **Streak Counter**: Track your consecutive days of learning to maintain momentum; half pages **do not break** the streak but **do not add** a day either
 - **Interactive 7-Day Progress Chart**: In-app mini chart of the last seven days: tall bar = full page, medium bar = half page, short bar = not learned. Learned days show a checkmark indicator. Tap any day's bar to jump directly to that date's page, with the active day highlighted
 - **Share progress as an image** (<span dir="rtl" lang="he">שיתוף תמונה</span>): On the streak card, tap the **share** (<span dir="rtl" lang="he">שתף</span>) control to open a preview, then **Share image** (<span dir="rtl" lang="he">שתף תמונה</span>) to export a square graphic (streak, Hebrew date, app branding) for WhatsApp Status, Instagram Stories, etc. (requires a **development or production build**, not Expo Go; see Tech Stack)
@@ -34,7 +33,7 @@
 
 ### 📊 History & Progress Tracking
 - **Seder Filter Bar** (<span dir="rtl" lang="he">סרגל סינון סדרים</span>): Filter Shas tractates at the top of the History screen with quick tabs: All (<span dir="rtl" lang="he">הכל</span>), Zeraim, Moed, Nashim, Nezikin, Kodashim, and Taharot
-- **Complete Shas Overview**: All 37 tractates (<span dir="rtl" lang="he">מסכתות</span>) grouped by **Seder** (<span dir="rtl" lang="he">סדר</span>) in collapsible sections, each with its own progress summary
+- **Complete Shas Overview**: All 40 tractates (<span dir="rtl" lang="he">מסכתות</span>) grouped by **Seder** (<span dir="rtl" lang="he">סדר</span>) in collapsible sections, each with its own progress summary
 - **Masechet-by-Masechet Progress**: Individual progress bars for each tractate showing pages learned (including half pages)
 - **Accurate Tractate Boundaries**: 12 tractates ending on amud א' (such as Berakhot 64a, Moed Katan, Chagigah, Niddah) are strictly bounded; amud ב' is omitted and navigation continues directly to the next tractate
 - **Completion Statistics**: Track total pages learned and completed tractates
@@ -45,12 +44,12 @@
 - **Learned Pages Counter**: Real-time count of total pages learned across all of Shas, including half pages (e.g. 150.5)
 
 ### 📅 Hebrew Calendar View
-- **Monthly Hebrew Calendar**: Hebrew dates (gematria) with gregorian day numbers per cell; optionally show each day's **Daf number** in the cell (<span dir="rtl" lang="he">הצג דף בלוח שנה</span> in Settings)
+- **Monthly Hebrew Calendar**: Hebrew dates (gematria) with gregorian day numbers per cell. On a new install, each cell also shows that day's **Daf number**; this can be turned off in Settings (<span dir="rtl" lang="he">הצג דף בלוח שנה</span>)
 - **Month & Year Quick Picker** (<span dir="rtl" lang="he">בורר חודש ושנה</span>): Tap the Hebrew month header to open a fast picker modal for jumping directly to any Hebrew month and year (with full leap year support for Adar I and Adar II)
 - **Month Tractate Banner** (<span dir="rtl" lang="he">באנר מסכתות החודש</span>): Shows the tractate(s) being studied in the currently viewed month at the top of the calendar
 - **Jewish Holidays & Events** (<span dir="rtl" lang="he">חגים, מועדים וראשי חודשים</span>): Built-in Hebrew calendar event engine recognizes Rosh Chodesh, major and minor holidays, fasts, and special days, marking them with an event indicator dot and displaying their name in the day details card
 - **Monthly Progress Card** (<span dir="rtl" lang="he">כרטיס התקדמות חודשית</span>): Displays monthly statistics including pages completed out of total month days, pages remaining, percentage completion, and a visual progress bar
-- **Catch-up Mode** (<span dir="rtl" lang="he">השלמת פערים</span>): Tap the Catch-up button on the monthly progress card to open a modal listing all unlearned dapim up to today in the current month, with individual selection and a bulk mark action (<span dir="rtl" lang="he">סמן X דפים כנלמדו</span>)
+- **Catch-up Mode** (<span dir="rtl" lang="he">השלמת פערים</span>): Open days from the last 60 days, or up to a selected past day, appear in a catch-up list. Unlearned days are selected by default. Half pages stay partial unless you choose to complete them. Personal-only mode lists missed study-day goals and skips rest days
 - **Navigation**: Month arrows, **swipe left/right** to change months, and a dedicated **Return to today** (<span dir="rtl" lang="he">היום</span>) button to jump back to the current date from any month or year
 - **Learned days**: Full pages use solid accent highlight; **half pages** use a lighter/semi-transparent accent with dashed border; **today** uses a highlighted accent border
 - **Compact Calendar Legend**: Bottom legend clearly indicates full page, half page, today, and not yet learned
@@ -58,7 +57,7 @@
 - **Future dates**: Option to mark **learned ahead** (<span dir="rtl" lang="he">למדתי מראש</span>) when you have already studied that calendar day's page
 
 ### ⚙️ Settings & Customization
-- **App updates** (<span dir="rtl" lang="he">עדכוני אפליקציה</span>): **Check for updates** (<span dir="rtl" lang="he">בדוק עדכונים</span>) checks GitHub; when a newer APK exists, a modal offers **Download & install** in-app (Android) and shows Whats New highlights from the GitHub Release body. After install, a **מה חדש** window lists what changed (skipped versions are merged, up to 8 unique bullets). **Automatic update notifications** default to **off**. Fallback: **Download in browser** opens the simple [download page](https://shmuli2015.github.io/daf-yomi-app/). Tapping **later** suppresses automatic prompts for that version until a newer release ships. **Share download link** (<span dir="rtl" lang="he">שתף קישור להורדה</span>) sends the install page to friends via the system share sheet. Settings can reopen **מה חדש בגרסה זו**.
+- **App updates** (<span dir="rtl" lang="he">עדכוני אפליקציה</span>): Play builds update through Google Play. Sideload APK builds can use **Check for updates** (<span dir="rtl" lang="he">בדוק עדכונים</span>) against GitHub; when a newer APK exists, a modal offers **Download & install** in-app (Android) and shows Whats New highlights from the GitHub Release body. After install, a **מה חדש** window lists what changed (skipped versions are merged, up to 8 unique bullets). **Automatic update notifications** default to **off**. Fallback: **Download in browser** opens the simple [download page](https://shmuli2015.github.io/daf-yomi-app/). Tapping **later** suppresses automatic prompts for that version until a newer release ships. **Share download link** (<span dir="rtl" lang="he">שתף קישור להורדה</span>) sends the install page to friends via the system share sheet. Settings can reopen **מה חדש בגרסה זו**.
 - **Notifications Master Switch**: Toggle **Daily reminder** (<span dir="rtl" lang="he">תזכורת יומית</span>) on or off; when off, no reminders are scheduled
 - **Daily Notifications**: When reminders are enabled, choose one time for every day or set up per-day behavior
 - **Notification Mode**: **Every day** (<span dir="rtl" lang="he">כל יום</span>) uses a single time for the whole week; **By weekday** (<span dir="rtl" lang="he">לפי ימים</span>) lets you enable or disable each day and set a different time per enabled day
@@ -69,7 +68,8 @@
   - <span dir="rtl" lang="he">הזכר לי עוד שעה</span>: snooze for one hour
 - **Theme Selection**: Choose between Light, Dark, or System-based theme modes
 - **Date Display Preferences**: Toggle visibility of Gregorian date alongside Hebrew date
-- **Calendar Daf Labels**: Toggle whether each calendar cell shows that day's Daf number (<span dir="rtl" lang="he">הצג דף בלוח שנה</span>)
+- **Calendar Daf Labels**: On a new install, each calendar cell shows that day's Daf number. Toggle **Show daf on calendar** (<span dir="rtl" lang="he">הצג דף בלוח שנה</span>) to hide or show it
+- **Open daf from reminder**: On a new install, tapping the daily reminder opens the reader. This can be turned off in Settings (<span dir="rtl" lang="he">פתיחת הדף מהתראה</span>)
 - **Personal Track Banner Toggle**: Toggle visibility of the Personal Track banner on the Home dashboard (<span dir="rtl" lang="he">באנר מסלול אישי בבית</span>)
 - **Confetti Effects Toggle**: Enable/disable celebration animations
 - **Backup & restore** (<span dir="rtl" lang="he">גיבוי ושחזור</span>): **Save backup to file** writes a JSON backup to a folder on device; **Share backup** sends it via WhatsApp, Drive, etc.; **Import backup** restores from a previous file with a preview. On import, **Merge with existing data** keeps the newer record per date; **Replace all** wipes local data and replaces it with the backup. Recommended before reset or when moving to a new device
@@ -83,7 +83,7 @@
 - **Snooze Functionality**: One-hour follow-up via <span dir="rtl" lang="he">הזכר לי עוד שעה</span>
 - **Expo Go**: Local notification scheduling still runs, but behavior can differ from dev/production builds; use a **development build** for full parity
 - **Android exact alarms** (API 31+): For reminders at an exact time (e.g. 7:30), grant **Schedule exact alarms** (<span dir="rtl" lang="he">תזמון התראות מדויק</span>) in system settings. Without it, `expo-notifications` falls back to approximate timing. Settings shows **Exact reminders** (<span dir="rtl" lang="he">תזכורות מדויקות</span>) status on Android; tap to open the permission screen. Requires a **development or production build** (not Expo Go) for the status check
-- **Auto-scheduling**: Notifications automatically reschedule on device reboot
+- **Auto-scheduling**: Reminders are scheduled again when the app opens or returns to the foreground
 - **Per-Day Customization**: In **By weekday** (<span dir="rtl" lang="he">לפי ימים</span>) mode, turn individual weekdays on or off and assign each enabled day its own time
 - **Hebrew Text**: All notifications in Hebrew for native speaker experience
 
@@ -114,7 +114,7 @@
 ## Tech Stack
 
 - **Core**: [Expo](https://expo.dev/) & [React Native](https://reactnative.dev/) (TypeScript)
-- **Styling**: [NativeWind](https://www.nativewind.dev/) (Tailwind CSS) & Vanilla CSS for custom animations.
+- **Styling**: React Native `StyleSheet` and the theme tokens in [`src/theme.ts`](./src/theme.ts).
 - **State Management**: [Zustand](https://github.com/pmndrs/zustand) for reactive UI states.
 - **Database**: [Expo SQLite](https://docs.expo.dev/versions/latest/sdk/sqlite/) for lightning-fast local persistence.
 - **Study texts**: [Sefaria API](https://www.sefaria.org) (vocalized Gemara, Rashi, Tosafot, Steinsaltz), Torat Emet (Chavruta), [expo-file-system](https://docs.expo.dev/versions/latest/sdk/filesystem/) (text cache).

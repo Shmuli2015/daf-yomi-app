@@ -68,7 +68,7 @@
         />
         <div class="privacy-heading">
           <h1 class="privacy-title">מדיניות פרטיות</h1>
-          <p class="privacy-meta">עודכן לאחרונה: 23 בדצמבר 2026</p>
+          <p class="privacy-meta">עודכן לאחרונה: 30 בדצמבר 2026</p>
         </div>
       </header>
 
@@ -176,6 +176,10 @@
               <strong>גישה לקבצים ושיתוף (Files &amp; Sharing):</strong>
               שימוש ברכיבי שיתוף ויצירת קבצים מתבצע אך ורק באופן יזום ע״י המשתמש: לצורך יצירת קובץ גיבוי אישי של היסטוריית הלימוד ושחזורו, או לשם הפקת תמונת שיתוף ממותגת (רצף ימים, סיום מסכת או סיום הש״ס, עם כיתוב וקישור אופציונליים) באמצעות תפריט השיתוף המובנה של מערכת ההפעלה.
             </li>
+            <li>
+              <strong>התקנת חבילות (REQUEST_INSTALL_PACKAGES):</strong>
+              קיימת רק בגרסת ה-APK מהאתר, כדי לאפשר התקנת עדכון אחרי שהמשתמש בוחר להוריד אותו. גרסת Google Play אינה מבקשת הרשאה זו.
+            </li>
           </ul>
         </section>
 
@@ -198,7 +202,11 @@
             </li>
             <li>
               <strong>עדכוני אפליקציה:</strong>
-              התקנה ועדכון של האפליקציה מתבצעים דרך Google Play. האפליקציה אינה מורידה או מתקינה קובצי APK בעצמה.
+              גרסת Google Play מתעדכנת דרך החנות, בלי הורדת קובץ APK. גרסת ה-APK מהאתר בודקת עדכון מול GitHub Releases, ומורידה ומתקינה APK רק אחרי פעולה יזומה של המשתמש.
+            </li>
+            <li>
+              <strong>GitHub:</strong>
+              בגרסת ה-APK האפליקציה פונה ל-GitHub Releases כדי לבדוק אם יש גרסה חדשה ולהוריד את קובץ העדכון. הבקשה אינה כוללת תוכן לימוד או פרטים אישיים.
             </li>
             <li>
               <strong>דיווח קריסות (Sentry):</strong>
@@ -286,7 +294,7 @@
         />
         <div class="privacy-heading">
           <h1 class="privacy-title">Privacy Policy</h1>
-          <p class="privacy-meta">Last updated: December 23, 2026</p>
+          <p class="privacy-meta">Last updated: December 30, 2026</p>
         </div>
       </header>
 
@@ -382,6 +390,9 @@
             <li>
               <strong>Storage &amp; File Sharing:</strong> The app invokes system file pickers and sharing sheets only upon explicit user action: to export/import JSON learning backups or share celebration milestone cards (streaks, masechet completions, or Siyum HaShas, with optional caption and store link).
             </li>
+            <li>
+              <strong>REQUEST_INSTALL_PACKAGES:</strong> Present only in the website APK build, so the user can install an update after choosing to download it. The Google Play build does not request this permission.
+            </li>
           </ul>
         </section>
 
@@ -391,7 +402,7 @@
             <span>Third-Party Content &amp; Network Requests</span>
           </h2>
           <p>
-            The application makes outbound network requests solely to fetch Torah study content. App installation and updates are delivered through Google Play; the app does not download or install APK files itself:
+            The application makes outbound network requests to fetch Torah study content and, in the website APK build, to check for updates. Google Play builds update through the store and do not download APK files:
           </p>
           <ul>
             <li>
@@ -399,6 +410,12 @@
             </li>
             <li>
               <strong>Torat Emet:</strong> To load the Chavruta commentary by Rabbi Yaakov Shulvitz.
+            </li>
+            <li>
+              <strong>App updates:</strong> The Google Play build updates through the store. The website APK build checks GitHub Releases and downloads an APK only after the user chooses to do so.
+            </li>
+            <li>
+              <strong>GitHub:</strong> The website APK build contacts GitHub Releases to check for a newer version and download the update file. The request does not include study content or personal details.
             </li>
             <li>
               <strong>Crash reporting (Sentry):</strong> If the app crashes or hits a serious technical error, a diagnostic report may be sent to Sentry (EU data region) to help fix bugs. Reports include technical details only (app version, device model, and stack traces). They do not include name, email, study content, or a user identity.

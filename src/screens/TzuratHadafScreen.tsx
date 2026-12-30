@@ -116,6 +116,10 @@ export default function TzuratHadafScreen() {
     segments: searchSegments,
     resetKey: `${reader.pageKey}:${reader.viewMode}`,
   });
+  const searchContentReady =
+    reader.viewMode === 'chavruta'
+      ? !reader.chavruta.loading && Boolean(reader.chavruta.data)
+      : !reader.sefariaLoading && Boolean(reader.sefariaData);
 
   const learnedMark = useTzuratLearnedMark({
     masechetEn: reader.location.masechetEn,
@@ -369,6 +373,7 @@ export default function TzuratHadafScreen() {
               showCommentariesToggle={activeMode === 'classic'}
               includeCommentaries={chrome.searchIncludeCommentaries}
               onToggleIncludeCommentaries={chrome.toggleSearchIncludeCommentaries}
+              isContentReady={searchContentReady}
             />
           ) : null}
 

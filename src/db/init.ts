@@ -7,6 +7,7 @@ import {
   resetMigrationColumnChecks,
 } from './migrations';
 import { backfillOnboardingCompletedForExistingUsers } from './onboardingBackfill';
+import { applyNewInstallConvenienceDefaults } from './settings';
 
 const CURRENT_SCHEMA_VERSION = 5;
 let walConfigured = false;
@@ -239,10 +240,18 @@ export function initDB() {
     db.execSync('ALTER TABLE settings ADD COLUMN onboarding_completed INTEGER DEFAULT 0;');
   }
 
+  const settingsRowExisted = Boolean(
+    (db.getFirstSync('SELECT id FROM settings WHERE id = 1') as { id?: number } | null)?.id,
+  );
+
   db.execSync(`
     INSERT OR IGNORE INTO settings (id, notification_hour, notification_minute)
     VALUES (1, 7, 30);
   `);
+
+  if (!settingsRowExisted) {
+    applyNewInstallConvenienceDefaults();
+  }
 
   if (addedOnboardingCompleted) {
     backfillOnboardingCompletedForExistingUsers();

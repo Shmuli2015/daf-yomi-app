@@ -1,5 +1,5 @@
 import { SHAS_MASECHTOT } from '../../data/shas';
-import { masechetMatchesSearch } from '../masechetSearch';
+import { filterMasechtotBySearch, masechetMatchesSearch } from '../masechetSearch';
 
 function findMasechet(en: string) {
   const match = SHAS_MASECHTOT.find((masechet) => masechet.en === en);
@@ -36,5 +36,15 @@ describe('masechetMatchesSearch', () => {
 
   it('rejects unrelated queries', () => {
     expect(masechetMatchesSearch(berachot, 'xyz')).toBe(false);
+  });
+});
+
+describe('filterMasechtotBySearch', () => {
+  it('returns the full list for an empty query', () => {
+    expect(filterMasechtotBySearch(SHAS_MASECHTOT, '  ')).toHaveLength(SHAS_MASECHTOT.length);
+  });
+
+  it('returns an empty list when nothing matches', () => {
+    expect(filterMasechtotBySearch(SHAS_MASECHTOT, 'xyz')).toEqual([]);
   });
 });

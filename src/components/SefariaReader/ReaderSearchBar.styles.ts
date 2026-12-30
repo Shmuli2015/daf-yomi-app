@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { LIGHT_THEME, type Theme } from '../../theme';
 
 export function createReaderSearchBarStyles(theme: Theme) {
@@ -59,6 +59,14 @@ export function createReaderSearchBarStyles(theme: Theme) {
       backgroundColor: theme.colors.accentLight,
       alignItems: 'center',
       justifyContent: 'center',
+    },
+    emptyText: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: theme.colors.textSecondary,
+      writingDirection: 'rtl',
+      textAlign: Platform.OS === 'web' ? 'right' : 'left',
+      width: '100%',
     },
     optionsRow: {
       flexDirection: 'row',

@@ -13,6 +13,7 @@ import PersonalHomeHeader from '../components/PersonalHome/PersonalHomeHeader';
 import PersonalDayCard from '../components/PersonalHome/PersonalDayCard';
 import PersonalNextMasechetBanner from '../components/PersonalHome/PersonalNextMasechetBanner';
 import PersonalOnlyHomeModals from '../components/PersonalHome/PersonalOnlyHomeModals';
+import PersonalHomeUnavailableView from '../components/PersonalHome/PersonalHomeUnavailableView';
 import YesterdayNudge from '../components/Home/YesterdayNudge';
 import HomeCatchUpNudge from '../components/Home/HomeCatchUpNudge';
 import CatchUpModal from '../components/Calendar/CatchUpModal';
@@ -43,8 +44,12 @@ export default function PersonalOnlyHomeScreen({ navigation }: PersonalOnlyHomeS
     setShowConfetti: home.setShowConfetti,
   });
 
-  if (!home.isAppReady || !home.plan) {
+  if (!home.isAppReady) {
     return <View style={styles.loading} />;
+  }
+
+  if (!home.plan) {
+    return <PersonalHomeUnavailableView />;
   }
 
   return (

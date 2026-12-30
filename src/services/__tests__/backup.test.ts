@@ -143,6 +143,26 @@ describe('backup security and validation', () => {
     }
   });
 
+  it('keeps calendar daf and notification-opens-daf off when an old backup omits those fields', () => {
+    const settingsWithoutFlags = { ...validBackup.settings };
+    delete (settingsWithoutFlags as { show_calendar_daf?: number }).show_calendar_daf;
+    delete (settingsWithoutFlags as { notification_opens_daf?: number }).notification_opens_daf;
+    const oldBackup = {
+      ...validBackup,
+      settings: settingsWithoutFlags,
+    };
+    const json = JSON.stringify({
+      ...oldBackup,
+      checksum: computeBackupDocumentChecksum(oldBackup),
+    });
+    const result = parseBackupJson(json);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.settings.show_calendar_daf).toBe(0);
+      expect(result.data.settings.notification_opens_daf).toBe(0);
+    }
+  });
+
   it('marks onboarding complete when an old backup has study history and no flag', () => {
     const settingsWithoutFlag = { ...validBackup.settings };
     delete (settingsWithoutFlag as { onboarding_completed?: number }).onboarding_completed;
