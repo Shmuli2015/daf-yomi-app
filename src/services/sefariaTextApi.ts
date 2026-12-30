@@ -395,6 +395,17 @@ function resolveSefariaCacheIdentity(
   return { tref, plainGemara, shekalim, mishnah, sharedAmud };
 }
 
+export function resolveSefariaPageTref(
+  masechetEn: string,
+  dafNum: number,
+  amud: Amud,
+): string {
+  return (
+    resolveSefariaCacheIdentity(masechetEn, dafNum, amud, true)?.tref ??
+    buildSefariaTref(masechetEn, dafNum, amud)
+  );
+}
+
 export async function hasCachedSefariaPageText(
   masechetEn: string,
   dafNum: number,

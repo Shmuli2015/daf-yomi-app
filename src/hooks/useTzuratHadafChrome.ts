@@ -1,12 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AutoScrollSpeedLevel } from './useAutoScroll';
 import type { ReaderSegmentActionTarget } from '../utils/readerSegmentShare';
+import {
+  buildReaderErrorSupportMessage,
+  type ReaderErrorSupportMessageInput,
+} from '../utils/readerErrorSupportMessage';
+import type { Amud } from '../utils/dafNavigation';
 
 interface UseTzuratHadafChromeParams {
   pageKey: string;
   headerMasechetHe?: string;
   dafNum: number;
-  amud: 'a' | 'b';
+  amud: Amud;
+  tref?: string | null;
+  gemaraNikud?: boolean;
+  nikudAvailable?: boolean;
+  classicTabLabel?: string;
 }
 
 export function useTzuratHadafChrome({
@@ -14,6 +23,10 @@ export function useTzuratHadafChrome({
   headerMasechetHe,
   dafNum,
   amud,
+  tref,
+  gemaraNikud,
+  nikudAvailable,
+  classicTabLabel,
 }: UseTzuratHadafChromeParams) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showMarkMenu, setShowMarkMenu] = useState(false);
@@ -102,15 +115,27 @@ export function useTzuratHadafChrome({
   }, []);
 
   const openReaderErrorSupport = useCallback(
-    (source: string, error: string | null) => {
-      const location = `${headerMasechetHe ?? ''} דף ${dafNum} ${amud}`.trim();
-      const errorDetails = error?.trim() ? `\nפרטי השגיאה: ${error.trim()}` : '';
+    (
+      details: Omit<
+        ReaderErrorSupportMessageInput,
+        'masechetHe' | 'dafNum' | 'amud' | 'tref' | 'gemaraNikud' | 'nikudAvailable' | 'classicTabLabel'
+      >,
+    ) => {
       setSupportInitialMessage(
-        `נתקלתי בבעיה בטעינת ${source}.\nמיקום: ${location}${errorDetails}`,
+        buildReaderErrorSupportMessage({
+          ...details,
+          classicTabLabel,
+          masechetHe: headerMasechetHe,
+          dafNum,
+          amud,
+          tref,
+          gemaraNikud,
+          nikudAvailable,
+        }),
       );
       setShowSupportForm(true);
     },
-    [amud, dafNum, headerMasechetHe],
+    [amud, classicTabLabel, dafNum, gemaraNikud, headerMasechetHe, nikudAvailable, tref],
   );
 
   return {
