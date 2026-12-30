@@ -41,6 +41,7 @@ import { useDafSwipeGesture } from '../hooks/useDafSwipeGesture';
 import { useReaderScrollMemory } from '../hooks/useReaderScrollMemory';
 import { useTzuratLearnedMark } from '../hooks/useTzuratLearnedMark';
 import { useAllowConfetti } from '../hooks/useAccessibilityInfo';
+import { resolveSteinsaltzSupportFailure } from '../utils/readerErrorSupportMessage';
 import { createTzuratHadafScreenStyles } from './TzuratHadafScreen.styles';
 
 type Route = RouteProp<RootStackParamList, 'TzuratHadaf'>;
@@ -87,6 +88,10 @@ export default function TzuratHadafScreen() {
     headerMasechetHe,
     dafNum: reader.location.dafNum,
     amud: reader.location.amud,
+    tref: reader.sefariaTref,
+    gemaraNikud: reader.gemaraNikud,
+    nikudAvailable: reader.nikudAvailable,
+    classicTabLabel: reader.classicTabLabel,
   });
 
   const searchSegments = useMemo(
@@ -129,6 +134,8 @@ export default function TzuratHadafScreen() {
     loadSefariaText,
     location: readerLocation,
     sefariaError,
+    sefariaErrorDetail,
+    sefariaData,
     chavruta: readerChavruta,
   } = reader;
   const { openReaderErrorSupport } = chrome;
@@ -182,16 +189,35 @@ export default function TzuratHadafScreen() {
   );
 
   const handleReportClassicError = useCallback(
-    () => openReaderErrorSupport('הטקסט', sefariaError),
-    [openReaderErrorSupport, sefariaError],
+    () =>
+      openReaderErrorSupport({
+        source: 'classic',
+        failureKind: 'page',
+        userMessage: sefariaError,
+        technicalDetail: sefariaErrorDetail,
+      }),
+    [openReaderErrorSupport, sefariaError, sefariaErrorDetail],
   );
-  const handleReportSteinsaltzError = useCallback(
-    () => openReaderErrorSupport('ביאור שטיינזלץ', sefariaError),
-    [openReaderErrorSupport, sefariaError],
-  );
+  const handleReportSteinsaltzError = useCallback(() => {
+    const failure = resolveSteinsaltzSupportFailure({
+      pageError: sefariaError,
+      pageErrorDetail: sefariaErrorDetail,
+      failedCommentators: sefariaData?.failedCommentators,
+    });
+    openReaderErrorSupport({
+      source: 'steinsaltz',
+      ...failure,
+    });
+  }, [openReaderErrorSupport, sefariaData?.failedCommentators, sefariaError, sefariaErrorDetail]);
   const handleReportChavrutaError = useCallback(
-    () => openReaderErrorSupport('ביאור חברותא', readerChavruta.error),
-    [openReaderErrorSupport, readerChavruta.error],
+    () =>
+      openReaderErrorSupport({
+        source: 'chavruta',
+        failureKind: 'chavruta',
+        userMessage: readerChavruta.error,
+        technicalDetail: readerChavruta.errorDetail,
+      }),
+    [openReaderErrorSupport, readerChavruta.error, readerChavruta.errorDetail],
   );
 
   const swipe = useDafSwipeGesture({

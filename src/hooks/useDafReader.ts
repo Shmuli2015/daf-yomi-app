@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   fetchSefariaPageText,
   getCachedSefariaPageText,
+  resolveSefariaPageTref,
   type SefariaPageData,
 } from '../services/sefariaTextApi';
 import { useChavrutaPage } from './useChavrutaPage';
@@ -24,7 +25,10 @@ import { triggerSelection } from '../utils/haptics';
 import { useReaderFontSize } from './useReaderFontSize';
 import { useAppStore } from '../store/useAppStore';
 import { clampReaderViewMode } from '../utils/readerViewMode';
-import { describeSefariaLoadError } from '../utils/sefariaLoadErrorMessage';
+import {
+  describeSefariaLoadError,
+  describeSefariaLoadErrorDetail,
+} from '../utils/sefariaLoadErrorMessage';
 import { useReaderPrefetch } from './useReaderPrefetch';
 
 export type NavDirection = 'next' | 'prev' | null;
@@ -62,6 +66,7 @@ export function useDafReader(initialLocation: DafLocation) {
   const [sefariaData, setSefariaData] = useState<SefariaPageData | null>(null);
   const [sefariaLoading, setSefariaLoading] = useState(true);
   const [sefariaError, setSefariaError] = useState<string | null>(null);
+  const [sefariaErrorDetail, setSefariaErrorDetail] = useState<string | null>(null);
   const loadRequestKeyRef = useRef<string | null>(null);
   const sefariaAbortRef = useRef<AbortController | null>(null);
 
@@ -93,6 +98,7 @@ export function useDafReader(initialLocation: DafLocation) {
     const cached = getCachedSefariaPageText(loc.masechetEn, loc.dafNum, loc.amud, gemaraNikud);
     if (cached) {
       setSefariaError(null);
+      setSefariaErrorDetail(null);
       setSefariaData(cached);
       setSefariaLoading(false);
       return;
@@ -101,6 +107,7 @@ export function useDafReader(initialLocation: DafLocation) {
     sefariaAbortRef.current = controller;
     setSefariaLoading(true);
     setSefariaError(null);
+    setSefariaErrorDetail(null);
     try {
       const data = await fetchSefariaPageText(loc.masechetEn, loc.dafNum, loc.amud, gemaraNikud, {
         signal: controller.signal,
@@ -109,6 +116,8 @@ export function useDafReader(initialLocation: DafLocation) {
         return;
       }
       setSefariaData(data);
+      setSefariaError(null);
+      setSefariaErrorDetail(null);
     } catch (err: unknown) {
       if (controller.signal.aborted) {
         return;
@@ -116,7 +125,9 @@ export function useDafReader(initialLocation: DafLocation) {
       if (loadRequestKeyRef.current !== requestKey) {
         return;
       }
+      setSefariaData(null);
       setSefariaError(describeSefariaLoadError(err, { gemaraNikud, nikudAvailable }));
+      setSefariaErrorDetail(describeSefariaLoadErrorDetail(err));
     } finally {
       if (loadRequestKeyRef.current === requestKey) {
         setSefariaLoading(false);
@@ -218,16 +229,19 @@ export function useDafReader(initialLocation: DafLocation) {
   }, []);
 
   const pageKey = `${normalizedMasechet}-${location.dafNum}-${location.amud}`;
+  const sefariaTref = resolveSefariaPageTref(location.masechetEn, location.dafNum, location.amud);
 
   return {
     location,
     pageKey,
+    sefariaTref,
     navDirection,
     viewMode,
     fontSize,
     sefariaData,
     sefariaLoading,
     sefariaError,
+    sefariaErrorDetail,
     showChavrutaNotes,
     gemaraNikud,
     nikudAvailable,

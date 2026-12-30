@@ -6,6 +6,7 @@ interface UseChavrutaPageResult {
   data: ChavrutaPageData | null;
   loading: boolean;
   error: string | null;
+  errorDetail: string | null;
   reload: () => void;
 }
 
@@ -16,6 +17,7 @@ function locationKey(location: DafLocation): string {
 export function useChavrutaPage(location: DafLocation, enabled: boolean): UseChavrutaPageResult {
   const [data, setData] = useState<ChavrutaPageData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [resultKey, setResultKey] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
   const reloadNonceRef = useRef(0);
@@ -42,6 +44,7 @@ export function useChavrutaPage(location: DafLocation, enabled: boolean): UseCha
         if (!cancelled) {
           setData(page);
           setError(null);
+          setErrorDetail(null);
           setResultKey(currentKey);
         }
       } catch (err: unknown) {
@@ -49,6 +52,7 @@ export function useChavrutaPage(location: DafLocation, enabled: boolean): UseCha
           const message =
             err instanceof Error ? err.message : 'שגיאה בטעינת ביאור חברותא';
           setError(message);
+          setErrorDetail(message);
           setData(null);
           setResultKey(currentKey);
         }
@@ -70,6 +74,7 @@ export function useChavrutaPage(location: DafLocation, enabled: boolean): UseCha
     data,
     loading: enabled && !isCurrent,
     error: isCurrent ? error : null,
+    errorDetail: isCurrent ? errorDetail : null,
     reload,
   };
 }
