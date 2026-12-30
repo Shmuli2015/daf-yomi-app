@@ -33,6 +33,12 @@ const ALIASES_TO_SHAS: Record<string, string> = {
   Middot: 'Midot',
 };
 
+export function getEnglishAliasesForMasechet(masechetEn: string): string[] {
+  return Object.entries(ALIASES_TO_SHAS)
+    .filter(([, shasName]) => shasName === masechetEn)
+    .map(([alias]) => alias);
+}
+
 const SHAS_TO_SEFARIA: Record<string, string> = {
   Berachot: 'Berakhot',
   Gitin: 'Gittin',

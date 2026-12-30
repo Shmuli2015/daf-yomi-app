@@ -5,6 +5,7 @@ import BottomSheetModal from '../../BottomSheetModal';
 import MasechetSelectList from '../../QuickJump/MasechetSelectList';
 import { useTheme } from '../../../theme';
 import { SHAS_MASECHTOT, type Masechet } from '../../../data/shas';
+import { masechetMatchesSearch } from '../../../utils/masechetSearch';
 import { createOfflineMasechetPickerModalStyles } from './OfflineMasechetPickerModal.styles';
 
 type OfflineMasechetPickerModalProps = {
@@ -42,12 +43,9 @@ export default function OfflineMasechetPickerModal({
   }, [visible, initialMasechetEn]);
 
   const filteredMasechtot = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
+    const query = searchQuery.trim();
     if (!query) return SHAS_MASECHTOT;
-    return SHAS_MASECHTOT.filter(
-      (masechet) =>
-        masechet.he.includes(query) || masechet.en.toLowerCase().includes(query),
-    );
+    return SHAS_MASECHTOT.filter((masechet) => masechetMatchesSearch(masechet, query));
   }, [searchQuery]);
 
   useEffect(() => {

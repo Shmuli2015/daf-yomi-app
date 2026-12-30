@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback, useRef } from 'react';
 import { SHAS_MASECHTOT, type Masechet } from '../../data/shas';
 import { getReaderDafim, isAmudAvailable } from '../../utils/shas';
+import { masechetMatchesSearch } from '../../utils/masechetSearch';
 import { triggerSelection } from '../../utils/haptics';
 
 interface UseQuickJumpParams {
@@ -92,11 +93,9 @@ export function useQuickJump({
   );
 
   const filteredMasechtot = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
+    const query = searchQuery.trim();
     if (!query) return SHAS_MASECHTOT;
-    return SHAS_MASECHTOT.filter(
-      (m) => m.he.includes(query) || m.en.toLowerCase().includes(query)
-    );
+    return SHAS_MASECHTOT.filter((m) => masechetMatchesSearch(m, query));
   }, [searchQuery]);
 
   const hasSearchResults = filteredMasechtot.length > 0;
