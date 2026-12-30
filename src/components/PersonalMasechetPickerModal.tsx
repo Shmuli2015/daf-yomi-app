@@ -6,6 +6,9 @@ import { useTheme } from '../theme';
 import { SHAS_MASECHTOT, SEDARIM, Seder } from '../data/shas';
 import { PersonalTrackRecord } from '../db/database';
 import PersonalSederDropdown from './PersonalTrack/PersonalSederDropdown';
+import PersonalMasechetPickerSearch from './PersonalTrack/PersonalMasechetPickerSearch';
+import PersonalMasechetPickerEmpty from './PersonalTrack/PersonalMasechetPickerEmpty';
+import { filterMasechtotBySearch } from '../utils/masechetSearch';
 import { createPersonalMasechetPickerModalStyles } from './PersonalMasechetPickerModal.styles';
 
 interface PersonalMasechetPickerModalProps {
@@ -28,9 +31,12 @@ export default function PersonalMasechetPickerModal({
   const theme = useTheme();
   const styles = useMemo(() => createPersonalMasechetPickerModalStyles(theme), [theme]);
   const [expandedSedarim, setExpandedSedarim] = useState<Set<Seder>>(new Set());
+  const [searchQuery, setSearchQuery] = useState('');
+  const isSearching = searchQuery.trim().length > 0;
 
   useEffect(() => {
     if (!visible) return;
+    setSearchQuery('');
     const selected = SHAS_MASECHTOT.find((m) => m.en === selectedMasechetEn);
     setExpandedSedarim(selected ? new Set([selected.seder]) : new Set());
   }, [visible, selectedMasechetEn]);
@@ -70,11 +76,19 @@ export default function PersonalMasechetPickerModal({
 
   const activeProgressMasechtot = useMemo(() => {
     if (!visible) return [];
-    return SHAS_MASECHTOT.filter((m) => {
-      const info = progressMap.get(m.en);
-      return info && info.learned > 0;
-    });
-  }, [progressMap, visible]);
+    return filterMasechtotBySearch(
+      SHAS_MASECHTOT.filter((m) => {
+        const info = progressMap.get(m.en);
+        return Boolean(info && info.learned > 0);
+      }),
+      searchQuery,
+    );
+  }, [progressMap, searchQuery, visible]);
+
+  const matchingMasechtot = useMemo(
+    () => filterMasechtotBySearch(SHAS_MASECHTOT, searchQuery),
+    [searchQuery],
+  );
 
   if (!visible) return null;
 
@@ -103,6 +117,8 @@ export default function PersonalMasechetPickerModal({
           <Text style={styles.subtitle}>
             כל דף שתסמן מצטרף להספק הש״ס הכללי. בחר מסכת להצגה במסך הבית, או היכנס לכל מסכת כדי לסמן דפים.
           </Text>
+
+          <PersonalMasechetPickerSearch query={searchQuery} onChangeQuery={setSearchQuery} />
 
           <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
             {selectedMasechetEn !== null && (
@@ -168,13 +184,16 @@ export default function PersonalMasechetPickerModal({
               </View>
             )}
 
+            {matchingMasechtot.length === 0 ? <PersonalMasechetPickerEmpty /> : null}
+
             {SEDARIM.map((seder) => {
-              const sederMasechtot = SHAS_MASECHTOT.filter((m) => m.seder === seder.id);
+              const sederMasechtot = matchingMasechtot.filter((m) => m.seder === seder.id);
+              if (sederMasechtot.length === 0) return null;
               return (
                 <PersonalSederDropdown
                   key={seder.id}
                   sederName={seder.he}
-                  isExpanded={expandedSedarim.has(seder.id)}
+                  isExpanded={isSearching || expandedSedarim.has(seder.id)}
                   onToggle={() => toggleSeder(seder.id)}
                 >
                   <View style={styles.grid}>

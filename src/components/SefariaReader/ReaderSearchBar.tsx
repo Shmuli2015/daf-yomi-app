@@ -2,6 +2,10 @@ import React, { useMemo } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LIGHT_THEME, useTheme } from '../../theme';
+import {
+  getReaderSearchCounterLabel,
+  getReaderSearchEmptyMessage,
+} from '../../utils/readerSearchEmpty';
 import { createReaderSearchBarStyles } from './ReaderSearchBar.styles';
 
 interface ReaderSearchBarProps {
@@ -15,6 +19,7 @@ interface ReaderSearchBarProps {
   showCommentariesToggle?: boolean;
   includeCommentaries?: boolean;
   onToggleIncludeCommentaries?: () => void;
+  isContentReady?: boolean;
 }
 
 export default function ReaderSearchBar({
@@ -28,14 +33,18 @@ export default function ReaderSearchBar({
   showCommentariesToggle = false,
   includeCommentaries = true,
   onToggleIncludeCommentaries,
+  isContentReady = true,
 }: ReaderSearchBarProps) {
   const theme = useTheme();
   const styles = useMemo(() => createReaderSearchBarStyles(theme), [theme]);
   const onAccent = LIGHT_THEME.colors.surface;
-  const counterLabel =
-    matchCount === 0
-      ? '0/0'
-      : `${activeMatchIndex + 1}/${matchCount}`;
+  const counterLabel = getReaderSearchCounterLabel(matchCount, activeMatchIndex, query);
+  const emptyMessage = getReaderSearchEmptyMessage({
+    query,
+    matchCount,
+    isContentReady,
+    includeCommentaries: showCommentariesToggle && includeCommentaries,
+  });
 
   return (
     <View style={styles.wrapper}>
@@ -57,7 +66,18 @@ export default function ReaderSearchBar({
           />
         </View>
 
-        <Text style={styles.counter}>{counterLabel}</Text>
+        {counterLabel ? (
+          <Text
+            style={styles.counter}
+            accessibilityLabel={
+              matchCount === 0 ? 'אין תוצאות' : `תוצאה ${activeMatchIndex + 1} מתוך ${matchCount}`
+            }
+          >
+            {counterLabel}
+          </Text>
+        ) : (
+          <View style={styles.counter} />
+        )}
 
         <TouchableOpacity
           style={styles.iconBtn}
@@ -96,6 +116,12 @@ export default function ReaderSearchBar({
           <Ionicons name="close" size={18} color={theme.colors.accent} />
         </TouchableOpacity>
       </View>
+
+      {emptyMessage ? (
+        <Text style={styles.emptyText} accessibilityLiveRegion="polite">
+          {emptyMessage}
+        </Text>
+      ) : null}
 
       {showCommentariesToggle && onToggleIncludeCommentaries ? (
         <View style={styles.optionsRow}>

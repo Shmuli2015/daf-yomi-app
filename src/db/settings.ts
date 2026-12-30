@@ -36,6 +36,12 @@ import {
 } from './migrations';
 import type { SettingsRecord, StoreReviewCardStatus } from './types';
 
+export function applyNewInstallConvenienceDefaults() {
+  db.runSync(
+    'UPDATE settings SET show_calendar_daf = 1, notification_opens_daf = 1 WHERE id = 1',
+  );
+}
+
 export function getSettings(): SettingsRecord {
   ensureReaderFontSizeColumn();
   ensureSharePreferencesColumns();
@@ -45,6 +51,7 @@ export function getSettings(): SettingsRecord {
       'INSERT INTO settings (id, notification_hour, notification_minute, reader_font_size) VALUES (1, 7, 30, ?)',
       [READER_FONT_SIZE_DEFAULT],
     );
+    applyNewInstallConvenienceDefaults();
     row = db.getFirstSync('SELECT * FROM settings WHERE id = 1') as SettingsRecord | null;
   }
   if (!row) {
@@ -68,7 +75,7 @@ export function createDefaultSettingsRecord(): SettingsRecord {
     dismissed_update_version: null,
     update_auto_prompt_enabled: 1,
     study_link_mode: 'both',
-    show_calendar_daf: 0,
+    show_calendar_daf: 1,
     dismissed_half_daf_tip: 0,
     active_personal_masechet: null,
     pinned_personal_masechtot: null,
@@ -86,7 +93,7 @@ export function createDefaultSettingsRecord(): SettingsRecord {
     keep_screen_awake: 1,
     last_backup_at: null,
     notification_sound_enabled: 1,
-    notification_opens_daf: 0,
+    notification_opens_daf: 1,
     daf_day_start_mode: 'midnight',
     daf_day_start_hour: DAF_DAY_START_DEFAULT_HOUR,
     daf_day_start_minute: DAF_DAY_START_DEFAULT_MINUTE,

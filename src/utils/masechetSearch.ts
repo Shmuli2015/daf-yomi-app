@@ -15,3 +15,12 @@ export function masechetMatchesSearch(
     alias.toLowerCase().includes(lowered),
   );
 }
+
+export function filterMasechtotBySearch<T extends { he: string; en: string }>(
+  masechtot: T[],
+  query: string,
+): T[] {
+  const trimmed = query.trim();
+  if (!trimmed) return masechtot;
+  return masechtot.filter((masechet) => masechetMatchesSearch(masechet, trimmed));
+}

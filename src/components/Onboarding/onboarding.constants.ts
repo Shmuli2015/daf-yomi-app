@@ -28,6 +28,7 @@ export const ONBOARDING_REMINDER_COPY = {
   toggleTitle: 'תזכורת יומית',
   timeLabel: 'שעת התזכורת',
   permissionNote: 'כדי להזכיר, האפליקציה צריכה הרשאת התראות.',
+  opensDafNote: 'לחיצה על ההתראה תפתח את הדף.',
   disabledNote: 'אפשר להפעיל תזכורת גם אחר כך בהגדרות.',
 };
 

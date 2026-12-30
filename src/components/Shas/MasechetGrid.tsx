@@ -11,6 +11,7 @@ import BulkActionConfirmOverlay from './BulkActionConfirmOverlay';
 import FullscreenLoadingOverlay from './FullscreenLoadingOverlay';
 import SederSection from './SederSection';
 import SederFilterBar from './SederFilterBar';
+import ShasEmptyResultsCard from './ShasEmptyResultsCard';
 import { useShasFilter } from '../../hooks/useShasFilter';
 import { useMasechetCardBulk } from './useMasechetCardBulk';
 import { useTheme } from '../../theme';
@@ -111,6 +112,11 @@ export default function MasechetGrid({
 
   const isFilteringActive = searchQuery.trim().length > 0 || selectedStatus !== 'all';
 
+  const handleResetFilters = useCallback(() => {
+    setSearchQuery('');
+    setSelectedStatus('all');
+  }, [setSearchQuery, setSelectedStatus]);
+
   return (
     <View style={styles.container}>
       <SederFilterBar
@@ -122,6 +128,10 @@ export default function MasechetGrid({
         totalCount={totalCount}
         onOpenQuickJump={onOpenQuickJump}
       />
+
+      {isFilteringActive && matchedCount === 0 ? (
+        <ShasEmptyResultsCard onReset={handleResetFilters} />
+      ) : null}
 
       {SEDARIM.map((seder) => {
         const masechetData = filteredSedarimData.get(seder.id) || [];
