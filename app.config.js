@@ -12,7 +12,7 @@ module.exports = {
     scheme: isDebugBuild ? 'dafyomi-debug' : 'dafyomi',
     version,
     orientation: 'portrait',
-    icon: './assets/icon.png',
+    icon: isDebugBuild ? './assets/icon-debug.png' : './assets/icon.png',
     userInterfaceStyle: 'automatic',
     splash: {
       image: './assets/icon.png',
@@ -25,7 +25,7 @@ module.exports = {
     android: {
       package: isDebugBuild ? 'com.masadaf.app.debug' : 'com.masadaf.app',
       adaptiveIcon: {
-        foregroundImage: './assets/adaptive-icon.png',
+        foregroundImage: isDebugBuild ? './assets/adaptive-icon-debug.png' : './assets/adaptive-icon.png',
         backgroundColor: '#ffffff',
       },
       predictiveBackGestureEnabled: false,
