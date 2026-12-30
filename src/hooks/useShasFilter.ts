@@ -2,6 +2,7 @@ import { useState, useMemo, useRef } from 'react';
 import { useDebouncedValue } from './useDebouncedValue';
 import { SHAS_MASECHTOT, SEDARIM, type Seder } from '../data/shas';
 import { getMasechetProgressFromCache, type ProgressCache } from '../utils/progressCache';
+import { masechetMatchesSearch } from '../utils/masechetSearch';
 import type { MasechetData } from '../components/Shas/MasechetCard';
 import type { StatusFilter } from '../components/Shas/SederFilterBar';
 
@@ -60,7 +61,7 @@ export function useShasFilter(progressCache: ProgressCache | null) {
   }, [progressCache]);
 
   const { filteredSedarimData, matchedCount } = useMemo(() => {
-    const trimmedQuery = debouncedQuery.trim().toLowerCase();
+    const trimmedQuery = debouncedQuery.trim();
     const map = new Map<Seder, MasechetData[]>();
     let count = 0;
 
@@ -72,10 +73,7 @@ export function useShasFilter(progressCache: ProgressCache | null) {
       const list = allMasechetData.get(seder.id) || [];
       const filtered = list.filter((item) => {
         if (trimmedQuery) {
-          const matchesName =
-            item.m.he.includes(trimmedQuery) ||
-            item.m.en.toLowerCase().includes(trimmedQuery);
-          if (!matchesName) return false;
+          if (!masechetMatchesSearch(item.m, trimmedQuery)) return false;
         }
 
         if (selectedStatus === 'completed') {
