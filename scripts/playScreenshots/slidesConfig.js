@@ -42,27 +42,17 @@ const SLIDES_CONFIG = [
     imagePath: 'docs/screenshots/03-calendar.jpg',
     statusBarVariant: 'sb-warm',
     cropTop: 0,
-    headerOverlay: {
-      title: 'לוח שנה',
-      subtitle: 'מעקב למידה לפי תאריך עברי',
-      height: 112,
-    },
   },
   {
     fileName: '05-shas-progress.png',
     theme: 'light',
     badge: 'כל 2,711 הדפים בש״ס',
     headline: 'מעקב מלא אחרי כל הש״ס',
-    subtitle: 'חלוקה לסדרים ומסכתות, חיפוש מהיר ואחוזי התקדמות',
+    subtitle: 'סימון דף מלא, עמוד א׳ או עמוד ב׳, ודפים שעדיין לא נלמדו',
     sourceType: 'image',
     imagePath: 'docs/screenshots/04-shas-progress.jpg',
     statusBarVariant: 'sb-warm',
     cropTop: 0,
-    headerOverlay: {
-      title: 'התקדמות בש״ס',
-      subtitle: 'מעקב לימוד של כל מסכתות הש״ס',
-      height: 118,
-    },
   },
   {
     fileName: '06-notifications.png',

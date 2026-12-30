@@ -16,7 +16,7 @@ const QUICK_START_STEPS: QuickStartStep[] = [
     id: 'read',
     icon: 'book-outline',
     title: '1. לומדים את הדף',
-    description: 'לחצו על "לימוד הדף" לפתיחת הקורא המובנה עם גמרא, שטיינזלץ וחברותא.',
+    description: 'לחצו על "לימוד הדף" בדף היומי, או על "פתח ללימוד" בלימוד אישי, לפתיחת הקורא.',
   },
   {
     id: 'mark',
