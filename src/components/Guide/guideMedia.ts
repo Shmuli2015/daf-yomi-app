@@ -23,7 +23,7 @@ export const GUIDE_SCREENSHOTS: Record<GuideScreenshotId, GuideScreenshotMeta> =
     source: require('../../../assets/guide/home.jpg'),
     title: 'מסך הבית',
     caption: 'כרטיס הדף היומי, קפיצה לדף, כל הדפים וסימון לימוד מהיר',
-    aspectRatio: 540 / 1080,
+    aspectRatio: 540 / 1200,
   },
   reader: {
     id: 'reader',
@@ -37,13 +37,13 @@ export const GUIDE_SCREENSHOTS: Record<GuideScreenshotId, GuideScreenshotMeta> =
     source: require('../../../assets/guide/calendar.jpg'),
     title: 'מסך הלוח העברי',
     caption: 'התקדמות חודשית, מסכתות החודש ומקרא סימונים',
-    aspectRatio: 540 / 1080,
+    aspectRatio: 540 / 1200,
   },
   shas: {
     id: 'shas',
     source: require('../../../assets/guide/shas.jpg'),
     title: 'התקדמות בש״ס',
-    caption: 'טבעת התקדמות כללית, סינון לפי סטטוס ורשימת סדרי הש״ס',
+    caption: 'רשת דפי המסכת עם סימון דף מלא, עמוד א׳, עמוד ב׳ ודפים שטרם נלמדו',
     aspectRatio: 540 / 1200,
   },
   settings: {
