@@ -25,6 +25,8 @@ import {
   setUpdateAutoPromptEnabled as persistUpdateAutoPromptSetting,
   updateReaderFontSize as persistReaderFontSize,
   updateReaderLineHeight as persistReaderLineHeight,
+  updateReaderSpeechRate as persistReaderSpeechRate,
+  updateReaderSpeechVoice as persistReaderSpeechVoice,
   updateReaderTheme as persistReaderTheme,
   updateSettings,
   updateThemeMode,
@@ -141,6 +143,16 @@ export const createSettingsSlice: AppSliceCreator<SettingsSlice> = (
       set({ settings: { ...current, reader_line_height: lineHeight } });
       return;
     }
+    get().refreshSettings();
+  },
+
+  updateReaderSpeechRate: (rate: number) => {
+    persistReaderSpeechRate(rate);
+    get().refreshSettings();
+  },
+
+  updateReaderSpeechVoice: (voice: string) => {
+    persistReaderSpeechVoice(voice);
     get().refreshSettings();
   },
 

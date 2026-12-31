@@ -37,6 +37,10 @@ interface ReaderToolbarProps {
   onToggleAutoScroll?: () => void;
   searchActive?: boolean;
   onToggleSearch?: () => void;
+  speechActive?: boolean;
+  speechDisabled?: boolean;
+  onToggleSpeech?: () => void;
+  onOpenDisplaySheet?: () => void;
 }
 
 const MODES: Array<{ id: ViewMode; label: string; icon: keyof typeof Ionicons.glyphMap }> = [
@@ -70,6 +74,10 @@ export default function ReaderToolbar({
   onToggleAutoScroll,
   searchActive = false,
   onToggleSearch,
+  speechActive = false,
+  speechDisabled = false,
+  onToggleSpeech,
+  onOpenDisplaySheet,
 }: ReaderToolbarProps) {
   const theme = useTheme();
   const styles = useMemo(() => createReaderToolbarStyles(theme), [theme]);
@@ -198,6 +206,28 @@ export default function ReaderToolbar({
             </TouchableOpacity>
           )}
 
+          {onToggleSpeech && (
+            <TouchableOpacity
+              style={[
+                styles.themeBtn,
+                speechActive && { backgroundColor: theme.colors.accentLight },
+                speechDisabled && !speechActive && styles.btnDisabled,
+              ]}
+              onPress={() => {
+                triggerImpact('light');
+                onToggleSpeech();
+              }}
+              disabled={speechDisabled && !speechActive}
+              activeOpacity={0.7}
+              hitSlop={toolbarButtonHitSlop}
+              accessibilityRole="button"
+              accessibilityLabel={speechActive ? 'עצירת ההקראה' : 'הקראת הגמרא'}
+              accessibilityState={{ selected: speechActive, disabled: speechDisabled && !speechActive }}
+            >
+              <Ionicons name="volume-high-outline" size={17} color={theme.colors.accent} />
+            </TouchableOpacity>
+          )}
+
           {onToggleAutoScroll && (
             <TouchableOpacity
               style={[
@@ -243,6 +273,7 @@ export default function ReaderToolbar({
             style={styles.themeBtn}
             onPress={() => {
               triggerImpact('light');
+              onOpenDisplaySheet?.();
               setShowDisplaySheet(true);
             }}
             activeOpacity={0.7}

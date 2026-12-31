@@ -205,6 +205,12 @@ export function initDB() {
   if (!columns.includes('reader_line_height')) {
     db.execSync("ALTER TABLE settings ADD COLUMN reader_line_height TEXT DEFAULT 'normal';");
   }
+  if (!columns.includes('reader_speech_rate')) {
+    db.execSync('ALTER TABLE settings ADD COLUMN reader_speech_rate REAL DEFAULT 1;');
+  }
+  if (!columns.includes('reader_speech_voice')) {
+    db.execSync('ALTER TABLE settings ADD COLUMN reader_speech_voice TEXT DEFAULT NULL;');
+  }
   if (!columns.includes('auto_backup_enabled')) {
     db.execSync('ALTER TABLE settings ADD COLUMN auto_backup_enabled INTEGER DEFAULT 0;');
   }

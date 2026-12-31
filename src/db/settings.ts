@@ -22,6 +22,7 @@ import {
   READER_LINE_HEIGHT_DEFAULT,
 } from '../utils/readerLineHeight';
 import { clampReaderViewMode, READER_VIEW_MODE_DEFAULT } from '../utils/readerViewMode';
+import { normalizeReaderSpeechRate, READER_SPEECH_RATE_DEFAULT } from '../utils/readerSpeechRate';
 import { db } from './connection';
 import {
   DEFAULT_SHARE_ASPECT_RATIO,
@@ -105,6 +106,8 @@ export function createDefaultSettingsRecord(): SettingsRecord {
     store_review_card_snoozed_until: null,
     reader_theme: 'system',
     reader_line_height: READER_LINE_HEIGHT_DEFAULT,
+    reader_speech_rate: READER_SPEECH_RATE_DEFAULT,
+    reader_speech_voice: null,
     auto_backup_enabled: 0,
     auto_backup_interval: 'weekly',
     auto_backup_file_uri: null,
@@ -154,6 +157,8 @@ function normalizeSettingsRecord(row: SettingsRecord): SettingsRecord {
     store_review_learned5_prompted: row.store_review_learned5_prompted === 1 ? 1 : 0,
     reader_theme: row.reader_theme || 'system',
     reader_line_height: normalizeReaderLineHeight(row.reader_line_height),
+    reader_speech_rate: normalizeReaderSpeechRate(row.reader_speech_rate),
+    reader_speech_voice: row.reader_speech_voice || null,
     auto_backup_enabled: row.auto_backup_enabled === 1 ? 1 : 0,
     auto_backup_interval: normalizeAutoBackupInterval(row.auto_backup_interval),
     auto_backup_file_uri: row.auto_backup_file_uri || null,
@@ -209,6 +214,16 @@ export function updateReaderLineHeight(lineHeight: string) {
   db.runSync('UPDATE settings SET reader_line_height = ? WHERE id = 1', [
     normalizeReaderLineHeight(lineHeight),
   ]);
+}
+
+export function updateReaderSpeechRate(rate: number) {
+  db.runSync('UPDATE settings SET reader_speech_rate = ? WHERE id = 1', [
+    normalizeReaderSpeechRate(rate),
+  ]);
+}
+
+export function updateReaderSpeechVoice(voice: string) {
+  db.runSync('UPDATE settings SET reader_speech_voice = ? WHERE id = 1', [voice]);
 }
 
 export function touchLastUpdateCheckAt() {

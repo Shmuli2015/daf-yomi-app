@@ -37,6 +37,12 @@ const READER_LEGEND_ITEMS: ReaderIconItem[] = [
     hint: '5 מהירויות קריאה',
   },
   {
+    id: 'speech',
+    icon: 'volume-high-outline',
+    label: 'הקראה קולית',
+    hint: 'גמרא בקול, באנדרואיד',
+  },
+  {
     id: 'search',
     icon: 'search-outline',
     label: 'חיפוש בעמוד',

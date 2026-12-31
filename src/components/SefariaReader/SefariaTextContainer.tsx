@@ -72,6 +72,9 @@ interface SefariaTextContainerProps {
   onOpenSegmentActions?: (target: ReaderSegmentActionTarget) => void;
   listFooter?: React.ReactElement;
   fabBottomOffset?: number;
+  speechSegmentIndex?: number | null;
+  speechFollow?: boolean;
+  onSpeechFollowBreak?: () => void;
 }
 
 const SefariaTextContainer = React.memo(function SefariaTextContainer({
@@ -104,6 +107,9 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
   onOpenSegmentActions,
   listFooter,
   fabBottomOffset = 24,
+  speechSegmentIndex = null,
+  speechFollow = false,
+  onSpeechFollowBreak,
 }: SefariaTextContainerProps) {
   const theme = useTheme();
   const styles = useMemo(() => createSefariaTextContainerStyles(theme), [theme]);
@@ -245,8 +251,27 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
     [blockIndexBySegmentIndex, blocks],
   );
 
+  useEffect(() => {
+    if (speechSegmentIndex == null || !speechFollow) return;
+    const blockIndex = blockIndexBySegmentIndex.get(speechSegmentIndex);
+    if (blockIndex != null) {
+      scrollToIndex(blockIndex);
+    }
+  }, [speechSegmentIndex, speechFollow, blockIndexBySegmentIndex, scrollToIndex]);
+
+  const handleUserScrollDrag = useCallback(() => {
+    onSpeechFollowBreak?.();
+    handleScrollBeginDrag();
+  }, [handleScrollBeginDrag, onSpeechFollowBreak]);
+
+  const handleScrollToTopPress = useCallback(() => {
+    onSpeechFollowBreak?.();
+    handleScrollToTop();
+  }, [handleScrollToTop, onSpeechFollowBreak]);
+
   const handleToggleExpand = useCallback(
     (index: number) => {
+      onSpeechFollowBreak?.();
       if (expandedIndicesRef.current.has(index)) {
         const y = calculateCardY(index);
         const height = itemHeightsRef.current.get(index) ?? 60;
@@ -265,7 +290,7 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
         return next;
       });
     },
-    [beginCollapse, calculateCardY, registerCardLayout],
+    [beginCollapse, calculateCardY, onSpeechFollowBreak, registerCardLayout],
   );
 
   const handleCardHeight = useCallback((index: number, height: number) => {
@@ -318,12 +343,13 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
 
   const handleToggleExpandAll = useCallback(() => {
     triggerImpact('light');
+    onSpeechFollowBreak?.();
     if (allCommentariesExpanded) {
       setExpandedIndices(new Set());
       return;
     }
     setExpandedIndices(new Set(commentableSegmentIndices));
-  }, [allCommentariesExpanded, commentableSegmentIndices]);
+  }, [allCommentariesExpanded, commentableSegmentIndices, onSpeechFollowBreak]);
 
   const parsedCommentarySearch = useMemo(
     () => parseCommentarySearchSegmentId(activeSearchSegmentId),
@@ -417,6 +443,7 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
     activeSearchSegmentId,
     activeSearchOccurrenceIndex,
     searchQuery,
+    speechSegmentIndex,
   });
   renderStateRef.current = {
     expandedIndices,
@@ -424,6 +451,7 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
     activeSearchSegmentId,
     activeSearchOccurrenceIndex,
     searchQuery,
+    speechSegmentIndex,
   };
 
   const renderExtraData = useMemo(
@@ -433,6 +461,7 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
       activeSearchSegmentId,
       activeSearchOccurrenceIndex,
       searchQuery,
+      speechSegmentIndex,
     ],
     [
       expandedIndices,
@@ -440,6 +469,7 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
       activeSearchSegmentId,
       activeSearchOccurrenceIndex,
       searchQuery,
+      speechSegmentIndex,
     ],
   );
 
@@ -482,6 +512,7 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
           mishnahJoinRole={mishnahJoins[index]}
           searchQuery={state.searchQuery}
           isActiveSearchMatch={isActiveSearchMatch}
+          isSpeaking={isParagraph && state.speechSegmentIndex === segmentIndex}
           activeSearchCommentator={activeSearchCommentator}
           activeSearchOccurrenceIndex={
             isActiveSearchMatch || activeSearchCommentator
@@ -561,7 +592,7 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={true}
         onScroll={handleScroll}
-        onScrollBeginDrag={handleScrollBeginDrag}
+        onScrollBeginDrag={handleUserScrollDrag}
         onContentSizeChange={handleContentSizeChange}
         scrollEventThrottle={16}
         windowSize={5}
@@ -576,7 +607,7 @@ const SefariaTextContainer = React.memo(function SefariaTextContainer({
 
       <ScrollToTopFab
         visible={showFab}
-        onPress={handleScrollToTop}
+        onPress={handleScrollToTopPress}
         accentColor={palette.accentColor}
         bottomOffset={fabBottomOffset}
       />

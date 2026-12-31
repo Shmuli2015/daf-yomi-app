@@ -19,6 +19,7 @@ interface SegmentActionsSheetProps {
   canSaveStopPoint: boolean;
   onSaveStopPoint: (stopPoint: string) => void;
   onCopied?: () => void;
+  onReadFrom?: (segmentIndex: number) => void;
   onClose: () => void;
 }
 
@@ -28,6 +29,7 @@ export default function SegmentActionsSheet({
   canSaveStopPoint,
   onSaveStopPoint,
   onCopied,
+  onReadFrom,
   onClose,
 }: SegmentActionsSheetProps) {
   const theme = useTheme();
@@ -70,6 +72,14 @@ export default function SegmentActionsSheet({
     onClose();
   };
 
+  const handleReadFrom = () => {
+    if (target?.segmentIndex === undefined) return;
+    const { segmentIndex } = target;
+    triggerImpact('light');
+    onClose();
+    onReadFrom?.(segmentIndex);
+  };
+
   const fullLocationLabel = target?.sourceLabel
     ? `${locationLabel} · ${target.sourceLabel}`
     : locationLabel;
@@ -98,6 +108,24 @@ export default function SegmentActionsSheet({
         </View>
 
         <View style={styles.actionsList}>
+          {onReadFrom && target?.segmentIndex !== undefined ? (
+            <TouchableOpacity
+              style={styles.actionBtn}
+              onPress={handleReadFrom}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel="הקרא מכאן"
+            >
+              <View style={styles.actionIconWrap}>
+                <Ionicons name="volume-high-outline" size={18} color={theme.colors.accent} />
+              </View>
+              <View style={styles.actionTextWrap}>
+                <Text style={styles.actionTitle}>הקרא מכאן</Text>
+                <Text style={styles.actionSubtitle}>הקראה קולית מהקטע הזה והלאה</Text>
+              </View>
+            </TouchableOpacity>
+          ) : null}
+
           <TouchableOpacity
             style={styles.actionBtn}
             onPress={() => void handleCopy()}
