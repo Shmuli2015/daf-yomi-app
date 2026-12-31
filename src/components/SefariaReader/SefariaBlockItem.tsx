@@ -28,6 +28,7 @@ interface SefariaBlockItemProps {
   mishnahJoinRole?: MishnahJoinRole | null;
   searchQuery?: string;
   isActiveSearchMatch?: boolean;
+  isSpeaking?: boolean;
   activeSearchCommentator?: SefariaCommentatorKey | null;
   activeSearchOccurrenceIndex?: number | null;
   gemaraMatchTexts?: ReadonlyArray<string>;
@@ -48,6 +49,7 @@ function areBlockItemPropsEqual(
   if (prev.palette !== next.palette) return false;
   if (prev.searchQuery !== next.searchQuery) return false;
   if (prev.isActiveSearchMatch !== next.isActiveSearchMatch) return false;
+  if (prev.isSpeaking !== next.isSpeaking) return false;
   if (prev.activeSearchCommentator !== next.activeSearchCommentator) return false;
   if (prev.activeSearchOccurrenceIndex !== next.activeSearchOccurrenceIndex) return false;
   if (prev.markAsMishnah !== next.markAsMishnah) return false;
@@ -80,6 +82,7 @@ const SefariaBlockItem = React.memo(function SefariaBlockItem({
   mishnahJoinRole,
   searchQuery,
   isActiveSearchMatch,
+  isSpeaking,
   activeSearchCommentator,
   activeSearchOccurrenceIndex,
   gemaraMatchTexts,
@@ -133,6 +136,7 @@ const SefariaBlockItem = React.memo(function SefariaBlockItem({
       mishnahSurfaceColor={palette.mishnahSurfaceColor}
       searchQuery={searchQuery}
       isActiveSearchMatch={isActiveSearchMatch}
+      isSpeaking={isSpeaking}
       activeSearchCommentator={activeSearchCommentator}
       activeSearchOccurrenceIndex={activeSearchOccurrenceIndex}
       gemaraMatchTexts={gemaraMatchTexts}

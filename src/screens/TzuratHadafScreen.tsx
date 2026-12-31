@@ -22,6 +22,8 @@ import SefariaTextContainer from '../components/SefariaReader/SefariaTextContain
 import SteinsaltzTextContainer from '../components/SefariaReader/SteinsaltzTextContainer';
 import ChavrutaTextContainer from '../components/ChavrutaReader/ChavrutaTextContainer';
 import AutoScrollFloatingBar from '../components/SefariaReader/AutoScrollFloatingBar';
+import ReaderSpeechOverlay from '../components/ReaderSpeech/ReaderSpeechOverlay';
+import ReaderSpeechHelpSheet from '../components/ReaderSpeech/ReaderSpeechHelpSheet';
 import ChavrutaUnavailableState from '../components/ChavrutaReader/ChavrutaUnavailableState';
 import ReadingProgressBar from '../components/SefariaReader/ReadingProgressBar';
 import { buildReaderPositionKey } from '../utils/readerPositionAnchors';
@@ -30,6 +32,7 @@ import { useReaderKeepAwake } from '../hooks/useReaderKeepAwake';
 import { useReaderTheme } from '../hooks/useReaderTheme';
 import { useReaderLineHeight } from '../hooks/useReaderLineHeight';
 import { useReaderSearch } from '../hooks/useReaderSearch';
+import { useReaderSpeech } from '../hooks/useReaderSpeech';
 import { useTzuratHadafChrome } from '../hooks/useTzuratHadafChrome';
 import { useTzuratReaderDerivations } from '../hooks/useTzuratReaderDerivations';
 import { getReaderThemePalette } from '../utils/readerTheme';
@@ -127,6 +130,36 @@ export default function TzuratHadafScreen() {
     dafNum: reader.location.dafNum,
   });
 
+  const speech = useReaderSpeech({
+    pageKey: reader.pageKey,
+    location: reader.location,
+    data: reader.sefariaData,
+    loading: reader.sefariaLoading,
+    gemaraNikud: reader.gemaraNikud,
+    nikudAvailable: reader.nikudAvailable,
+    enabled: reader.viewMode === 'classic',
+    interrupted:
+      chrome.showGuideModal ||
+      chrome.showQuickJumpModal ||
+      chrome.showSupportForm ||
+      chrome.showMarkMenu ||
+      chrome.activeSegmentAction !== null ||
+      learnedMark.showTrackPicker ||
+      learnedMark.showStopPointModal ||
+      learnedMark.showConfirm ||
+      learnedMark.showSiyumModal,
+    searchActive: search.isSearchActive,
+    autoScrollActive: chrome.autoScrollActive,
+    canContinue: reader.canNextAmud || reader.canNextDaf,
+    onContinue: () => {
+      if (reader.canNextAmud) reader.handleNextAmud();
+      else reader.handleNextDaf();
+    },
+    onStart: chrome.closeAutoScroll,
+  });
+  const { reportVisibleSegment } = speech;
+  const floatingBarActive = chrome.autoScrollActive || speech.active;
+
   const {
     canNextAmud,
     canNextDaf,
@@ -172,9 +205,11 @@ export default function TzuratHadafScreen() {
     [setOffset],
   );
   const rememberClassicAnchor = useCallback(
-    (segmentIndex: number | null, anchorText: string | null) =>
-      setVisibleAnchor('classic', segmentIndex, anchorText),
-    [setVisibleAnchor],
+    (segmentIndex: number | null, anchorText: string | null) => {
+      setVisibleAnchor('classic', segmentIndex, anchorText);
+      reportVisibleSegment(segmentIndex);
+    },
+    [reportVisibleSegment, setVisibleAnchor],
   );
   const rememberSteinsaltzAnchor = useCallback(
     (segmentIndex: number | null, anchorText: string | null) =>
@@ -237,7 +272,7 @@ export default function TzuratHadafScreen() {
   const autoScrollBottomOffset = chrome.isFullscreen
     ? Math.max(insets.bottom, 12) + 12
     : navBarHeight + 12;
-  const fabBottomOffset = chrome.autoScrollActive
+  const fabBottomOffset = floatingBarActive
     ? autoScrollBottomOffset + 60
     : chrome.isFullscreen
       ? Math.max(insets.bottom, 12) + 64
@@ -302,7 +337,7 @@ export default function TzuratHadafScreen() {
         <FullscreenExitButton
           onPress={chrome.exitFullscreen}
           locationLabel={locationLabel}
-          extraBottomOffset={chrome.autoScrollActive ? 68 : 0}
+          extraBottomOffset={floatingBarActive ? 68 : 0}
         />
       ) : (
         <>
@@ -352,6 +387,10 @@ export default function TzuratHadafScreen() {
             autoScrollActive={chrome.autoScrollActive}
             onToggleAutoScroll={chrome.toggleAutoScroll}
             searchActive={search.isSearchActive}
+            speechActive={speech.active}
+            speechDisabled={reader.sefariaLoading || !reader.sefariaData}
+            onToggleSpeech={speech.supported ? speech.toggle : undefined}
+            onOpenDisplaySheet={speech.pause}
             onToggleSearch={() => {
               if (search.isSearchActive) {
                 search.closeSearch();
@@ -389,7 +428,7 @@ export default function TzuratHadafScreen() {
             ? {
                 paddingBottom: getFullscreenReaderBottomPadding({
                   insetBottom: insets.bottom,
-                  autoScrollActive: chrome.autoScrollActive,
+                  autoScrollActive: floatingBarActive,
                 }),
               }
             : null,
@@ -446,6 +485,9 @@ export default function TzuratHadafScreen() {
                 onOpenSegmentActions={chrome.openSegmentActions}
                 listFooter={pageFooter}
                 fabBottomOffset={fabBottomOffset}
+                speechSegmentIndex={speech.segmentIndex}
+                speechFollow={speech.isFollowing}
+                onSpeechFollowBreak={speech.breakFollow}
               />
             }
             steinsaltz={
@@ -592,6 +634,7 @@ export default function TzuratHadafScreen() {
         canSaveStopPoint={learnedMark.canMarkLearned}
         onSaveStopPoint={learnedMark.handleSaveStopPoint}
         onCopied={chrome.showCopiedToast}
+        onReadFrom={speech.supported ? speech.startFrom : undefined}
         onClose={chrome.closeSegmentActions}
       />
 
@@ -614,6 +657,12 @@ export default function TzuratHadafScreen() {
           onClose={chrome.closeAutoScroll}
         />
       )}
+
+      {speech.active && (
+        <ReaderSpeechOverlay speech={speech} bottomOffset={autoScrollBottomOffset} />
+      )}
+
+      <ReaderSpeechHelpSheet visible={speech.helpVisible} onClose={speech.closeHelp} />
 
       {confettiVisible && (
         <View style={styles.confettiContainer} pointerEvents="none">

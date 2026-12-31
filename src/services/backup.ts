@@ -23,6 +23,7 @@ import { toFileSharingUrl } from '../utils/shareProgressImage';
 import { normalizeAutoBackupInterval } from '../utils/autoBackupInterval';
 import { clampReaderFontSize, READER_FONT_SIZE_DEFAULT } from '../utils/readerFontSize';
 import { normalizeReaderLineHeight } from '../utils/readerLineHeight';
+import { normalizeReaderSpeechRate } from '../utils/readerSpeechRate';
 import { normalizeShareAspectRatio } from '../utils/shareAspectRatio';
 import { parsePersonalPaceConfig, serializePersonalPaceConfig } from '../utils/personalPaceConfig';
 import { normalizeStudyFocusMode } from '../utils/studyFocusMode';
@@ -280,6 +281,8 @@ function validateBackupSettings(raw: unknown): BackupSettings | null {
     store_review_card_snoozed_until: nullableStr('store_review_card_snoozed_until'),
     reader_theme: enumStr('reader_theme', ALLOWED_READER_THEMES, 'system'),
     reader_line_height: normalizeReaderLineHeight(s.reader_line_height),
+    reader_speech_rate: normalizeReaderSpeechRate(s.reader_speech_rate),
+    reader_speech_voice: nullableStr('reader_speech_voice'),
     share_aspect_ratio: normalizeShareAspectRatio(s.share_aspect_ratio),
     share_include_text: num('share_include_text', 1) === 0 ? 0 : 1,
     share_include_store_link: num('share_include_store_link', 1) === 0 ? 0 : 1,

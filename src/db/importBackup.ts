@@ -13,6 +13,7 @@ import { parsePersonalPaceConfig, serializePersonalPaceConfig } from '../utils/p
 import { normalizeStudyFocusMode } from '../utils/studyFocusMode';
 import { clampReaderFontSize } from '../utils/readerFontSize';
 import { normalizeReaderLineHeight } from '../utils/readerLineHeight';
+import { normalizeReaderSpeechRate } from '../utils/readerSpeechRate';
 import { clampReaderViewMode } from '../utils/readerViewMode';
 import { normalizeShareAspectRatio } from '../utils/shareAspectRatio';
 import { db } from './connection';
@@ -254,6 +255,8 @@ export function importSettingsFromBackup(settings: SettingsInput) {
       store_review_card_snoozed_until = ?,
       reader_theme = ?,
       reader_line_height = ?,
+      reader_speech_rate = ?,
+      reader_speech_voice = ?,
       share_aspect_ratio = ?,
       share_include_text = ?,
       share_include_store_link = ?,
@@ -308,6 +311,8 @@ export function importSettingsFromBackup(settings: SettingsInput) {
       settings.store_review_card_snoozed_until ?? null,
       settings.reader_theme || 'system',
       normalizeReaderLineHeight(settings.reader_line_height),
+      normalizeReaderSpeechRate(settings.reader_speech_rate),
+      settings.reader_speech_voice ?? null,
       normalizeShareAspectRatio(settings.share_aspect_ratio),
       settings.share_include_text === 0 ? 0 : 1,
       settings.share_include_store_link === 0 ? 0 : 1,

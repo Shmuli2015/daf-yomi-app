@@ -95,6 +95,8 @@ export interface SettingsRecord {
   store_review_card_snoozed_until: string | null;
   reader_theme: string;
   reader_line_height?: string;
+  reader_speech_rate?: number;
+  reader_speech_voice?: string | null;
   auto_backup_enabled: number;
   auto_backup_interval: string;
   auto_backup_file_uri: string | null;

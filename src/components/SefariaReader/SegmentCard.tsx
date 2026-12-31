@@ -47,6 +47,7 @@ interface SegmentCardProps {
   mishnahSurfaceColor?: string;
   searchQuery?: string;
   isActiveSearchMatch?: boolean;
+  isSpeaking?: boolean;
   activeSearchCommentator?: SefariaCommentatorKey | null;
   activeSearchOccurrenceIndex?: number | null;
   gemaraMatchTexts?: ReadonlyArray<string>;
@@ -78,6 +79,7 @@ const SegmentCard = React.memo(function SegmentCard({
   mishnahSurfaceColor,
   searchQuery = '',
   isActiveSearchMatch = false,
+  isSpeaking = false,
   activeSearchCommentator = null,
   activeSearchOccurrenceIndex = null,
   gemaraMatchTexts,
@@ -135,7 +137,7 @@ const SegmentCard = React.memo(function SegmentCard({
   const handleLongPress = () => {
     if (!onOpenActions) return;
     triggerImpact('medium');
-    onOpenActions({ text: segment.he });
+    onOpenActions({ text: segment.he, segmentIndex: segment.index });
   };
 
   return (
@@ -146,7 +148,7 @@ const SegmentCard = React.memo(function SegmentCard({
           mishnahJoinStyles[joinRole],
           { backgroundColor: mishnahSurfaceColor },
         ],
-        isActiveSearchMatch && { backgroundColor: activeSearchBg },
+        (isActiveSearchMatch || isSpeaking) && { backgroundColor: activeSearchBg },
       ]}
       onPress={handleToggle}
       onLongPress={onOpenActions ? handleLongPress : undefined}
@@ -154,6 +156,16 @@ const SegmentCard = React.memo(function SegmentCard({
       onLayout={hasLayoutListener ? handleCardLayout : undefined}
       activeOpacity={hasCommentary ? 0.75 : 1}
     >
+      {isSpeaking ? (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.speakingBar,
+            joinRole && styles.speakingBarInset,
+            { backgroundColor: accentColor },
+          ]}
+        />
+      ) : null}
       <View style={styles.cardMain}>
         {segment.mishnahLabel ? (
           <Text style={[styles.mishnahLabel, { color: accentColor }]}>

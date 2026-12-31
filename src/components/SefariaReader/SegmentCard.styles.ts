@@ -10,7 +10,9 @@ function createSegmentCardStylesInner(theme: Theme) {
   return StyleSheet.create({
     card: {
       paddingVertical: 6,
-      paddingHorizontal: 2,
+      paddingStart: 8,
+      paddingEnd: 4,
+      borderRadius: theme.radius.sm,
       backgroundColor: 'transparent',
       alignItems: 'stretch',
       alignSelf: 'stretch',
@@ -21,6 +23,17 @@ function createSegmentCardStylesInner(theme: Theme) {
       alignItems: 'stretch',
     },
     cardExpanded: {},
+    speakingBar: {
+      position: 'absolute',
+      top: 6,
+      bottom: 6,
+      start: 1,
+      width: 3.5,
+      borderRadius: 2,
+    },
+    speakingBarInset: {
+      start: 3,
+    },
     mishnahLabel: {
       fontSize: 16,
       fontWeight: '800',

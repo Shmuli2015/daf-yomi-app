@@ -3,6 +3,7 @@ import { stripEmDash } from './commentaryEmphasis';
 export interface ReaderSegmentActionTarget {
   text: string;
   sourceLabel?: string;
+  segmentIndex?: number;
 }
 
 export function cleanSegmentPlainText(rawText: string): string {

@@ -77,6 +77,8 @@ export {
   touchLastUpdateCheckAt,
   updateReaderFontSize,
   updateReaderLineHeight,
+  updateReaderSpeechRate,
+  updateReaderSpeechVoice,
   updateReaderTheme,
   updateSettings,
   updateThemeMode,
